@@ -8209,6 +8209,9 @@ function boardingCategoryFor(place, flight) {
 function wchcPourVol(type, flight, place) {
   if (type !== "WCHC-INT" && type !== "WCHC-REG") return type;
   const pl = String(place || "");
+  const fl = String(flight || "").replace(/\s+/g, "").toUpperCase();
+  if (/^(AF|SS|CO|BF|AC|AA)\d/.test(fl)) return "WCHC-INT";
+  if (/^TX5\d\d$/.test(fl)) return "WCHC-INT";
   if (/Paris|Orly|Miami|Montr|Toronto/i.test(pl)) return "WCHC-INT";
   if (/Port-au-Prince|Santo Domingo|Bel[ée]m/i.test(pl)) return "WCHC-REG";
   const cat = boardingCategoryFor(place, flight);
