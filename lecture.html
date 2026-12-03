@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="robots" content="noindex,nofollow" />
 <script>
-try{var h=location.hash||"";if(h.indexOf("#cfg=")==0){var o=JSON.parse(decodeURIComponent(escape(atob(h.slice(5)))));if(o&&o.url&&o.token){localStorage.setItem("pmr_lecture_source",JSON.stringify({url:o.url,token:o.token}));}history.replaceState(null,"",location.pathname);}}catch(e){}
+try{var h=location.hash||"";var o=null;if(h.indexOf("#cfg=")==0){o=JSON.parse(decodeURIComponent(escape(atob(h.slice(5)))));}else if(h.indexOf("#c=")==0){var p=h.slice(3).split(".");if(p.length>1&&p[0]&&p[1]){o={url:"https://script.google.com/macros/s/"+p[0]+"/exec",token:p[1]};}}if(o&&o.url&&o.token){localStorage.setItem("pmr_lecture_source",JSON.stringify({url:o.url,token:o.token}));}if(h.indexOf("#cfg=")==0||h.indexOf("#c=")==0){history.replaceState(null,"",location.pathname);}}catch(e){}
 </script>
 
 
@@ -303,6 +303,7 @@ function majHeuresGoogle(rs, added) {
       maj.notes = n.notes;
     }
     if (n.lieu && n.lieu !== r.lieu) maj.lieu = n.lieu;
+    if ((n.decolle || "") !== (r.decolle || "")) maj.decolle = n.decolle || "";
     if (n.transit && n.transit !== r.transit) maj.transit = n.transit;
     if (n.type && n.type !== r.type && !r.typeDeclared) maj.type = n.type;
     if (n.noShow && !r.annuleVu && r.status === "waiting") {
@@ -350,6 +351,8 @@ function fichesDepuisFeuille(lignes) {
       luggage: 0,
       conformity: f["Conformité"] === "NC" ? "NC" : "C",
       lieu: String(f["Lieu"] || "").toUpperCase(),
+      decolle: !arrival && /^\d{1,2}:\d{2}$/.test(String(f["Heure réelle"] || "")) ? String(f["Heure réelle"]) : "",
+      // heure de décollage réelle (site de l'aéroport)
       transit: (String(f["Objet du mail"] || "").match(/TRANSIT [A-Z]{3}→PTP→[A-Z]{3}/) || [""])[0],
       .../annul/i.test(String(f["Statut"] || "")) ? { noShow: true, annuleVu: true } : {},
       createdAt: Date.now()
@@ -9222,6 +9225,9 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
     /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", rowGap: 4, position: "sticky", top: 0, zIndex: 5, margin: "0 -16px 8px", padding: "10px 16px", background: "var(--bg-surface)", backgroundImage: `linear-gradient(${isDeparture ? "#4FA3D1" : "#4FC7B0"}33, ${isDeparture ? "#4FA3D1" : "#4FC7B0"}33)`, borderBottom: `2px solid ${isDeparture ? "#4FA3D1" : "#4FC7B0"}`, borderRadius: "2px 8px 0 0" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, minWidth: 0 } }, isDeparture ? /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 18, color: "#4FA3D1" }) : /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 18, color: "#4FC7B0" }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 20, color: "var(--text-primary)", letterSpacing: 0.3 } }, flight), (() => {
       const lieu = (missions.find((m) => m.lieu) || {}).lieu;
       return lieu ? /* @__PURE__ */ React.createElement("span", { title: isDeparture ? "Destination" : "Provenance", style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 700, color: "var(--text-secondary)" } }, isDeparture ? "→" : "←", " ", lieu) : null;
+    })(), (() => {
+      const dc = (missions.find((m) => m.decolle) || {}).decolle;
+      return isDeparture && dc ? /* @__PURE__ */ React.createElement("span", { title: "Heure réelle de décollage (site de l'aéroport)", style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 700, color: "#E0A53A", border: "1px solid #E0A53A66", borderRadius: 6, padding: "1px 6px" } }, "Décollé à ", dc) : null;
     })(), /* @__PURE__ */ React.createElement("span", { title: "Nombre de PMR sur ce vol (chaises à prévoir)", style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)" } }, (() => {
       const c = {};
       missions.forEach((m) => {
