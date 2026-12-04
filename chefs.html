@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.12";
+const AFFICHAGE_VERSION = "1.13";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9159,6 +9159,7 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
   const [showPhoto, setShowPhoto] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const peutSupprimer = !!(typeof window !== "undefined" && window.__pmrWho && (window.__pmrWho.role === "rds" || window.__pmrWho.role === "chef"));
   const [editName, setEditName] = useState(mission.passenger);
   const [editType, setEditType] = useState(mission.type);
   const [editingObs, setEditingObs] = useState(false);
@@ -9230,7 +9231,7 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
       style: { fontSize: 12, padding: "4px 6px", borderRadius: 6, border: "1px solid var(--border-color)", background: "var(--bg-page)", color: "var(--text-primary)" }
     },
     Object.keys(ASSISTANCE_TYPES).map((t) => /* @__PURE__ */ React.createElement("option", { key: t, value: t }, t))
-  ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: saveEditing, style: { background: "#2BA84A", color: "#0F1520", border: "none", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditing(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "Annuler"))) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } }, !readOnly && !confirmDel && /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDel(true), title: "Supprimer ce passager de la journée", style: { background: "none", border: "1px solid #E0546B66", color: "#E0546B", borderRadius: 5, width: 22, height: 22, lineHeight: "18px", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0 } }, "✕"), !readOnly && confirmDel && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, background: "#E0546B1E", border: "1px solid #E0546B66", borderRadius: 7, padding: "3px 7px", fontSize: 11.5, fontWeight: 700, color: "#E0546B" } }, "Supprimer ", mission.passenger, " ?", /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: saveEditing, style: { background: "#2BA84A", color: "#0F1520", border: "none", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditing(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "Annuler"))) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } }, !readOnly && peutSupprimer && !confirmDel && /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDel(true), title: "Supprimer ce passager de la journée", style: { background: "none", border: "1px solid #E0546B66", color: "#E0546B", borderRadius: 5, width: 22, height: 22, lineHeight: "18px", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0 } }, "✕"), !readOnly && peutSupprimer && confirmDel && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, background: "#E0546B1E", border: "1px solid #E0546B66", borderRadius: 7, padding: "3px 7px", fontSize: 11.5, fontWeight: 700, color: "#E0546B" } }, "Supprimer ", mission.passenger, " ?", /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setConfirmDel(false);
     onEditMission(mission.id, { removed: true, removedAt: Date.now() });
   }, style: { background: "#E0546B", color: "#fff", border: "none", borderRadius: 5, padding: "2px 9px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDel(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 5, padding: "2px 9px", fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "Non")), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, mission.passenger), !readOnly && /* @__PURE__ */ React.createElement(
@@ -10513,7 +10514,7 @@ const TITRES_PAGES = {
 function TitrePage({ cle }) {
   const t = TITRES_PAGES[cle];
   if (!t) return null;
-  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, height: 26, padding: "0 10px", marginBottom: 10, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: "3px solid #E0546B", borderRadius: 6, fontFamily: "'Space Grotesk', sans-serif", fontSize: 12.5, fontWeight: 700, color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement(Icon, { name: t[0], size: 14 }), t[1]);
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, minHeight: 48, padding: "8px 16px", marginBottom: 12, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: "6px solid #E0546B", borderRadius: 8, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24, lineHeight: 1.15, fontWeight: 700, color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement(Icon, { name: t[0], size: 26 }), t[1]);
 }
 function Repliable({ id, titre, couleur, children }) {
   const cle = "pmr_repli_" + id;
