@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.19";
+const AFFICHAGE_VERSION = "1.20";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12510,6 +12510,160 @@ function computeIndividualPointageRows(person, monthPlanning, timeLogs, absences
   }
   return { rows, totals };
 }
+const MODELE_LS = "pmr_modele_pointage_v1";
+function lireModele() {
+  try {
+    return JSON.parse(localStorage.getItem(MODELE_LS) || "null");
+  } catch (e) {
+    return null;
+  }
+}
+function normNomModele(s) {
+  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+}
+async function importerModelePointage(file) {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array", cellDates: true });
+  const noms = {};
+  const roles = {};
+  wb.SheetNames.forEach((n) => {
+    if (n === "PLANNING") {
+      const ws2 = wb.Sheets[n];
+      for (let r = 4; r <= 60; r++) {
+        const b = ws2["B" + r];
+        const a = ws2["A" + r];
+        if (!b || !b.v || /AGENTS|CHEFS|Vols|PLANNING/i.test(String(b.v))) continue;
+        if (a && a.v) roles[normNomModele(b.v)] = String(a.v);
+      }
+      return;
+    }
+    if (["Instructions", "SYNTHESE"].includes(n) || /RECAP/i.test(n)) return;
+    const ws = wb.Sheets[n];
+    const g = (a) => ws[a] ? ws[a].v : void 0;
+    if (!g("C3")) return;
+    const dt = (x) => x instanceof Date ? x.getTime() : null;
+    noms[normNomModele(String(g("C3")) + " " + String(g("C4") || ""))] = { onglet: n, matricule: g("C2"), contrat: g("L2"), debut: dt(g("L3")), fin: dt(g("L4")), heures: g("L5"), nom: String(g("C3")), prenom: String(g("C4") || "") };
+  });
+  try {
+    localStorage.setItem(MODELE_LS, JSON.stringify({ noms, roles, quand: Date.now() }));
+  } catch (e) {
+  }
+  return Object.keys(noms).length;
+}
+function exportPointageFormatModele(people, plannings, timeLogs, absences, contractHours, selected, daysInMonth, manualObservations) {
+  const modele = lireModele() || { noms: {}, roles: {} };
+  const wb = XLSX.utils.book_new();
+  const optionLabelByCode = Object.fromEntries(OBSERVATION_OPTIONS.map((o) => [o.code, o.label]));
+  const serial = (y, m, d) => (Date.UTC(y, m, d) - Date.UTC(1899, 11, 30)) / 864e5;
+  const put = (ws, addr, v, z) => {
+    if (v === void 0 || v === null || v === "") return;
+    const c = typeof v === "number" ? { t: "n", v: Number(v.toFixed(8)) } : { t: "s", v: String(v) };
+    if (z) c.z = z;
+    ws[addr] = c;
+  };
+  const hm = (ms) => {
+    if (!ms) return null;
+    const d = new Date(ms);
+    return (d.getHours() * 60 + d.getMinutes()) / 1440;
+  };
+  const JOURS = ["DI", "LU", "MA", "ME", "JE", "VE", "SA"];
+  const mp = plannings[selected.key] || {};
+  const wp = {};
+  for (let d = 1; d <= daysInMonth; d++) {
+    const c = XLSX.utils.encode_col(1 + d);
+    put(wp, c + "1", serial(selected.year, selected.month, d), "dd/mm/yyyy");
+    put(wp, c + "2", serial(selected.year, selected.month, d), "dd/mm/yyyy");
+    put(wp, c + "3", JOURS[new Date(selected.year, selected.month, d).getDay()]);
+  }
+  put(wp, "B3", "PLANNING FMC");
+  people.forEach((p, i) => {
+    const r = 4 + i;
+    const k = normNomModele(p);
+    const role = modele.roles[k] || (p === "@@N0@@" ? "RDS" : CHEFS.includes(p) ? "CE" : "Ag");
+    put(wp, "A" + r, role);
+    put(wp, "B" + r, p.toUpperCase());
+    for (let d = 1; d <= daysInMonth; d++) put(wp, XLSX.utils.encode_col(1 + d) + r, mp[p] ? mp[p][d] : "");
+  });
+  wp["!ref"] = "A1:" + XLSX.utils.encode_col(2 + daysInMonth) + (4 + people.length);
+  wp["!cols"] = [{ wch: 6 }, { wch: 28 }];
+  XLSX.utils.book_append_sheet(wb, wp, "PLANNING");
+  const used = /* @__PURE__ */ new Set(["PLANNING"]);
+  const byPerson = computeAbsencesByPersonForMonth(absences, selected.year, selected.month);
+  people.forEach((person) => {
+    const manualPrefix = `${person}|${selected.key}|`;
+    const manualObsForPerson = {};
+    Object.entries(manualObservations || {}).forEach(([key, value]) => {
+      if (key.startsWith(manualPrefix)) manualObsForPerson[Number(key.slice(manualPrefix.length))] = value;
+    });
+    const mod = modele.noms[normNomModele(person)];
+    const heuresContrat = mod && mod.heures ? mod.heures : contractHours && contractHours[person] || 0;
+    const { rows, totals } = computeIndividualPointageRows(person, mp, timeLogs, byPerson[person] || [], selected.year, selected.month, daysInMonth, contractHours, manualObsForPerson);
+    const ws = {};
+    put(ws, "B2", "Matricule : ");
+    put(ws, "C2", mod ? mod.matricule : "");
+    put(ws, "I2", "Type de contrat :");
+    put(ws, "L2", mod ? mod.contrat : "");
+    put(ws, "B3", "Nom :");
+    put(ws, "C3", mod ? mod.nom : person.toUpperCase());
+    put(ws, "I3", "Début :");
+    if (mod && mod.debut) put(ws, "L3", mod.debut / 864e5 + 25569, "dd/mm/yyyy");
+    put(ws, "B4", "Prénom :");
+    put(ws, "C4", mod ? mod.prenom : "");
+    put(ws, "I4", "Fin :");
+    put(ws, "B5", "Nom onglet : ");
+    put(ws, "C5", mod ? mod.matricule + "_" + mod.nom : person.toUpperCase());
+    put(ws, "I5", "Nombre d'heures :");
+    put(ws, "L5", Number(heuresContrat) || "");
+    const heads = { B: serial(selected.year, selected.month, 1), D: "Code Planning", E: "Nb heures Planifiées", F: "Heure de Début (travaillé)", G: "Heure de Fin (travaillé)", H: "Heures travaillées", I: "Heures Suppl.", J: "Heures de Nuit", K: "Heures de Dimanche", L: "Heures J Férié (travaillé)", M: "Formations / Réunions", N: "Heures Congés Payés", O: "Absences AM / AT / CM", P: "Autres Absences justifiées", Q: "COVID-19 (Chômage T.)", R: "Absences Injustifiées", S: "Absence Récup.", T: "Observation", V: "Origine (connexion / correction)" };
+    Object.entries(heads).forEach(([c, v]) => put(ws, c + "14", v, c === "B" ? "mmmm yyyy" : void 0));
+    rows.forEach((r, i) => {
+      const n = 15 + i;
+      const dser = serial(selected.year, selected.month, r.day);
+      const manualValue = manualObservations && manualObservations[`${person}|${selected.key}|${r.day}`];
+      const currentCode = manualValue !== void 0 ? manualValue : r.autoObservationCode;
+      put(ws, "B" + n, dser, "ddd");
+      put(ws, "C" + n, dser, "dd/mm/yyyy");
+      put(ws, "D" + n, r.code === "—" ? "" : r.code);
+      put(ws, "E" + n, r.plannedHours || 0);
+      put(ws, "F" + n, hm(r.debutRaw), "hh:mm");
+      put(ws, "G" + n, hm(r.finRaw), "hh:mm");
+      put(ws, "H" + n, r.workedHours || 0);
+      put(ws, "I" + n, r.overtimeHours || 0);
+      put(ws, "J" + n, r.nightHours || 0);
+      put(ws, "K" + n, r.sundayHours || 0);
+      put(ws, "L" + n, r.holidayHours || 0);
+      put(ws, "M" + n, r.formation || 0);
+      put(ws, "N" + n, r.cp || 0);
+      put(ws, "O" + n, r.amAtCm || 0);
+      put(ws, "P" + n, r.autres || 0);
+      put(ws, "Q" + n, r.covid || 0);
+      put(ws, "R" + n, r.injustifie || 0);
+      put(ws, "S" + n, r.recup || 0);
+      put(ws, "T" + n, currentCode ? optionLabelByCode[currentCode] || "" : "");
+      put(ws, "V" + n, r.origine || "");
+    });
+    const tr = 15 + daysInMonth + 2;
+    put(ws, "C" + tr, "TOTAL");
+    const T = { E: totals.planned, H: totals.worked, I: totals.overtime, J: totals.night, K: totals.sunday, L: totals.holiday, M: totals.formation, N: totals.cp, O: totals.amAtCm, P: totals.autres, Q: totals.covid, R: totals.injustifie, S: totals.recup };
+    Object.entries(T).forEach(([c, v]) => put(ws, c + tr, Number((v || 0).toFixed(2))));
+    put(ws, "B" + (tr + 3), "Heures contrat : ");
+    put(ws, "G" + (tr + 3), Number(heuresContrat) || "");
+    put(ws, "K" + (tr + 3), "Heures planifiées :");
+    put(ws, "S" + (tr + 3), Number((totals.planned || 0).toFixed(2)));
+    put(ws, "B" + (tr + 5), "Observation chef de site :");
+    ws["!ref"] = "A1:V" + (tr + 6);
+    ws["!cols"] = [{ wch: 3 }, { wch: 9 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 9 }, { wch: 9 }, { wch: 10 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 18 }, { wch: 2 }, { wch: 22 }];
+    let name = (mod ? mod.onglet : person.toUpperCase()).slice(0, 31).replace(/[\\/?*[\]:]/g, "");
+    let suffix = 2;
+    while (used.has(name)) {
+      name = name.slice(0, 28) + "~" + suffix;
+      suffix += 1;
+    }
+    used.add(name);
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  });
+  XLSX.writeFile(wb, `POINTAGE_${(selected.label || "").replace(/\s+/g, "_").toUpperCase()}.xlsx`);
+}
 function exportIndividualPointageAllToExcel(people, plannings, timeLogs, absences, contractHours, selected, daysInMonth, manualObservations) {
   const wb = XLSX.utils.book_new();
   const usedNames = /* @__PURE__ */ new Set();
@@ -12605,6 +12759,11 @@ const OBSERVATION_OPTIONS = [
 function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, activeAgents, contractHours, manualObservations, onSetManualObservation, onEditTimeLog, onImportTestPointage }) {
   const now2 = /* @__PURE__ */ new Date();
   const allPeople = useMemo(() => [...activeChefs, ...activeAgents], [activeChefs, activeAgents]);
+  const [modeleNb, setModeleNb] = useState(() => {
+    const m = lireModele();
+    return m ? Object.keys(m.noms || {}).length : 0;
+  });
+  const [modeleMsg, setModeleMsg] = useState("");
   const monthOptions = useMemo(() => {
     const keys = new Set(Object.keys(plannings || {}));
     return [...keys].map((k) => {
@@ -12701,7 +12860,27 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 14 }),
     "Exporter tous les agents (un onglet par personne)"
-  ), onImportTestPointage && /* @__PURE__ */ React.createElement(
+  ), monthPlanning && /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => exportPointageFormatModele(allPeople, plannings, timeLogs, absences, contractHours, selected, daysInMonth, manualObservations),
+      title: "Même présentation que ton fichier POINTAGE : onglet PLANNING + un onglet par agent",
+      style: { display: "flex", alignItems: "center", gap: 6, background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 9, padding: "8px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
+    },
+    /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 14 }),
+    "Exporter au format de mon fichier"
+  ), /* @__PURE__ */ React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 6, background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "8px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "upload", size: 14 }), modeleNb > 0 ? "Fichier modèle associé (" + modeleNb + " agents) — changer" : "Associer mon fichier POINTAGE (une seule fois)", /* @__PURE__ */ React.createElement("input", { type: "file", accept: ".xlsx", style: { display: "none" }, onChange: async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      const n = await importerModelePointage(f);
+      setModeleNb(n);
+      setModeleMsg(n + " agents reconnus dans ton fichier.");
+    } catch (err) {
+      setModeleMsg("Fichier illisible.");
+    }
+    e.target.value = "";
+  } })), modeleMsg && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, modeleMsg), onImportTestPointage && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: onImportTestPointage,
