@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.16";
+const AFFICHAGE_VERSION = "1.17";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14686,9 +14686,54 @@ function PresenceBanner({ retards }) {
     setVus(n);
   }, style: { background: "#fff", color: "#B35F00", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
-function PresencePill({ online, retards, info, onToggleDiscret }) {
+function PresencePill({ online, retards, info, onToggleDiscret, outils }) {
   const [ouvert, setOuvert] = useState(false);
-  return /* @__PURE__ */ React.createElement("div", { style: { position: "relative", fontFamily: "'Inter', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { role: "button", onClick: () => setOuvert(!ouvert), style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 11, height: 11, borderRadius: 999, background: online.length > 0 ? "#22A05B" : "#9AA3AF", display: "inline-block" } }), online.length, " en ligne", retards.length > 0 ? " · " + retards.length + " en retard" : "", info.discret ? " · 👻 discret" : info.peutDiscret ? " · 👁 visible" : ""), ouvert && /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 80, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 14, padding: "12px 14px", minWidth: 230, maxWidth: 300, boxShadow: "0 6px 20px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 8 } }, "Connectés maintenant"), online.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Personne pour le moment."), online.map((l) => /* @__PURE__ */ React.createElement("div", { key: l.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#22A05B", display: "inline-block" } }), l.nom)), retards.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, margin: "10px 0 6px", color: "#E8890C" } }, "Pas encore connectés"), retards.map((r) => /* @__PURE__ */ React.createElement("div", { key: r.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#E8890C", display: "inline-block" } }), r.nom, " ", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "(", r.debut, ")"))), info.peutDiscret && /* @__PURE__ */ React.createElement("button", { onClick: onToggleDiscret, style: { marginTop: 12, width: "100%", background: info.discret ? "var(--bg-page)" : "#22A05B", color: info.discret ? "var(--text-primary)" : "#fff", border: "1px solid var(--border-color)", borderRadius: 9, padding: "9px 10px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, info.discret ? "👻 Mode discret : activé — me rendre visible" : "👁 Je suis visible — passer en discret")));
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "relative", fontFamily: "'Inter', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { role: "button", onClick: () => setOuvert(!ouvert), style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 11, height: 11, borderRadius: 999, background: online.length > 0 ? "#22A05B" : "#9AA3AF", display: "inline-block" } }), online.length, " en ligne", retards.length > 0 ? " · " + retards.length + " en retard" : "", info.discret ? " · 👻 discret" : info.peutDiscret ? " · 👁 visible" : ""), ouvert && /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 80, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 14, padding: "12px 14px", minWidth: 230, maxWidth: 300, boxShadow: "0 6px 20px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 8 } }, "Connectés maintenant"), online.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Personne pour le moment."), online.map((l) => /* @__PURE__ */ React.createElement("div", { key: l.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#22A05B", display: "inline-block" } }), l.nom)), retards.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, margin: "10px 0 6px", color: "#E8890C" } }, "Pas encore connectés"), retards.map((r) => /* @__PURE__ */ React.createElement("div", { key: r.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#E8890C", display: "inline-block" } }), r.nom, " ", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "(", r.debut, ")"))), outils && /* @__PURE__ */ React.createElement(PresenceAjustPanel, { outils }), info.peutDiscret && /* @__PURE__ */ React.createElement("button", { onClick: onToggleDiscret, style: { marginTop: 12, width: "100%", background: info.discret ? "var(--bg-page)" : "#22A05B", color: info.discret ? "var(--text-primary)" : "#fff", border: "1px solid var(--border-color)", borderRadius: 9, padding: "9px 10px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, info.discret ? "👻 Mode discret : activé — me rendre visible" : "👁 Je suis visible — passer en discret")));
+}
+function PresenceAjustPanel({ outils }) {
+  const { roleRds, planifies, reposNoms, ajustJour, onAjuster } = outils;
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [nomA, setNomA] = useState("");
+  const [heureA, setHeureA] = useState("");
+  const [nomR, setNomR] = useState("");
+  const [heureR, setHeureR] = useState("");
+  const st = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 8px", fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" };
+  const bt = { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 8, padding: "8px 12px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
+  const lancer = async (type, nom, hhmm) => {
+    if (!nom) {
+      setMsg("Choisis une personne.");
+      return;
+    }
+    let ms = 0;
+    if (hhmm) {
+      const m = hhmm.match(/^(\d{2}):(\d{2})$/);
+      if (!m) {
+        setMsg("Heure invalide.");
+        return;
+      }
+      const d = /* @__PURE__ */ new Date();
+      d.setHours(+m[1], +m[2], 0, 0);
+      ms = d.getTime();
+    }
+    setBusy(true);
+    setMsg("");
+    const r = await onAjuster(type, nom, ms);
+    setBusy(false);
+    setMsg(r === true ? "Enregistré." : r || "Échec");
+  };
+  const hh = (ms) => {
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  };
+  const avances = ajustJour.filter((a) => a.type === "avance");
+  const renforts = ajustJour.filter((a) => a.type === "renfort");
+  const ligne = (a) => /* @__PURE__ */ React.createElement("div", { key: a.type + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut)), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer(a.type, a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
+  return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--border-color)", paddingTop: 10 } }, roleRds && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Avancer un début de service"), /* @__PURE__ */ React.createElement("select", { value: nomA, onChange: (e) => {
+    setNomA(e.target.value);
+    const p = planifies.find((x) => x.nom === e.target.value);
+    setHeureA(p ? p.debut : "");
+  }, style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom, " (prévu ", p.debutTxt, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureA, onChange: (e) => setHeureA(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("avance", nomA, heureA), style: bt }, "Valider")), avances.map(ligne)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Renfort (personne en repos)"), /* @__PURE__ */ React.createElement("select", { value: nomR, onChange: (e) => setNomR(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), reposNoms.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureR, onChange: (e) => setHeureR(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("renfort", nomR, heureR), style: bt }, "Ajouter")), renforts.map(ligne)), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: msg === "Enregistré." ? "#22A05B" : "#E0546B" } }, msg));
 }
 function BarreOutils() {
   const c = React.useContext(BarreCtx);
@@ -15708,11 +15753,17 @@ function PMRAgentApp() {
       }).sort((a, b) => a.t.clockIn - b.t.clockIn);
       if (sessionsThatDay.length === 0) {
         const role = (USERS.find((u) => u.name === user) || {}).role || "agent";
-        const newEntry = field === "clockIn" ? { user, role, clockIn: newTime, clockOut: null } : { user, role, clockIn: newTime, clockOut: newTime };
+        const seed = (effRef.current || []).find((l) => {
+          if (l.source !== "presence" || l.user !== user) return false;
+          const d = new Date(l.clockIn);
+          return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day;
+        });
+        if (seed) return [...logs, { user, role, clockIn: seed.clockIn, clockOut: seed.clockOut, manual: true, [field]: newTime }];
+        const newEntry = field === "clockIn" ? { user, role, clockIn: newTime, clockOut: null, manual: true } : { user, role, clockIn: newTime, clockOut: newTime, manual: true };
         return [...logs, newEntry];
       }
       const targetIdx = field === "clockIn" ? sessionsThatDay[0].i : sessionsThatDay[sessionsThatDay.length - 1].i;
-      return logs.map((t, i) => i === targetIdx ? { ...t, [field]: newTime } : t);
+      return logs.map((t, i) => i === targetIdx ? { ...t, [field]: newTime, manual: true } : t);
     });
   };
   const handlePlanningChangeRaw = (person, day, value) => setPlannings((p) => ({
@@ -16280,6 +16331,103 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     }
     setDiscretPref(v);
   };
+  const [histo, setHisto] = useState({ liste: [], ajust: [] });
+  const histoCharger = async () => {
+    const d = /* @__PURE__ */ new Date();
+    const p = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    const fm = (x) => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
+    const res = await Promise.all([fm(d), fm(p)].map((mois) => appelRobot({ action: "presence_historique", mois })));
+    const liste = [];
+    const ajust = [];
+    res.forEach((r) => {
+      if (r && r.ok) {
+        liste.push(...r.liste || []);
+        ajust.push(...r.ajust || []);
+      }
+    });
+    setHisto({ liste, ajust });
+  };
+  const histoRef = useRef(histoCharger);
+  histoRef.current = histoCharger;
+  useEffect(() => {
+    if (!presCle || !(currentRole === "rds" || currentRole === "chef")) return;
+    histoRef.current();
+    const id = setInterval(() => histoRef.current(), 9e4);
+    return () => clearInterval(id);
+  }, [presCle, currentRole]);
+  const presLogs = useMemo(() => {
+    const out = [];
+    const aj = {};
+    histo.ajust.forEach((a) => {
+      aj[a.type + "|" + a.nom + "|" + a.jour] = a.debut;
+    });
+    histo.liste.forEach((r) => {
+      const [Y, M, D] = r.jour.split("-").map(Number);
+      const mp = plannings[`${Y}-${M - 1}`] || {};
+      const code = mp[r.nom] ? mp[r.nom][D] : void 0;
+      const pr = parseShiftCode(code);
+      const avance = aj["avance|" + r.nom + "|" + r.jour];
+      const renfort = aj["renfort|" + r.nom + "|" + r.jour];
+      let debut = null;
+      if (pr && pr.hours > 0 && code !== "FORM" && pr.start) {
+        const m = String(pr.start).match(/^(\d{2})h(\d{2})$/);
+        const prevu = m ? new Date(Y, M - 1, D, +m[1], +m[2], 0, 0).getTime() : r.premier;
+        debut = avance ? avance : Math.max(prevu, r.premier);
+      } else if (renfort) debut = renfort;
+      if (debut == null) return;
+      const enLigne = Date.now() - r.dernier < 3 * 6e4;
+      const role = (USERS.find((u) => u.name === r.nom) || {}).role || "agent";
+      out.push({ user: r.nom, role, clockIn: debut, clockOut: enLigne ? null : Math.max(r.dernier, debut), source: "presence" });
+    });
+    return out;
+  }, [histo, plannings, presTick]);
+  const timeLogsEff = useMemo(() => {
+    const cle = (u, ms) => {
+      const d = new Date(ms);
+      return u + "|" + d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    };
+    const manuels = /* @__PURE__ */ new Set();
+    timeLogs.forEach((l) => {
+      if (l.manual) manuels.add(cle(l.user, l.clockIn));
+    });
+    const couverts = /* @__PURE__ */ new Set();
+    histo.liste.forEach((r) => {
+      const [Y, M, D] = r.jour.split("-").map(Number);
+      couverts.add(r.nom + "|" + Y + "-" + M + "-" + D);
+    });
+    const locaux = timeLogs.filter((l) => l.manual || l.source || !couverts.has(cle(l.user, l.clockIn)));
+    const pres2 = presLogs.filter((l) => !manuels.has(cle(l.user, l.clockIn)));
+    return [...locaux, ...pres2];
+  }, [timeLogs, presLogs, histo]);
+  const effRef = useRef([]);
+  effRef.current = timeLogsEff;
+  const ajusterPresence = async (type, nom, debut) => {
+    const d = /* @__PURE__ */ new Date();
+    const jour = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const r = await appelRobot({ action: "presence_ajuster", type, nom, jour, debut });
+    if (r && r.ok) {
+      await histoCharger();
+      return true;
+    }
+    return r && r.erreur || "Échec";
+  };
+  const ajustOutils = (() => {
+    const d = /* @__PURE__ */ new Date();
+    const jour = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const presents = [...agentsPresentToday, ...chefsPresentToday];
+    const planifies = presents.filter((n) => n !== currentAgent).map((n) => {
+      const p = parseShiftCode(planningToday[n]);
+      const m = p && String(p.start).match(/^(\d{2})h(\d{2})$/);
+      return { nom: n, debutTxt: p ? p.start : "", debut: m ? m[1] + ":" + m[2] : "" };
+    });
+    return {
+      roleRds: currentRole === "rds",
+      planifies,
+      reposNoms: [...activeAgents, ...activeChefs].filter((n) => !presents.includes(n) && n !== currentAgent),
+      ajustJour: histo.ajust.filter((a) => a.jour === jour),
+      onAjuster: ajusterPresence
+    };
+  })();
   const dayAgentData = useMemo(() => [0, 1, 2].map((off) => {
     const d = /* @__PURE__ */ new Date();
     d.setHours(0, 0, 0, 0);
@@ -16359,7 +16507,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       setRdsTab("overview");
       setTimeout(() => window.dispatchEvent(new Event("pmr-open-urgent")), 80);
     },
-    presence: (currentRole === "rds" || currentRole === "chef") && session ? { online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent), retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], info: presInfo, onToggleDiscret: basculerDiscret } : null
+    presence: (currentRole === "rds" || currentRole === "chef") && session ? { online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent), retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], info: presInfo, onToggleDiscret: basculerDiscret, outils: ajustOutils } : null
   };
   return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && session && /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [] }), ajoutsAlerte.length > 0 && (currentRole === "rds" || currentRole === "chef") && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, background: "#D92D20", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Ajout de PMR reçu par mail aujourd'hui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { background: "#fff", color: "#D92D20", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, background: "rgba(255,255,255,0.18)", border: "1.5px solid #fff", borderRadius: 8, padding: "8px 10px", fontSize: 13.5, fontWeight: 800 } }, "👉 Message au chef d'équipe : des PMR ont été ajoutés. Merci de vérifier le vol concerné, d'ajuster l'équipe (dispatch à la main si besoin) et de prévenir les agents."), ajoutsAlerte.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key, style: { marginTop: 6, fontSize: 13.5, fontWeight: 600 } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " — +", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", "), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.85, fontWeight: 500 } }, " (reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")")))), /* @__PURE__ */ React.createElement(
     AgentWorkloadModal,
@@ -16679,7 +16827,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     borderRadius: 9,
     cursor: "pointer",
     position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Effectifs", planning: "Planning", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests }), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(
+  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Effectifs", planning: "Planning", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests }), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -16837,7 +16985,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       extraKey: monthPlus2Key,
       extraGenerated: !!plannings[monthPlus2Key]
     }
-  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TimeLogsView, { timeLogs }), roleTab === "today" && /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TimeLogsView, { timeLogs: timeLogsEff }), roleTab === "today" && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       requests,
