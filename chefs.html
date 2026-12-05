@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.15";
+const AFFICHAGE_VERSION = "1.16";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10908,7 +10908,7 @@ function SharedDayView({
     const nbArr = dayFilteredRequests.filter((r) => r.kind === "arrival").length;
     const nbDep = dayFilteredRequests.filter((r) => r.kind === "departure").length;
     const Pill = ({ label, value, color, onClick, active }) => /* @__PURE__ */ React.createElement("div", { onClick, style: { display: "flex", alignItems: "baseline", gap: 6, background: active ? "var(--bg-highlight)" : "var(--bg-surface)", border: active ? `1px solid ${color || "#4FA3D1"}` : "1px solid var(--border-color)", borderRadius: 9, padding: "6px 12px", cursor: onClick ? "pointer" : "default" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20, color: color || "var(--text-primary)" } }, value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 0.4 } }, label));
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Pill, { label: "Total", value: stats.total }), /* @__PURE__ */ React.createElement(Pill, { label: "Arrivées", value: nbArr, color: "#9BD14B" }), /* @__PURE__ */ React.createElement(Pill, { label: "Départs", value: nbDep, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(Pill, { label: "No Show", value: stats.noShowCount, color: "#E0546B", onClick: () => toggleQuickFilter("noShow"), active: quickFilter === "noShow" }));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Pill, { label: "Total", value: stats.total }), /* @__PURE__ */ React.createElement(Pill, { label: "Arrivées", value: nbArr, color: "#9BD14B" }), /* @__PURE__ */ React.createElement(Pill, { label: "Départs", value: nbDep, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(Pill, { label: "No Show", value: stats.noShowCount, color: "#E0546B", onClick: () => toggleQuickFilter("noShow"), active: quickFilter === "noShow" }), /* @__PURE__ */ React.createElement(BarreOutils, null));
   })()), false, (() => {
     if (dayOffset !== 0 || !canEditFlightAgentsToday) return null;
     const sansAgent = (allFlightsMeta || []).filter((f) => {
@@ -14673,17 +14673,27 @@ function cleParam() {
 function sessionDepuis(r) {
   return { cle: r.cle, nom: r.nom, role: r.role, doitChanger: !!r.doitChanger, expire: r.expire };
 }
-function PresenceWidget({ role, moi, online, retards, info, onToggleDiscret }) {
-  const [ouvert, setOuvert] = useState(false);
+const BarreCtx = React.createContext(null);
+function PresenceBanner({ retards }) {
   const [vus, setVus] = useState({});
   const retardsVisibles = retards.filter((r) => !vus[r.nom]);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, retardsVisibles.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 59, background: "#E8890C", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.3)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⏰ Pas encore connecté : ", retardsVisibles.map((r) => r.nom + " (prévu " + r.debut + ")").join(" · ")), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  if (retardsVisibles.length === 0) return null;
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 59, background: "#E8890C", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.3)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⏰ Pas encore connecté : ", retardsVisibles.map((r) => r.nom + " (prévu " + r.debut + ")").join(" · ")), /* @__PURE__ */ React.createElement("button", { onClick: () => {
     const n = { ...vus };
     retardsVisibles.forEach((r) => {
       n[r.nom] = true;
     });
     setVus(n);
-  }, style: { background: "#fff", color: "#B35F00", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu"))), /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", right: "max(14px, env(safe-area-inset-right, 0px))", bottom: "calc(74px + env(safe-area-inset-bottom, 0px))", zIndex: 899, fontFamily: "'Inter', sans-serif" } }, ouvert && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 14, padding: "12px 14px", marginBottom: 8, minWidth: 220, maxWidth: 300, boxShadow: "0 6px 20px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 8 } }, "Connectés maintenant"), online.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Personne pour le moment."), online.map((l) => /* @__PURE__ */ React.createElement("div", { key: l.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#22A05B", display: "inline-block" } }), l.nom)), retards.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, margin: "10px 0 6px", color: "#E8890C" } }, "Pas encore connectés"), retards.map((r) => /* @__PURE__ */ React.createElement("div", { key: r.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#E8890C", display: "inline-block" } }), r.nom, " ", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "(", r.debut, ")"))), info.peutDiscret && /* @__PURE__ */ React.createElement("button", { onClick: onToggleDiscret, style: { marginTop: 12, width: "100%", background: info.discret ? "var(--bg-page)" : "#22A05B", color: info.discret ? "var(--text-primary)" : "#fff", border: "1px solid var(--border-color)", borderRadius: 9, padding: "9px 10px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, info.discret ? "👻 Mode discret : activé — me rendre visible" : "👁 Je suis visible — passer en discret")), /* @__PURE__ */ React.createElement("div", { role: "button", onClick: () => setOuvert(!ouvert), style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 999, padding: "9px 14px", fontSize: 13.5, fontWeight: 700, boxShadow: "0 4px 14px rgba(0,0,0,0.3)", width: "fit-content", marginLeft: "auto" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 11, height: 11, borderRadius: 999, background: online.length > 0 ? "#22A05B" : "#9AA3AF", display: "inline-block" } }), online.length, " en ligne", retards.length > 0 ? " · " + retards.length + " en retard" : "", info.discret ? " · 👻" : "")));
+  }, style: { background: "#fff", color: "#B35F00", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
+}
+function PresencePill({ online, retards, info, onToggleDiscret }) {
+  const [ouvert, setOuvert] = useState(false);
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "relative", fontFamily: "'Inter', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { role: "button", onClick: () => setOuvert(!ouvert), style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 11, height: 11, borderRadius: 999, background: online.length > 0 ? "#22A05B" : "#9AA3AF", display: "inline-block" } }), online.length, " en ligne", retards.length > 0 ? " · " + retards.length + " en retard" : "", info.discret ? " · 👻 discret" : info.peutDiscret ? " · 👁 visible" : ""), ouvert && /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 80, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 14, padding: "12px 14px", minWidth: 230, maxWidth: 300, boxShadow: "0 6px 20px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 8 } }, "Connectés maintenant"), online.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Personne pour le moment."), online.map((l) => /* @__PURE__ */ React.createElement("div", { key: l.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#22A05B", display: "inline-block" } }), l.nom)), retards.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, margin: "10px 0 6px", color: "#E8890C" } }, "Pas encore connectés"), retards.map((r) => /* @__PURE__ */ React.createElement("div", { key: r.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: 999, background: "#E8890C", display: "inline-block" } }), r.nom, " ", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "(", r.debut, ")"))), info.peutDiscret && /* @__PURE__ */ React.createElement("button", { onClick: onToggleDiscret, style: { marginTop: 12, width: "100%", background: info.discret ? "var(--bg-page)" : "#22A05B", color: info.discret ? "var(--text-primary)" : "#fff", border: "1px solid var(--border-color)", borderRadius: 9, padding: "9px 10px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, info.discret ? "👻 Mode discret : activé — me rendre visible" : "👁 Je suis visible — passer en discret")));
+}
+function BarreOutils() {
+  const c = React.useContext(BarreCtx);
+  if (!c) return null;
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, c.criticalCount > 0 && /* @__PURE__ */ React.createElement("div", { role: "button", title: "Voir les vols urgents", onClick: c.onUrgent, style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 7, background: "#E0546B", color: "#fff", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 800, fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "alertTriangle", size: 15, color: "#fff" }), c.criticalCount, " urgent", c.criticalCount > 1 ? "s" : ""), c.presence && /* @__PURE__ */ React.createElement(PresencePill, { ...c.presence }));
 }
 function FirstPasswordScreen({ nom, onSave, onLogout }) {
   const [ancien, setAncien] = useState("");
@@ -16342,38 +16352,16 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   if (session && session.doitChanger) {
     return /* @__PURE__ */ React.createElement(FirstPasswordScreen, { nom: authenticatedAs, onSave: handleChangeOwnPassword, onLogout: deconnexion });
   }
-  return /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && session && /* @__PURE__ */ React.createElement(
-    PresenceWidget,
-    {
-      role: currentRole,
-      moi: currentAgent,
-      online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent),
-      retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [],
-      info: presInfo,
-      onToggleDiscret: basculerDiscret
-    }
-  ), criticalCount > 0 && /* @__PURE__ */ React.createElement("div", { role: "button", title: "Voir les vols urgents", onClick: () => {
-    setRoleTab("today");
-    setRdsTab("overview");
-    setTimeout(() => window.dispatchEvent(new Event("pmr-open-urgent")), 80);
-  }, style: {
-    cursor: "pointer",
-    position: "fixed",
-    right: "max(14px, env(safe-area-inset-right, 0px))",
-    bottom: "calc(18px + env(safe-area-inset-bottom, 0px))",
-    zIndex: 900,
-    display: "flex",
-    alignItems: "center",
-    gap: 7,
-    background: "#E0546B",
-    color: "#fff",
-    boxShadow: "0 4px 14px rgba(0,0,0,0.35)",
-    borderRadius: 999,
-    padding: "11px 16px",
-    fontSize: 14,
-    fontWeight: 800,
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: "alertTriangle", size: 16, color: "#fff" }), criticalCount, " urgent", criticalCount > 1 ? "s" : ""), ajoutsAlerte.length > 0 && (currentRole === "rds" || currentRole === "chef") && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, background: "#D92D20", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Ajout de PMR reçu par mail aujourd'hui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { background: "#fff", color: "#D92D20", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, background: "rgba(255,255,255,0.18)", border: "1.5px solid #fff", borderRadius: 8, padding: "8px 10px", fontSize: 13.5, fontWeight: 800 } }, "👉 Message au chef d'équipe : des PMR ont été ajoutés. Merci de vérifier le vol concerné, d'ajuster l'équipe (dispatch à la main si besoin) et de prévenir les agents."), ajoutsAlerte.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key, style: { marginTop: 6, fontSize: 13.5, fontWeight: 600 } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " — +", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", "), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.85, fontWeight: 500 } }, " (reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")")))), /* @__PURE__ */ React.createElement(
+  const barreVal = {
+    criticalCount,
+    onUrgent: () => {
+      setRoleTab("today");
+      setRdsTab("overview");
+      setTimeout(() => window.dispatchEvent(new Event("pmr-open-urgent")), 80);
+    },
+    presence: (currentRole === "rds" || currentRole === "chef") && session ? { online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent), retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], info: presInfo, onToggleDiscret: basculerDiscret } : null
+  };
+  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && session && /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [] }), ajoutsAlerte.length > 0 && (currentRole === "rds" || currentRole === "chef") && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, background: "#D92D20", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Ajout de PMR reçu par mail aujourd'hui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { background: "#fff", color: "#D92D20", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, background: "rgba(255,255,255,0.18)", border: "1.5px solid #fff", borderRadius: 8, padding: "8px 10px", fontSize: 13.5, fontWeight: 800 } }, "👉 Message au chef d'équipe : des PMR ont été ajoutés. Merci de vérifier le vol concerné, d'ajuster l'équipe (dispatch à la main si besoin) et de prévenir les agents."), ajoutsAlerte.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key, style: { marginTop: 6, fontSize: 13.5, fontWeight: 600 } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " — +", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", "), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.85, fontWeight: 500 } }, " (reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")")))), /* @__PURE__ */ React.createElement(
     AgentWorkloadModal,
     {
       agentName: workloadAgent,
@@ -16978,7 +16966,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       currentRole,
       prefill: quickAddPrefill
     }
-  ));
+  )));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(/* @__PURE__ */ React.createElement(PMRAgentApp, null));
