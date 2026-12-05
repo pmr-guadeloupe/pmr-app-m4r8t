@@ -3532,7 +3532,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.27";
+const AFFICHAGE_VERSION = "1.28";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11973,7 +11973,7 @@ function StatsView({ requests, onlyPerson, onlyPlatform }) {
   })();
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson || onlyPlatform ? "none" : "flex", gap: 8, marginBottom: 10 } }, [
     { key: "exploitation", label: "Exploitation" },
-    { key: "personnel", label: "Personnel" }
+    { key: "personnel", label: "Agents" }
   ].map((g) => /* @__PURE__ */ React.createElement("button", { key: g.key, onClick: () => {
     setStatsGroup(g.key);
     setStatsTab(g.key === "personnel" ? "agents" : "plateforme");
@@ -11987,7 +11987,7 @@ function StatsView({ requests, onlyPerson, onlyPlatform }) {
     fontWeight: 800,
     cursor: "pointer",
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, g.label))), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "flex", gap: 8, marginBottom: 18 } }, (statsGroup === "personnel" ? [{ key: "agents", label: "Statistiques agents" }] : [
+  } }, g.label))), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson || statsGroup === "personnel" ? "none" : "flex", gap: 8, marginBottom: 18 } }, (statsGroup === "personnel" ? [{ key: "agents", label: "Statistiques agents" }] : [
     { key: "plateforme", label: "Statistiques plateforme / compagnies" },
     { key: "historique", label: "Historique mensuel" },
     { key: "rapport", label: "Rapport mensuel officiel" }
