@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.28";
+const AFFICHAGE_VERSION = "1.29";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10441,7 +10441,7 @@ function PlanningMailBanner({ blocs, onApply, onIgnore }) {
   }));
 }
 function FollowRail({ width, children }) {
-  return /* @__PURE__ */ React.createElement("div", { style: { width, flexShrink: 0, alignSelf: "flex-start", position: "sticky", top: 8, zIndex: 30, display: "flex", flexDirection: "column", gap: 8 } }, children);
+  return /* @__PURE__ */ React.createElement("div", { style: { width, flexShrink: 0, alignSelf: "flex-start", position: "sticky", top: 8, zIndex: 30, display: "flex", flexDirection: "column", gap: 8, maxHeight: "calc(100vh - 16px)", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" } }, children);
 }
 function VueEmbarquement({ requests, onPickup, onFinish, readOnly }) {
   const [, tick] = useState(0);
