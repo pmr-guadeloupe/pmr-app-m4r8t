@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.29";
+const AFFICHAGE_VERSION = "1.30";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9741,7 +9741,10 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
       "Valider",
       selectedToAdd.length > 0 ? ` (${selectedToAdd.length})` : ""
     ))))),
-    [...missions].sort((x, y) => (x.noShow ? 1 : 0) - (y.noShow ? 1 : 0) || (x.conformity === "NC" ? 1 : 0) - (y.conformity === "NC" ? 1 : 0) || String(x.passenger || "").localeCompare(String(y.passenger || ""), "fr", { sensitivity: "base" })).map((m) => /* @__PURE__ */ React.createElement(MissionRow, { key: m.id, mission: m, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, readOnly, agentOptions }))
+    [...missions].sort((x, y) => {
+      const rg = (m) => m.status === "done" || m.noShow || m.infoClosed ? 2 : m.status === "assigned" ? 1 : 0;
+      return rg(x) - rg(y) || (x.noShow ? 1 : 0) - (y.noShow ? 1 : 0) || (x.conformity === "NC" ? 1 : 0) - (y.conformity === "NC" ? 1 : 0) || String(x.passenger || "").localeCompare(String(y.passenger || ""), "fr", { sensitivity: "base" });
+    }).map((m) => /* @__PURE__ */ React.createElement(MissionRow, { key: m.id, mission: m, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, readOnly, agentOptions }))
   );
 }
 function FlightColumn({ title, icon, groups, emptyLabel, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateTime, onFinishGroup, onReopenGroup, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, onQuickAddMission, highlightFlight, readOnly, agentOptions, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, canCloseFlights, onViewAgentWorkload }) {
