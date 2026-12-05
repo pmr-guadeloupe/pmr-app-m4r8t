@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.18";
+const AFFICHAGE_VERSION = "1.19";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16334,7 +16334,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     return out;
   }, [pres, presTick, agentsPresentToday.join(","), chefsPresentToday.join(","), planningToday, currentAgent]);
   const presOublis = useMemo(() => {
-    if (currentRole !== "rds") return [];
+    if (!(currentRole === "rds" || currentRole === "chef" && chefsPresentToday.includes(currentAgent))) return [];
     const d = /* @__PURE__ */ new Date();
     const nowMs = d.getTime();
     const toMin = (hhmm) => {
@@ -16353,7 +16353,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       if (s0 == null || e0 == null) return;
       if (e0 <= s0) e0 += 24 * 60;
       const finMs = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime() + e0 * 6e4;
-      if (nowMs > finMs + 30 * 6e4) out.push({ nom: n, fin: p.end });
+      if (nowMs > finMs + 120 * 6e4) out.push({ nom: n, fin: p.end });
     });
     return out;
   }, [pres, presTick, agentsPresentToday.join(","), chefsPresentToday.join(","), planningToday, currentAgent, currentRole]);
