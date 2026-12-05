@@ -3532,7 +3532,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.26";
+const AFFICHAGE_VERSION = "1.27";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11760,7 +11760,10 @@ function computeAgentMonthDetail(requests, monthKey) {
     nonConformes: 0,
     pickupMin: [],
     handlingMin: [],
-    late: 0
+    late: 0,
+    arrMin: [],
+    salleMin: [],
+    embMin: []
   });
   requests.forEach((r) => {
     if (!r.createdAt || monthKeyOf(r.createdAt) !== monthKey) return;
@@ -11790,10 +11793,23 @@ function computeAgentMonthDetail(requests, monthKey) {
       byDay[name] = byDay[name] || {};
       byDay[name][day] = (byDay[name][day] || 0) + 1;
     });
-    if (r.pfAgent) {
+    if (r.pfAgent && r.conformity !== "C") {
       const a = byAgent[r.pfAgent] = byAgent[r.pfAgent] || newAgent(r.pfAgent);
       a.pf += 1;
     }
+    const okMin = (v) => v > 0 && v < 600 ? v : null;
+    const addMin = (name, key, v) => {
+      const m = okMin(v);
+      if (name && m != null) {
+        const a = byAgent[name] = byAgent[name] || newAgent(name);
+        a[key].push(m);
+      }
+    };
+    if (r.status === "done" && r.doneAt != null && !r.sautPhase) {
+      if (r.kind === "arrival") addMin(r.agent, "arrMin", (r.doneAt - (r.startedAt || r.assignedAt || r.doneAt)) / 6e4);
+      else if (r.phase === "boarding" && r.assignedAt != null && !r.seatOnly && r.doneAt - r.assignedAt >= 2e3) addMin(r.agent, "embMin", (r.doneAt - r.assignedAt) / 6e4);
+    }
+    if (r.kind !== "arrival" && r.hallAssignedAt != null && r.firstDoneAt != null) addMin(r.agentPrev || r.agent, "salleMin", (r.firstDoneAt - r.hallAssignedAt) / 6e4);
     if (r.agent) {
       const a = byAgent[r.agent];
       if (r.assignedAt != null) a.pickupMin.push((r.assignedAt - r.createdAt) / 6e4);
@@ -11808,7 +11824,10 @@ function computeAgentMonthDetail(requests, monthKey) {
     ...a,
     pctConforme: a.conformes + a.nonConformes > 0 ? Math.round(a.conformes / (a.conformes + a.nonConformes) * 100) + " %" : "—",
     avgPickup: formatMinutes(average(a.pickupMin)),
-    avgHandling: formatMinutes(average(a.handlingMin))
+    avgHandling: formatMinutes(average(a.handlingMin)),
+    avgArr: formatMinutes(average(a.arrMin)),
+    avgSalle: formatMinutes(average(a.salleMin)),
+    avgEmb: formatMinutes(average(a.embMin))
   })).sort((x, y) => y.total - x.total || x.name.localeCompare(y.name));
   const dayCount = new Date(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)), 0).getDate();
   const dayRows = rows.map((a) => {
@@ -11822,9 +11841,13 @@ function StatsView({ requests, onlyPerson, onlyPlatform }) {
   const [statsGroup, setStatsGroup] = useState(onlyPerson ? "personnel" : "exploitation");
   const [personnelMonth, setPersonnelMonth] = useState(() => monthKeyOf(Date.now()));
   const [personnelSelection, setPersonnelSelection] = useState(null);
+  const [ficheAgent, setFicheAgent] = useState(null);
   const [statsTab, setStatsTab] = useState(onlyPerson ? "agents" : "plateforme");
   const { byAgent, byChef } = useMemo(() => computeAgentStats(requests), [requests]);
   const { byCompany, byType, byChairCategory, totalC, totalNC, total, noShowC, noShowNC } = useMemo(() => computePlatformStats(requests), [requests]);
+  const pfTotal = requests.filter((r) => r.pfAgent && r.conformity !== "C").length;
+  const ncDepart = requests.filter((r) => r.kind !== "arrival" && r.conformity === "NC").length;
+  const pfPct = ncDepart > 0 ? Math.round(pfTotal / ncDepart * 100) + " %" : "—";
   const statsHistory = useMemo(() => loadStatsHistory(), [requests]);
   const monthlyRollup = useMemo(() => computeMonthlyRollup(statsHistory), [statsHistory]);
   const yearlyReport = useMemo(() => computeYearlyReportRows(monthlyRollup), [monthlyRollup]);
@@ -11930,6 +11953,9 @@ function StatsView({ requests, onlyPerson, onlyPlatform }) {
     { key: "pctConforme", label: "% conformes" },
     { key: "avgPickup", label: "Prise en charge moy." },
     { key: "avgHandling", label: "Traitement moy." },
+    { key: "avgArr", label: "Arrivée moy." },
+    { key: "avgSalle", label: "Salle moy." },
+    { key: "avgEmb", label: "Embarquement moy." },
     { key: "late", label: "Retards" }
   ];
   const agentDayColumns = [
@@ -11948,7 +11974,10 @@ function StatsView({ requests, onlyPerson, onlyPlatform }) {
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson || onlyPlatform ? "none" : "flex", gap: 8, marginBottom: 10 } }, [
     { key: "exploitation", label: "Exploitation" },
     { key: "personnel", label: "Personnel" }
-  ].map((g) => /* @__PURE__ */ React.createElement("button", { key: g.key, onClick: () => setStatsGroup(g.key), style: {
+  ].map((g) => /* @__PURE__ */ React.createElement("button", { key: g.key, onClick: () => {
+    setStatsGroup(g.key);
+    setStatsTab(g.key === "personnel" ? "agents" : "plateforme");
+  }, style: {
     background: statsGroup === g.key ? "#4FA3D1" : "var(--bg-surface)",
     color: statsGroup === g.key ? "var(--bg-page)" : "var(--text-secondary)",
     border: "1px solid var(--border-color)",
@@ -11985,7 +12014,20 @@ function StatsView({ requests, onlyPerson, onlyPlatform }) {
   } }, monthOptions.map((m) => {
     const [y, mm] = m.split("-").map(Number);
     return /* @__PURE__ */ React.createElement("option", { key: m, value: m }, MONTH_LABELS_FULL_FR[mm - 1], " ", y);
-  }))), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: `Total PHMR — ${personnelLabel}`, value: monthTotals.total, color: "#4FA3D1" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Arrivées", value: monthTotals.arrivees, color: "#4FC7B0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Départs", value: monthTotals.departs, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "WCHC", value: monthTotals.wchc, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "STCR", value: monthTotals.stcr, color: "#D1567A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "No show", value: monthTotals.noShow, color: "#F5A623" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "PF (passages facilités)", value: monthTotals.pf, color: "#9B7FE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "En duo", value: monthTotals.duo, color: "#C7A24F" })), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "block", fontSize: 12, color: "var(--text-muted)", marginBottom: 16 } }, "Une demande effectuée en duo compte pour chacun des deux agents. Le jour retenu est celui de la création de la demande."), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "block", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 700 } }, "Agents sélectionnés :"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection(null), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Tous"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection([]), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Aucun"), /* @__PURE__ */ React.createElement("button", { onClick: () => exportSelectionToExcel([
+  }))), (() => {
+    const nm = onlyPerson || ficheAgent;
+    const a = nm ? personnelDetail.rows.find((r) => r.name === nm) : null;
+    return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 18 } }, !onlyPerson && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 700, marginBottom: 8 } }, "Fiche d'un agent : clique sur son nom"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, allAgentNames.map((name) => /* @__PURE__ */ React.createElement("button", { key: name, onClick: () => setFicheAgent(ficheAgent === name ? null : name), style: {
+      background: ficheAgent === name ? "#4FA3D1" : "var(--bg-page)",
+      color: ficheAgent === name ? "var(--bg-page)" : "var(--text-primary)",
+      border: "1px solid var(--border-color)",
+      borderRadius: 8,
+      padding: "6px 12px",
+      fontSize: 13,
+      fontWeight: 700,
+      cursor: "pointer"
+    } }, name)))), nm && !a && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune prise en charge pour ", nm, " sur ", personnelLabel, "."), nm && a && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)", marginBottom: 12 } }, a.name, " — ", personnelLabel), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "PRISES EN CHARGE"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Total", value: a.total, color: "#4FA3D1" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Arrivées", value: a.arrivees, color: "#4FC7B0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Départs", value: a.departs, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "En duo", value: a.duo, color: "#C7A24F" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "No show", value: a.noShow, color: "#F5A623" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "PF (non conformes)", value: a.pf, color: "#9B7FE0" })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "CONFORMITÉ"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Conformes", value: a.conformes, color: "#2BA84A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes", value: a.nonConformes, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "% conformes", value: a.pctConforme })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "TYPES DE CHAISE"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "WCHC", value: a.wchc, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "WCHR", value: a.wchr, color: "#4FA3D1" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "WCHS", value: a.wchs, color: "#F5A623" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "STCR (civière)", value: a.stcr, color: "#D1567A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "BLND", value: a.blnd, color: "#9B7FE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "DEAF", value: a.deaf, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "DPNA", value: a.dpna, color: "#4FC7B0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "MAAS", value: a.maas, color: "#C7A24F" })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "TEMPS MOYENS"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 4 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Arrivées", value: a.avgArr }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Passages en salle", value: a.avgSalle }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Embarquements", value: a.avgEmb }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Prise en charge (délai)", value: a.avgPickup }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Retards", value: a.late, color: "#E0546B" }))));
+  })(), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "block", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 700 } }, "Agents sélectionnés :"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection(null), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Tous"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection([]), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Aucun"), /* @__PURE__ */ React.createElement("button", { onClick: () => exportSelectionToExcel([
     { title: "Synthèse par agent", rows: selRows, columns: agentMonthColumns },
     { title: "Détail par jour", rows: selDayRows, columns: agentDayColumns }
   ], "personnel_selection_" + personnelMonth), disabled: selRows.length === 0, style: {
@@ -12006,7 +12048,7 @@ function StatsView({ requests, onlyPerson, onlyPlatform }) {
     { key: "name", label: "Chef d'équipe" },
     { key: "total", label: "Attribuées" },
     { key: "done", label: "Terminées" }
-  ] })), statsTab === "plateforme" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 18 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Total passagers PMR", value: total }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Conformes", value: totalC, color: "#2BA84A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes", value: totalNC, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Taux de conformité", value: `${pctConforme}%` })), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Nombre de demandes d'assistance par compagnie"), companyDonutData.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune donnée pour le moment.") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement(DonutChart, { data: companyDonutData }), /* @__PURE__ */ React.createElement(DonutLegend, { data: companyDonutData, total }))), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "exploitation_compagnies", title: "% PHMR conforme / non conforme par compagnie", rows: companyRows, columns: [
+  ] })), statsTab === "plateforme" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 18 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Total passagers PMR", value: total }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Conformes", value: totalC, color: "#2BA84A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes", value: totalNC, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Taux de conformité", value: `${pctConforme}%` }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Passages facilités (PF)", value: pfTotal, color: "#9B7FE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes au départ en PF", value: pfPct, color: "#9B7FE0" })), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Nombre de demandes d'assistance par compagnie"), companyDonutData.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune donnée pour le moment.") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement(DonutChart, { data: companyDonutData }), /* @__PURE__ */ React.createElement(DonutLegend, { data: companyDonutData, total }))), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "exploitation_compagnies", title: "% PHMR conforme / non conforme par compagnie", rows: companyRows, columns: [
     { key: "name", label: "Compagnie" },
     { key: "total", label: "Passagers" },
     { key: "conforme", label: "Conformes" },
