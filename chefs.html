@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.30";
+const AFFICHAGE_VERSION = "1.31";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15278,10 +15278,26 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
         return;
       }
       if (s.vu[k] !== sig) {
+        const avant = s.vu[k];
         s.vu[k] = sig;
-        s.sale[k] = 1;
-        s.m[k] = Date.now();
-        nouveau = true;
+        let soloAuto = false;
+        if (k.startsWith("F|")) {
+          try {
+            const AUTO = ["conformity", "time", "notes", "ownChairs", "lieu", "autreVol", "decolle", "transit", "type"];
+            const a = JSON.parse(avant), b = JSON.parse(sig);
+            AUTO.forEach((c) => {
+              delete a[c];
+              delete b[c];
+            });
+            soloAuto = JSON.stringify(a) === JSON.stringify(b);
+          } catch (e) {
+          }
+        }
+        if (!soloAuto) {
+          s.sale[k] = 1;
+          s.m[k] = Date.now();
+          nouveau = true;
+        }
       }
     });
     if (nouveau) {
