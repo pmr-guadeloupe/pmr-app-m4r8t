@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.21";
+const AFFICHAGE_VERSION = "1.22";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12624,33 +12624,10 @@ function exportPointageFormatModele(people, plannings, timeLogs, absences, contr
       put(ws, "B" + n, dser, "ddd");
       put(ws, "C" + n, dser, "dd/mm/yyyy");
       put(ws, "D" + n, r.code === "—" ? "" : r.code);
-      put(ws, "E" + n, r.plannedHours || 0);
       put(ws, "F" + n, hm(r.debutRaw), "hh:mm");
       put(ws, "G" + n, hm(r.finRaw), "hh:mm");
-      put(ws, "H" + n, r.workedHours || 0);
-      put(ws, "I" + n, r.overtimeHours || 0);
-      put(ws, "J" + n, r.nightHours || 0);
-      put(ws, "K" + n, r.sundayHours || 0);
-      put(ws, "L" + n, r.holidayHours || 0);
-      put(ws, "M" + n, r.formation || 0);
-      put(ws, "N" + n, r.cp || 0);
-      put(ws, "O" + n, r.amAtCm || 0);
-      put(ws, "P" + n, r.autres || 0);
-      put(ws, "Q" + n, r.covid || 0);
-      put(ws, "R" + n, r.injustifie || 0);
-      put(ws, "S" + n, r.recup || 0);
-      put(ws, "T" + n, currentCode ? optionLabelByCode[currentCode] || "" : "");
-      put(ws, "V" + n, r.origine || "");
     });
     const tr = 15 + daysInMonth + 2;
-    put(ws, "C" + tr, "TOTAL");
-    const T = { E: totals.planned, H: totals.worked, I: totals.overtime, J: totals.night, K: totals.sunday, L: totals.holiday, M: totals.formation, N: totals.cp, O: totals.amAtCm, P: totals.autres, Q: totals.covid, R: totals.injustifie, S: totals.recup };
-    Object.entries(T).forEach(([c, v]) => put(ws, c + tr, Number((v || 0).toFixed(2))));
-    put(ws, "B" + (tr + 3), "Heures contrat : ");
-    put(ws, "G" + (tr + 3), Number(heuresContrat) || "");
-    put(ws, "K" + (tr + 3), "Heures planifiées :");
-    put(ws, "S" + (tr + 3), Number((totals.planned || 0).toFixed(2)));
-    put(ws, "B" + (tr + 5), "Observation chef de site :");
     ws["!ref"] = "A1:V" + (tr + 6);
     ws["!cols"] = [{ wch: 3 }, { wch: 9 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 9 }, { wch: 9 }, { wch: 10 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 18 }, { wch: 2 }, { wch: 22 }];
     let name = (mod ? mod.onglet : person.toUpperCase()).slice(0, 31).replace(/[\\/?*[\]:]/g, "");
@@ -12756,9 +12733,9 @@ const OBSERVATION_OPTIONS = [
   { code: "R", label: "Repos" },
   { code: "FORMATION", label: "Formation" }
 ];
-function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, activeAgents, contractHours, manualObservations, onSetManualObservation, onEditTimeLog, onImportTestPointage }) {
+function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, activeAgents, contractHours, manualObservations, onSetManualObservation, onEditTimeLog, onImportTestPointage, onlyPerson }) {
   const now2 = /* @__PURE__ */ new Date();
-  const allPeople = useMemo(() => [...activeChefs, ...activeAgents], [activeChefs, activeAgents]);
+  const allPeople = useMemo(() => onlyPerson ? [onlyPerson] : [...activeChefs, ...activeAgents], [activeChefs, activeAgents, onlyPerson]);
   const [modeleNb, setModeleNb] = useState(() => {
     const m = lireModele();
     return m ? Object.keys(m.noms || {}).length : 0;
@@ -12835,7 +12812,7 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
       }
     },
     o.label
-  ))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement(
+  ))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 } }, !onlyPerson && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
     "select",
     {
       value: selectedPerson,
@@ -12880,7 +12857,7 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
       setModeleMsg("Fichier illisible.");
     }
     e.target.value = "";
-  } })), modeleMsg && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, modeleMsg), onImportTestPointage && /* @__PURE__ */ React.createElement(
+  } })), modeleMsg && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, modeleMsg)), onImportTestPointage && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: onImportTestPointage,
@@ -12941,6 +12918,7 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
       "select",
       {
         value: currentValue,
+        disabled: !!onlyPerson,
         onChange: (e) => onSetManualObservation && onSetManualObservation(manualKeyFor(r.day), e.target.value),
         style: {
           background: manualValue !== void 0 ? "var(--bg-highlight)" : "var(--bg-surface)",
@@ -16563,7 +16541,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const histoRef = useRef(histoCharger);
   histoRef.current = histoCharger;
   useEffect(() => {
-    if (!presCle || !(currentRole === "rds" || currentRole === "chef")) return;
+    if (!presCle || !(currentRole === "rds" || currentRole === "chef" || currentRole === "agent")) return;
     histoRef.current();
     const id = setInterval(() => histoRef.current(), 9e4);
     return () => clearInterval(id);
@@ -17199,7 +17177,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       extraKey: monthPlus2Key,
       extraGenerated: !!plannings[monthPlus2Key]
     }
-  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TimeLogsView, { timeLogs: timeLogsEff }), roleTab === "today" && /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff }), roleTab === "today" && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       requests,
@@ -17261,7 +17239,17 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Planning")), roleTab === "planning" && currentRole === "agent" ? /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(
+  } }, "Planning"), /* @__PURE__ */ React.createElement("button", { onClick: () => setRoleTab("pointages"), style: {
+    background: roleTab === "pointages" ? "#4FA3D1" : "var(--bg-surface)",
+    color: roleTab === "pointages" ? "var(--bg-page)" : "var(--text-secondary)",
+    border: `1px solid ${roleTab === "pointages" ? "#4FA3D1" : "var(--border-color)"}`,
+    borderRadius: 9,
+    padding: "8px 14px",
+    fontSize: 13,
+    fontWeight: 700,
+    cursor: "pointer",
+    fontFamily: "'Space Grotesk', sans-serif"
+  } }, "Mon pointage")), roleTab === "pointages" && currentRole === "agent" ? /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onlyPerson: currentAgent })) : roleTab === "planning" && currentRole === "agent" ? /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
