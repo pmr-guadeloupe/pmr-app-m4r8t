@@ -76,6 +76,41 @@ try{var h=location.hash||"";var o=null;if(h.indexOf("#cfg=")==0){o=JSON.parse(de
   body[data-theme="hibiscus"] [style*="background: rgb(79, 163, 209)"] { background: #E86A92 !important; }
   body[data-theme="hibiscus"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #E86A92 !important; }
   body[data-theme="hibiscus"] [style*="color: rgb(79, 163, 209)"] { color: #E86A92 !important; }
+  body[data-theme="ardoise"] {
+    --bg-page: #F3F4F6; --bg-surface: #FFFFFF; --bg-surface-dim: #E8EAEE; --border-color: #DDE1E6;
+    --bg-hover: #EEF0F3; --bg-highlight: #EBD9CC; --text-primary: #1F2933; --text-secondary: #52606D; --text-muted: #8794A0;
+  }
+  body[data-theme="ardoise"] [style*="background: rgb(79, 163, 209)"] { background: #B8683F !important; }
+  body[data-theme="ardoise"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #B8683F !important; }
+  body[data-theme="ardoise"] [style*="color: rgb(79, 163, 209)"] { color: #B8683F !important; }
+  body[data-theme="graphite"] {
+    --bg-page: #14171C; --bg-surface: #1E232A; --bg-surface-dim: #191D23; --border-color: #2C333D;
+    --bg-hover: #252B34; --bg-highlight: #1F3D36; --text-primary: #EDEFF2; --text-secondary: #9AA5B1; --text-muted: #68737F;
+  }
+  body[data-theme="graphite"] [style*="background: rgb(79, 163, 209)"] { background: #2ED3A0 !important; }
+  body[data-theme="graphite"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #2ED3A0 !important; }
+  body[data-theme="graphite"] [style*="color: rgb(79, 163, 209)"] { color: #2ED3A0 !important; }
+  body[data-theme="nuit"] {
+    --bg-page: #101624; --bg-surface: #19223A; --bg-surface-dim: #141C30; --border-color: #27345A;
+    --bg-hover: #1F2B4B; --bg-highlight: #3A3050; --text-primary: #E9EDF7; --text-secondary: #A3B0CC; --text-muted: #6F7DA0;
+  }
+  body[data-theme="nuit"] [style*="background: rgb(79, 163, 209)"] { background: #FF8A3D !important; }
+  body[data-theme="nuit"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #FF8A3D !important; }
+  body[data-theme="nuit"] [style*="color: rgb(79, 163, 209)"] { color: #FF8A3D !important; }
+  body[data-theme="pierre"] {
+    --bg-page: #EEF0F2; --bg-surface: #FFFFFF; --bg-surface-dim: #E3E7EB; --border-color: #D5DBE1;
+    --bg-hover: #E8ECF0; --bg-highlight: #D3E0EE; --text-primary: #1B2A3A; --text-secondary: #4F6172; --text-muted: #8393A3;
+  }
+  body[data-theme="pierre"] [style*="background: rgb(79, 163, 209)"] { background: #2F5D8A !important; }
+  body[data-theme="pierre"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #2F5D8A !important; }
+  body[data-theme="pierre"] [style*="color: rgb(79, 163, 209)"] { color: #2F5D8A !important; }
+  body[data-theme="anthracite"] {
+    --bg-page: #1A1C1F; --bg-surface: #25282C; --bg-surface-dim: #202326; --border-color: #33373C;
+    --bg-hover: #2C3035; --bg-highlight: #3A4020; --text-primary: #F2F3F0; --text-secondary: #A9ADA6; --text-muted: #777B74;
+  }
+  body[data-theme="anthracite"] [style*="background: rgb(79, 163, 209)"] { background: #C6E04A !important; }
+  body[data-theme="anthracite"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #C6E04A !important; }
+  body[data-theme="anthracite"] [style*="color: rgb(79, 163, 209)"] { color: #C6E04A !important; }
   input:focus, textarea:focus { border-color: #4FA3D1 !important; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
@@ -3583,7 +3618,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.61";
+const AFFICHAGE_VERSION = "1.62";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15990,7 +16025,7 @@ function PMRAgentApp() {
   const [theme, setTheme] = useState(() => {
     try {
       const t = localStorage.getItem("pmr_theme_v1");
-      return t === "light" || t === "darkblue" || t === "hibiscus" ? t : "darkblue";
+      return t === "light" || t === "darkblue" || t === "hibiscus" || t === "ardoise" || t === "graphite" || t === "nuit" || t === "pierre" || t === "anthracite" ? t : "darkblue";
     } catch (e) {
       return "darkblue";
     }
@@ -17458,7 +17493,12 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, "Thème :"), [
     { key: "light", label: "Blanc", swatch: "#F3F5F8" },
     { key: "darkblue", label: "Bleu foncé", swatch: "#0D1B2A" },
-    { key: "hibiscus", label: "Hibiscus & Menthe", swatch: "#E86A92" }
+    { key: "hibiscus", label: "Hibiscus & Menthe", swatch: "#E86A92" },
+    { key: "ardoise", label: "Ardoise & Cuivre", swatch: "#B8683F" },
+    { key: "graphite", label: "Graphite & Vert", swatch: "#2ED3A0" },
+    { key: "nuit", label: "Nuit & Orange", swatch: "#FF8A3D" },
+    { key: "pierre", label: "Pierre & Bleu acier", swatch: "#2F5D8A" },
+    { key: "anthracite", label: "Anthracite & Citron", swatch: "#C6E04A" }
   ].map((t) => /* @__PURE__ */ React.createElement(
     "button",
     {
