@@ -3567,7 +3567,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.32 (test)";
+const AFFICHAGE_VERSION = "1.33 (test)";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9007,6 +9007,16 @@ function buildLogEntriesForRequest(r) {
       entries.push({ id: r.id, phase: r.phase, agent: r.agent, label: "Embarquement", seatOnly: !!r.seatOnly || r.status === "done" && !!r.assignedAt && !!r.doneAt && Math.abs(r.doneAt - r.assignedAt) < 2e3, pickup: r.assignedAt, end: r.doneAt ?? null, flight: r.flight, passenger: r.passenger, type: r.type, passageFacilite: r.passageFacilite, noShow: r.noShow, kind: r.kind, time: r.time, notes: r.notes });
     }
   }
+  entries.forEach((en) => {
+    if (r.kind !== "arrival") return;
+    if (en.label === "Sortie avion") {
+      en.fp = r.hallAssignedAt != null ? "hallAssignedAt" : "assignedAt";
+      en.fe = r.hallAssignedAt != null ? null : "doneAt";
+    } else if (en.label === "Salle bagages") {
+      en.fp = en.pickup != null ? "assignedAt" : null;
+      en.fe = "doneAt";
+    }
+  });
   return entries;
 }
 function computeAgentActivityLog(requests) {
@@ -9789,6 +9799,67 @@ function FlightColumn({ title, icon, groups, emptyLabel, onPickup, onFinish, onC
     }
   )));
 }
+function RecapEditHeures({ e }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [v1, setV1] = useState("");
+  const [v2, setV2] = useState("");
+  const [err, setErr] = useState("");
+  const w = typeof window !== "undefined" && window.__pmrWho || null;
+  if (!w || !w.nom || !e.fp && !e.fe) return null;
+  const ref = e.pickup || e.end;
+  if (!ref) return null;
+  const memeJour = new Date(ref).toDateString() === (/* @__PURE__ */ new Date()).toDateString();
+  const ok = w.role === "rds" || memeJour && (w.role === "chef" || e.agent === w.nom);
+  if (!ok) return null;
+  const hhmm = (t) => t ? new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
+  const ouvrir = () => {
+    setV1(hhmm(e.fp ? e.pickup : null));
+    setV2(hhmm(e.fe ? e.end : null));
+    setErr("");
+    setOuvert(true);
+  };
+  const enregistrer = () => {
+    const base = new Date(ref);
+    base.setHours(0, 0, 0, 0);
+    const vers = (t) => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(t || "");
+      if (!m) return null;
+      const d = new Date(base);
+      d.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+      return d.getTime();
+    };
+    const champs = {};
+    if (e.fp) {
+      const a = vers(v1);
+      if (a == null) {
+        setErr("Heure invalide.");
+        return;
+      }
+      champs[e.fp] = a;
+    }
+    if (e.fe) {
+      const b = vers(v2);
+      if (b == null) {
+        setErr("Heure invalide.");
+        return;
+      }
+      champs[e.fe] = b;
+    }
+    if (Object.values(champs).some((t) => t > Date.now())) {
+      setErr("Impossible : une heure dans le futur.");
+      return;
+    }
+    if (e.fp && e.fe && champs[e.fe] < champs[e.fp]) {
+      setErr("La fin ne peut pas être avant le début.");
+      return;
+    }
+    window.dispatchEvent(new CustomEvent("pmr-corriger-champs", { detail: { id: e.id, champs, agentEntree: e.agent } }));
+    setOuvert(false);
+  };
+  const champ = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "3px 5px", fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace" };
+  if (!ouvert) return /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger l'heure (oubli de clic)", style: { background: "none", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: 6, padding: "3px 7px", fontSize: 12, cursor: "pointer", marginRight: 4 } }, "✎");
+  return /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 5, alignItems: "center", flexWrap: "wrap", marginRight: 4 } }, e.fp && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, "Début ", /* @__PURE__ */ React.createElement("input", { type: "time", value: v1, onChange: (x) => setV1(x.target.value), style: champ })), e.fe && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, e.fp ? "Fin" : "Sortie", " ", /* @__PURE__ */ React.createElement("input", { type: "time", value: v2, onChange: (x) => setV2(x.target.value), style: champ })), /* @__PURE__ */ React.createElement("button", { onClick: enregistrer, style: { background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 6, padding: "4px 9px", fontSize: 12, fontWeight: 800, cursor: "pointer" } }, "OK"), /* @__PURE__ */ React.createElement("button", { onClick: () => setOuvert(false), style: { background: "none", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 8px", fontSize: 12, cursor: "pointer" } }, "✕"), err && /* @__PURE__ */ React.createElement("span", { style: { color: "#E0546B", fontSize: 11.5, fontWeight: 700 } }, err));
+}
 function RecapUndoButton({ id, onUndo }) {
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
@@ -9850,7 +9921,7 @@ function RecapSubTable({ title, icon, entries: entriesBrut, onUndo }) {
     if (!e.handedOff && (last === 0 && n === 1 || last === 2 && n === 3)) return "en cours";
     return "—";
   };
-  return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", marginBottom: 10 } }, icon, title, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", entries.length, ")")), entries.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, "Aucune entrée pour le moment.") : /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 13 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, (estDepart ? ["Vol", "Passager", "Chaise", "Accueil", "Salle / salon", "Début embarq.", "Siège", "Particularités", "Agent", ""] : ["Vol", "Passager", "Chaise", "Prise en charge", "Fin d'assistance", "Particularités", "Agent", ""]).map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { textAlign: "left", color: "var(--text-muted)", fontWeight: 600, fontSize: 11, letterSpacing: 0.4, textTransform: "uppercase", padding: "0 10px 8px 0", borderBottom: "1px solid var(--border-color)" } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, entries.map((e, i) => /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: "var(--text-primary)", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.flight), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: "var(--text-primary)", fontWeight: 600, fontSize: 14, borderBottom: "1px solid var(--border-color)" } }, e.passenger), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, e.type ? /* @__PURE__ */ React.createElement(Chip, { color: (ASSISTANCE_TYPES[e.type] || {}).color || "#5C9EE0" }, e.type) : /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—")), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[0] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[0] ? 700 : 500, fontStyle: e.slots[0] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 0)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[1] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[1] ? 700 : 500, fontStyle: e.slots[1] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 1)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[2] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[2] ? 700 : 500, fontStyle: e.slots[2] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 2)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[3] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[3] ? 700 : 500, fontStyle: e.slots[3] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 3)), !estDepart && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.pickup ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.pickup ? 700 : 500, fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.pickup && !e.seatOnly ? formatTime(e.pickup) : "—"), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.end ? "var(--text-primary)" : "var(--text-secondary)", fontWeight: e.end ? 700 : 500, fontStyle: e.end ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.end ? formatTime(e.end) : e.handedOff ? "—" : "en cours")), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } }, e.notes && e.notes.includes("CMP") && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCMP"), e.notes && (e.notes.includes("WCBD") || e.notes.includes("CLB")) && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCBD"), e.passageFacilite && /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, "PF"), e.noShow && /* @__PURE__ */ React.createElement(Chip, { color: "#E0546B" }, "No Show"), !e.passageFacilite && !e.noShow && !(e.notes && (e.notes.includes("CMP") || e.notes.includes("WCBD") || e.notes.includes("CLB"))) && /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—"))), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, e.agent ? /* @__PURE__ */ React.createElement(Chip, { color: "#5C9EE0" }, e.agent) : /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—")), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 0 7px 0", borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement(RecapUndoButton, { id: e.id, onUndo })))))));
+  return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", marginBottom: 10 } }, icon, title, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", entries.length, ")")), entries.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, "Aucune entrée pour le moment.") : /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 13 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, (estDepart ? ["Vol", "Passager", "Chaise", "Accueil", "Salle / salon", "Début embarq.", "Siège", "Particularités", "Agent", ""] : ["Vol", "Passager", "Chaise", "Prise en charge", "Fin d'assistance", "Particularités", "Agent", ""]).map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { textAlign: "left", color: "var(--text-muted)", fontWeight: 600, fontSize: 11, letterSpacing: 0.4, textTransform: "uppercase", padding: "0 10px 8px 0", borderBottom: "1px solid var(--border-color)" } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, entries.map((e, i) => /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: "var(--text-primary)", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.flight), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: "var(--text-primary)", fontWeight: 600, fontSize: 14, borderBottom: "1px solid var(--border-color)" } }, e.passenger), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, e.type ? /* @__PURE__ */ React.createElement(Chip, { color: (ASSISTANCE_TYPES[e.type] || {}).color || "#5C9EE0" }, e.type) : /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—")), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[0] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[0] ? 700 : 500, fontStyle: e.slots[0] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 0)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[1] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[1] ? 700 : 500, fontStyle: e.slots[1] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 1)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[2] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[2] ? 700 : 500, fontStyle: e.slots[2] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 2)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[3] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[3] ? 700 : 500, fontStyle: e.slots[3] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 3)), !estDepart && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.pickup ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.pickup ? 700 : 500, fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.pickup && !e.seatOnly ? formatTime(e.pickup) : "—"), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.end ? "var(--text-primary)" : "var(--text-secondary)", fontWeight: e.end ? 700 : 500, fontStyle: e.end ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.end ? formatTime(e.end) : e.handedOff ? "—" : "en cours")), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } }, e.notes && e.notes.includes("CMP") && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCMP"), e.notes && (e.notes.includes("WCBD") || e.notes.includes("CLB")) && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCBD"), e.passageFacilite && /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, "PF"), e.noShow && /* @__PURE__ */ React.createElement(Chip, { color: "#E0546B" }, "No Show"), !e.passageFacilite && !e.noShow && !(e.notes && (e.notes.includes("CMP") || e.notes.includes("WCBD") || e.notes.includes("CLB"))) && /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—"))), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, e.agent ? /* @__PURE__ */ React.createElement(Chip, { color: "#5C9EE0" }, e.agent) : /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—")), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 0 7px 0", borderBottom: "1px solid var(--border-color)" } }, !estDepart && /* @__PURE__ */ React.createElement(RecapEditHeures, { e }), /* @__PURE__ */ React.createElement(RecapUndoButton, { id: e.id, onUndo })))))));
 }
 function RecapTable({ requests, onUndo, filterAgent }) {
   const entries = useMemo(() => {
@@ -16269,7 +16340,36 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }));
     };
     window.addEventListener("pmr-corriger-heure", h);
-    return () => window.removeEventListener("pmr-corriger-heure", h);
+    const h2 = (ev) => {
+      const w = window.__pmrWho || {};
+      const { id, champs, agentEntree } = ev.detail || {};
+      if (!id || !champs) return;
+      const AUTORISES = ["assignedAt", "doneAt", "hallAssignedAt"];
+      setRequests((rs) => rs.map((r) => {
+        if (r.id !== id) return r;
+        const ks = Object.keys(champs).filter((k) => AUTORISES.includes(k));
+        if (!ks.length) return r;
+        if (w.role !== "rds") {
+          const ref = r[ks[0]];
+          if (!ref || new Date(ref).toDateString() !== (/* @__PURE__ */ new Date()).toDateString()) return r;
+          if (w.role !== "chef" && agentEntree !== w.nom) return r;
+        }
+        if (ks.some((k) => champs[k] > Date.now())) return r;
+        const avant = {};
+        const apres = {};
+        ks.forEach((k) => {
+          avant[k] = r[k] || null;
+          apres[k] = champs[k];
+        });
+        const journal = [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant, apres }];
+        return { ...r, ...Object.fromEntries(ks.map((k) => [k, champs[k]])), tempsManuel: { par: w.nom, le: Date.now(), journal } };
+      }));
+    };
+    window.addEventListener("pmr-corriger-champs", h2);
+    return () => {
+      window.removeEventListener("pmr-corriger-heure", h);
+      window.removeEventListener("pmr-corriger-champs", h2);
+    };
   }, []);
   const handleAssign = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, status: "assigned", agent: currentAgent, assignedAt: Date.now() } : r));
   const handleCancelPickup = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, status: "waiting", agent: null, assignedAt: null, startedAt: null } : r));
