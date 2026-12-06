@@ -3576,7 +3576,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.55";
+const AFFICHAGE_VERSION = "1.56";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12025,7 +12025,7 @@ function exportSelectionToExcel(sheets, fileBase) {
   XLSX.writeFile(wb, `${fileBase}_${stamp}.xlsx`);
 }
 function sansExport() {
-  return typeof window !== "undefined" && !!window.__pmrWho && window.__pmrWho.role === "chef";
+  return typeof window !== "undefined" && !!window.__pmrWho && window.__pmrWho.role !== "rds";
 }
 function StatsTable({ title, rows, columns, exportBase }) {
   return /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, title), rows.length > 0 && !sansExport() && /* @__PURE__ */ React.createElement("button", { onClick: () => exportStatsToExcel(title, rows, columns, exportBase || "statistiques"), style: {
@@ -17480,7 +17480,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const k = a.key + "|" + a.quand;
     if (!mm) return /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, "Mail non retrouvé dans la boîte (trop ancien ou pas encore chargé).");
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setMailOuvert(mailOuvert === k ? null : k), style: { marginTop: 2, background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 7, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, mailOuvert === k ? "Fermer le mail" : "Lire le mail"), mailOuvert === k && /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 280, overflow: "auto", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 12, marginTop: 6 } }, (mm.sujet ? mm.sujet + "\n\n" : "") + (mm.texte || "(mail sans texte : voir la pièce jointe dans l'onglet Boîte mail)")));
-  })()))))), currentRole !== "chef" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
+  })()))))), currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
     const el = document.getElementById("import-fiches-pmr");
     if (el) el.click();
   }, style: {
