@@ -3576,7 +3576,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.47";
+const AFFICHAGE_VERSION = "1.48";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15680,7 +15680,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
     if (nouveau) {
       sauve();
       clearTimeout(s.timer);
-      s.timer = setTimeout(tick, 1500);
+      s.timer = setTimeout(tick, 300);
     }
   }, [requests]);
   useEffect(() => {
@@ -15703,13 +15703,28 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
       s.m[keyD] = Date.now();
       sauve();
       clearTimeout(s.timer);
-      s.timer = setTimeout(tick, 1500);
+      s.timer = setTimeout(tick, 300);
     }
   }, [ov]);
   useEffect(() => {
     tick();
-    const t = setInterval(tick, 30 * 1e3);
-    return () => clearInterval(t);
+    const t = setInterval(() => {
+      if (document.visibilityState !== "hidden") tick();
+    }, 8e3);
+    const t2 = setInterval(() => {
+      if (document.visibilityState === "hidden") tick();
+    }, 6e4);
+    const vis = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("focus", vis);
+    return () => {
+      clearInterval(t);
+      clearInterval(t2);
+      document.removeEventListener("visibilitychange", vis);
+      window.removeEventListener("focus", vis);
+    };
   }, []);
   return etat;
 }
