@@ -3576,7 +3576,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.57";
+const AFFICHAGE_VERSION = "1.58";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11981,7 +11981,22 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   ] })), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 } }, /* @__PURE__ */ React.createElement(Field, { label: "N° de vol" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), value: flight, onChange: (e) => {
     setFlight(e.target.value);
     setHeureAuto(false);
-  }, placeholder: "ex. AF1148", autoCapitalize: "characters" })), /* @__PURE__ */ React.createElement(Field, { label: "Heure du vol" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), type: "time", value: flightTime, onChange: (e) => {
+  }, placeholder: "ex. AF1148 (ou choisir dans la liste)", autoCapitalize: "characters" }), (() => {
+    const sensTxt = kind === "arrival" ? "Arrivée" : "Départ";
+    const liste = (volsJour || []).filter((x) => x.sens === sensTxt).slice().sort((a, b) => String(a.heure).localeCompare(String(b.heure)));
+    if (!liste.length) return null;
+    return /* @__PURE__ */ React.createElement("select", { value: "", onChange: (e) => {
+      const v = liste.find((x) => x.vol + "|" + x.heure === e.target.value);
+      if (v) {
+        setFlight(String(v.vol).replace(/\s+/g, ""));
+        if (/^\d{1,2}:\d{2}$/.test(v.heure)) {
+          setFlightTime(v.heure.padStart(5, "0"));
+          setHeureAuto(true);
+          setHeureMain(false);
+        }
+      }
+    }, style: { ...inputStyle(), marginTop: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "▼ Choisir dans la liste des vols (", sensTxt === "Arrivée" ? "arrivées" : "départs", ")"), liste.map((v) => /* @__PURE__ */ React.createElement("option", { key: v.vol + v.heure, value: v.vol + "|" + v.heure }, String(v.heure).padStart(5, "0"), " · ", v.vol, v.lieu ? " · " + v.lieu : "")));
+  })()), /* @__PURE__ */ React.createElement(Field, { label: "Heure du vol" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), type: "time", value: flightTime, onChange: (e) => {
     setFlightTime(e.target.value);
     setHeureAuto(false);
     setHeureMain(true);
