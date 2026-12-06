@@ -69,27 +69,6 @@ try{var h=location.hash||"";var o=null;if(h.indexOf("#cfg=")==0){o=JSON.parse(de
     --text-secondary: #A65650;
     --text-muted: #C48884;
   }
-  body[data-theme="peche"] {
-    --bg-page: #FFF3EC; --bg-surface: #FFFFFF; --bg-surface-dim: #FBE6DA; --border-color: #F4DACB;
-    --bg-hover: #FDEADF; --bg-highlight: #FAD3BE; --text-primary: #4A2E2A; --text-secondary: #8A5A50; --text-muted: #B58A7E;
-  }
-  body[data-theme="peche"] [style*="background: rgb(79, 163, 209)"] { background: #F2825E !important; }
-  body[data-theme="peche"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #F2825E !important; }
-  body[data-theme="peche"] [style*="color: rgb(79, 163, 209)"] { color: #F2825E !important; }
-  body[data-theme="lagune"] {
-    --bg-page: #FDF8EE; --bg-surface: #FFFFFF; --bg-surface-dim: #F6EEDB; --border-color: #EADFC8;
-    --bg-hover: #F8F0DF; --bg-highlight: #CDEDEA; --text-primary: #23424A; --text-secondary: #52767C; --text-muted: #86A1A5;
-  }
-  body[data-theme="lagune"] [style*="background: rgb(79, 163, 209)"] { background: #3FB8AF !important; }
-  body[data-theme="lagune"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #3FB8AF !important; }
-  body[data-theme="lagune"] [style*="color: rgb(79, 163, 209)"] { color: #3FB8AF !important; }
-  body[data-theme="mangue"] {
-    --bg-page: #FAF6FF; --bg-surface: #FFFFFF; --bg-surface-dim: #F0E9FA; --border-color: #E6DCF5;
-    --bg-hover: #F3ECFB; --bg-highlight: #E3D6F8; --text-primary: #37294D; --text-secondary: #6D5B88; --text-muted: #9A8BB2;
-  }
-  body[data-theme="mangue"] [style*="background: rgb(79, 163, 209)"] { background: #9B7EDE !important; }
-  body[data-theme="mangue"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #9B7EDE !important; }
-  body[data-theme="mangue"] [style*="color: rgb(79, 163, 209)"] { color: #9B7EDE !important; }
   body[data-theme="hibiscus"] {
     --bg-page: #FFF5F7; --bg-surface: #FFFFFF; --bg-surface-dim: #FBE8EC; --border-color: #F6D9E1;
     --bg-hover: #FDECF0; --bg-highlight: #F9D2DE; --text-primary: #4B2A3A; --text-secondary: #85586C; --text-muted: #B08A9C;
@@ -97,13 +76,6 @@ try{var h=location.hash||"";var o=null;if(h.indexOf("#cfg=")==0){o=JSON.parse(de
   body[data-theme="hibiscus"] [style*="background: rgb(79, 163, 209)"] { background: #E86A92 !important; }
   body[data-theme="hibiscus"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #E86A92 !important; }
   body[data-theme="hibiscus"] [style*="color: rgb(79, 163, 209)"] { color: #E86A92 !important; }
-  body[data-theme="ciel"] {
-    --bg-page: #F2F8FD; --bg-surface: #FFFFFF; --bg-surface-dim: #E5EFF9; --border-color: #D8E6F3;
-    --bg-hover: #EAF2FA; --bg-highlight: #CFE4F7; --text-primary: #1F3550; --text-secondary: #4F6D8C; --text-muted: #86A0BA;
-  }
-  body[data-theme="ciel"] [style*="background: rgb(79, 163, 209)"] { background: #5BA8E6 !important; }
-  body[data-theme="ciel"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #5BA8E6 !important; }
-  body[data-theme="ciel"] [style*="color: rgb(79, 163, 209)"] { color: #5BA8E6 !important; }
   input:focus, textarea:focus { border-color: #4FA3D1 !important; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
@@ -3611,7 +3583,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.60";
+const AFFICHAGE_VERSION = "1.61";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16018,7 +15990,7 @@ function PMRAgentApp() {
   const [theme, setTheme] = useState(() => {
     try {
       const t = localStorage.getItem("pmr_theme_v1");
-      return t === "light" || t === "darkblue" || t === "peche" || t === "lagune" || t === "mangue" || t === "hibiscus" || t === "ciel" ? t : "darkblue";
+      return t === "light" || t === "darkblue" || t === "hibiscus" ? t : "darkblue";
     } catch (e) {
       return "darkblue";
     }
@@ -17486,11 +17458,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, "Thème :"), [
     { key: "light", label: "Blanc", swatch: "#F3F5F8" },
     { key: "darkblue", label: "Bleu foncé", swatch: "#0D1B2A" },
-    { key: "peche", label: "Corail & Pêche", swatch: "#F2825E" },
-    { key: "lagune", label: "Lagune & Sable", swatch: "#3FB8AF" },
-    { key: "mangue", label: "Mangue & Lilas", swatch: "#9B7EDE" },
-    { key: "hibiscus", label: "Hibiscus & Menthe", swatch: "#E86A92" },
-    { key: "ciel", label: "Soleil & Ciel", swatch: "#5BA8E6" }
+    { key: "hibiscus", label: "Hibiscus & Menthe", swatch: "#E86A92" }
   ].map((t) => /* @__PURE__ */ React.createElement(
     "button",
     {
