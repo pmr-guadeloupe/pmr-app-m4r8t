@@ -3571,7 +3571,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.37";
+const AFFICHAGE_VERSION = "1.38";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9269,6 +9269,7 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
   const showSkipButton = !isSTCR && (isDeparture ? mission.phase === "hall" : mission.phase === "planeExit");
   const nextPhaseLabel = isDeparture ? "l'embarquement" : "la salle bagages";
   const canDoPF = !isSTCR && isDeparture && mission.phase === "hall" && mission.conformity !== "C";
+  const pfArrivee = !isSTCR && !isDeparture && mission.conformity !== "C" && !mission.noShow;
   const isWaitingLike = mission.status === "waiting" || mission.status === "assigned";
   const [confirmingPF, setConfirmingPF] = useState(false);
   const [showDecharge, setShowDecharge] = useState(false);
@@ -9373,7 +9374,7 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
       style: { display: "inline-flex", alignItems: "center", gap: 4, background: showChair ? "#F5A62322" : "none", border: "1px solid #F5A62366", borderRadius: 999, padding: "2px 8px", fontSize: 12, fontWeight: 700, color: "#F5A623", cursor: "pointer" }
     },
     "♿"
-  ), hasWCMP && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCMP"), hasWCBD && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCBD"), mission.passageFacilite && !pfFait && /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, "PF"), pfFait && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900, letterSpacing: 0.5, color: "#fff", background: "#1E88D6", border: "2px solid #7CC4F2", filter: "none", animation: "pfBlink 1.1s ease-in-out infinite" }, title: `Passage facilité fait${mission.pfAgent ? " par " + mission.pfAgent : ""}` }, "⚡ PF FAIT", mission.pfAgent ? " · " + abbreviateAgentName(mission.pfAgent) : ""), mission.salon && /* @__PURE__ */ React.createElement(Chip, { color: "#9B7FE0" }, "Salon"), mission.noShow && /* @__PURE__ */ React.createElement(Chip, { color: "#E0546B" }, "No Show"), mission.sortieSeule && /* @__PURE__ */ React.createElement(Chip, { color: "#8E9AAF" }, "Sorti seul (pas vu à l'avion)"), mission.transit && /* @__PURE__ */ React.createElement(Chip, { color: "#E8A33D" }, mission.transit), (mission.extras || []).map((k) => /* @__PURE__ */ React.createElement(Chip, { key: k, color: (ASSISTANCE_TYPES[k] || {}).color || "#888" }, "+ ", k)), showChair && !readOnly && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 5, width: "100%", padding: "5px 8px", border: "1px solid #F5A62355", borderRadius: 10, background: "#F5A62310" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Codes du passager : un clic = ajouter, un autre clic = retirer (plusieurs possibles)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, ["WCHR", "WCHS", "WCHC", "STCR", "BLND", "DEAF", "DPNA", "MAAS", "WCMP", "WCBD"].map((k) => {
+  ), hasWCMP && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCMP"), hasWCBD && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCBD"), mission.passageFacilite && !pfFait && isDeparture && /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, "PF"), (pfFait || mission.passageFacilite && !isDeparture) && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900, letterSpacing: 0.5, color: "#fff", background: "#1E88D6", border: "2px solid #7CC4F2", filter: "none", animation: "pfBlink 1.1s ease-in-out infinite" }, title: `Passage facilité fait${mission.pfAgent ? " par " + mission.pfAgent : ""}` }, "⚡ PF FAIT", mission.pfAgent ? " · " + abbreviateAgentName(mission.pfAgent) : ""), mission.salon && /* @__PURE__ */ React.createElement(Chip, { color: "#9B7FE0" }, "Salon"), mission.noShow && /* @__PURE__ */ React.createElement(Chip, { color: "#E0546B" }, "No Show"), mission.sortieSeule && /* @__PURE__ */ React.createElement(Chip, { color: "#8E9AAF" }, "Sorti seul (pas vu à l'avion)"), mission.transit && /* @__PURE__ */ React.createElement(Chip, { color: "#E8A33D" }, mission.transit), (mission.extras || []).map((k) => /* @__PURE__ */ React.createElement(Chip, { key: k, color: (ASSISTANCE_TYPES[k] || {}).color || "#888" }, "+ ", k)), showChair && !readOnly && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 5, width: "100%", padding: "5px 8px", border: "1px solid #F5A62355", borderRadius: 10, background: "#F5A62310" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Codes du passager : un clic = ajouter, un autre clic = retirer (plusieurs possibles)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, ["WCHR", "WCHS", "WCHC", "STCR", "BLND", "DEAF", "DPNA", "MAAS", "WCMP", "WCBD"].map((k) => {
     const on = dCodes.includes(k);
     const info = ASSISTANCE_TYPES[k] || ASSISTANCE_TYPES[k + "-INT"] || OWN_CHAIR_TYPES[k] || {};
     const col = info.color || "#888";
@@ -9512,6 +9513,14 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
       style: { ...iconBtnStyleShared(), color: "#E0546B", borderColor: "#E0546B55" }
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "undo2", size: 14 })
+  ), pfArrivee && /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => onConfirmPF(mission.id),
+      title: mission.passageFacilite ? "Retirer le passage facilité" : "Passage facilité (arrivée)",
+      style: { background: mission.passageFacilite ? "#1E88D622" : "none", border: "1px solid " + (mission.passageFacilite ? "#1E88D6" : "var(--border-color)"), color: mission.passageFacilite ? "#4FA3D1" : "var(--text-secondary)", borderRadius: 7, padding: "7px 10px", fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
+    },
+    mission.passageFacilite ? "Retirer PF" : "PF"
   ), canDoPF && !mission.passageFacilite && !confirmingPF && /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -16625,6 +16634,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const handleToggleNoShow = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, noShow: !r.noShow, annuleVu: r.noShow ? true : false } : r));
   const handleTogglePF = (id) => setRequests((rs) => rs.map((r) => {
     if (r.id !== id) return r;
+    if (r.kind === "arrival") {
+      return r.passageFacilite ? { ...r, passageFacilite: false, pfAgent: null } : { ...r, passageFacilite: true, pfAgent: currentAgent };
+    }
     if (!r.passageFacilite) {
       return { ...r, ...withAgentChange(r, null), passageFacilite: true, pfAgent: currentAgent, phase: "boarding", status: "waiting", hallAssignedAt: r.assignedAt, firstDoneAt: Date.now(), createdAt: Date.now(), assignedAt: null, startedAt: null };
     }
