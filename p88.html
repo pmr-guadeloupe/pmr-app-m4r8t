@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.67";
+const AFFICHAGE_VERSION = "1.68";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15748,7 +15748,8 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
           try {
             const AUTO = ["conformity", "time", "notes", "ownChairs", "lieu", "autreVol", "decolle", "transit", "type"];
             const a = JSON.parse(avant), b = JSON.parse(sig);
-            AUTO.forEach((c) => {
+            const AUTO2 = b.heureManuelle ? AUTO.filter((c) => c !== "time") : AUTO;
+            AUTO2.forEach((c) => {
               delete a[c];
               delete b[c];
             });
