@@ -3576,7 +3576,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.58";
+const AFFICHAGE_VERSION = "1.59";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9757,7 +9757,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
         setPorteDraft(valeur.replace(/^porte\s*/i, ""));
         setEditPorte(true);
       }, title: "Indiquer la porte (chef d'équipe)", style: { background: valeur ? "#E8A33D22" : "none", border: "1px " + (valeur ? "solid" : "dashed") + " #E8A33D88", color: "#E8A33D", borderRadius: 6, padding: "1px 8px", fontSize: 12, fontWeight: 800, cursor: "pointer" } }, texte, valeur ? " ✎" : " : —") : /* @__PURE__ */ React.createElement("span", { style: { background: "#E8A33D22", border: "1px solid #E8A33D88", color: "#E8A33D", borderRadius: 6, padding: "1px 8px", fontSize: 12, fontWeight: 800 } }, texte);
-    })(), !readOnly && /* @__PURE__ */ React.createElement(
+    })(), !readOnly && !(first.kind === "arrival" && typeof window !== "undefined" && window.__pmrWho && window.__pmrWho.role === "agent") && /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: () => onQuickAddMission(flight, first.kind, first.time),
@@ -11885,7 +11885,7 @@ const CODES_CREATION = [
   { value: "STCR", label: "STCR", color: "#D1567A" }
 ];
 function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
-  const canCreateArrival = currentRole !== "agent" || !!prefill;
+  const canCreateArrival = currentRole !== "agent";
   const [kind, setKind] = useState(prefill?.kind || "departure");
   const [phase, setPhase] = useState("hall");
   const [codes, setCodes] = useState(["WCHR"]);
@@ -17004,6 +17004,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const handleUpdateTime = (flight, kind, newTime) => setRequests((rs) => rs.map((r) => r.flight === flight && r.kind === kind && new Date(r.time).toDateString() === new Date(newTime).toDateString() ? { ...r, time: newTime, heureManuelle: true } : r));
   const [quickAddPrefill, setQuickAddPrefill] = useState(null);
   const handleQuickAddMission = (flight, kind, time) => {
+    if (currentRole === "agent" && kind === "arrival") return;
     setQuickAddPrefill({ flight, kind, time });
     setShowCreate(true);
   };
