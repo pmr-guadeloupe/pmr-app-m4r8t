@@ -3571,7 +3571,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.38";
+const AFFICHAGE_VERSION = "1.39";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11766,7 +11766,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   const [kind, setKind] = useState(prefill?.kind || "departure");
   const [phase, setPhase] = useState("hall");
   const [codes, setCodes] = useState(["WCHR"]);
-  const [ownChair, setOwnChair] = useState("none");
+  const [ownChairs, setOwnChairs] = useState([]);
   const [passenger, setPassenger] = useState("");
   const [flight, setFlight] = useState(prefill?.flight || "");
   const [flightTime, setFlightTime] = useState(() => {
@@ -11776,6 +11776,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   const [heureAuto, setHeureAuto] = useState(false);
   const [heureMain, setHeureMain] = useState(false);
   const [volsJour, setVolsJour] = useState([]);
+  const [volsPret, setVolsPret] = useState(false);
   const [notes, setNotes] = useState("");
   const [luggage, setLuggage] = useState("0");
   const [conformity, setConformity] = useState("NC");
@@ -11784,7 +11785,10 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
       const s = sourceGoogle();
       if (!s.url) return;
       fetch(`${s.url}?token=${encodeURIComponent(s.token)}${cleParam()}&action=vols`).then((r) => r.json()).then((d) => {
-        if (d && Array.isArray(d.vols)) setVolsJour(d.vols);
+        if (d && Array.isArray(d.vols) && d.vols.length) {
+          setVolsJour(d.vols);
+          setVolsPret(true);
+        }
       }).catch(() => {
       });
     } catch (e) {
@@ -11803,6 +11807,10 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   useEffect(() => {
     if (!canCreateArrival && kind === "arrival") setKind("departure");
   }, [canCreateArrival, kind]);
+  const volNorm = flight.replace(/\s+/g, "").toUpperCase();
+  const volDuJour = volsPret && volNorm.length >= 3 ? volsJour.filter((x) => String(x.vol).replace(/\s+/g, "").toUpperCase() === volNorm) : [];
+  const sensVoulu = kind === "arrival" ? "Arrivée" : "Départ";
+  const alerteVol = !volsPret || volNorm.length < 3 ? "" : volDuJour.length === 0 ? "⚠ Ce numéro de vol n'est pas dans la liste de l'aéroport. Vérifie le numéro." : volDuJour.some((x) => x.sens === sensVoulu) ? "" : "⚠ Ce vol existe sur la liste de l'aéroport, mais en " + (sensVoulu === "Arrivée" ? "départ" : "arrivée") + ". Vérifie arrivée / départ.";
   const valid = passenger.trim() && flight.trim() && flightTime && codes.length > 0;
   const handleSubmit = () => {
     if (!valid) return;
@@ -11825,9 +11833,9 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
       agent: null,
       point: kind === "departure" ? "Point PMR" : "Passerelle d'arrivée",
       notes: notes.trim(),
-      ownChair: ownChair === "none" ? null : ownChair,
+      ownChair: ownChairs[0] || null,
       ...extras.length ? { extras } : {},
-      ...ownChair !== "none" ? { ownChairs: [ownChair] } : {},
+      ...ownChairs.length ? { ownChairs } : {},
       luggage: kind === "arrival" ? parseInt(luggage, 10) || 0 : void 0,
       conformity,
       createdAt: Date.now()
@@ -11851,7 +11859,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
     setFlightTime(e.target.value);
     setHeureAuto(false);
     setHeureMain(true);
-  } }))), heureAuto && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#2BA84A", marginTop: -8 } }, "✓ Heure trouvée automatiquement sur la liste des vols de l'aéroport"), /* @__PURE__ */ React.createElement(Field, { label: "Nom du passager" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), value: passenger, onChange: (e) => setPassenger(e.target.value), placeholder: "ex. DUPONT" })), /* @__PURE__ */ React.createElement(Field, { label: "Type de chaise (un ou plusieurs)" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, CODES_CREATION.map((c) => {
+  } }))), alerteVol && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#E0546B", background: "#E0546B1F", border: "1px solid #E0546B", borderRadius: 8, padding: "7px 10px", marginTop: -6 } }, alerteVol), heureAuto && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#2BA84A", marginTop: -8 } }, "✓ Heure trouvée automatiquement sur la liste des vols de l'aéroport"), /* @__PURE__ */ React.createElement(Field, { label: "Nom du passager" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), value: passenger, onChange: (e) => setPassenger(e.target.value), placeholder: "ex. DUPONT" })), /* @__PURE__ */ React.createElement(Field, { label: "Type de chaise (un ou plusieurs)" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, CODES_CREATION.map((c) => {
     const on = codes.includes(c.value);
     return /* @__PURE__ */ React.createElement("button", { key: c.value, type: "button", onClick: () => setCodes((a) => a.includes(c.value) ? a.filter((x) => x !== c.value) : [...a, c.value]), style: {
       flex: "1 1 30%",
@@ -11865,11 +11873,21 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
       cursor: "pointer",
       fontFamily: "'Space Grotesk', sans-serif"
     } }, on ? "✓ " : "", c.label);
-  }))), /* @__PURE__ */ React.createElement(Field, { label: "Fauteuil personnel" }, /* @__PURE__ */ React.createElement(SegmentedControl, { value: ownChair, onChange: setOwnChair, accent: "#7FA85C", options: [
-    { value: "none", label: "Aucun", color: "var(--text-muted)" },
-    { value: "WCMP", label: "WCMP", color: "#7FA85C" },
-    { value: "WCBD", label: "WCBD", color: "#5C8FA8" }
-  ] })), /* @__PURE__ */ React.createElement(Field, { label: "Conformité de la demande" }, /* @__PURE__ */ React.createElement(SegmentedControl, { value: conformity, onChange: setConformity, accent: "#2BA84A", options: [
+  }))), /* @__PURE__ */ React.createElement(Field, { label: "Fauteuil personnel" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, [{ v: "WCMP", color: "#7FA85C" }, { v: "WCBD", color: "#5C8FA8" }].map((o) => {
+    const on = ownChairs.includes(o.v);
+    return /* @__PURE__ */ React.createElement("button", { key: o.v, type: "button", onClick: () => setOwnChairs((a) => a.includes(o.v) ? a.filter((x) => x !== o.v) : [...a, o.v]), style: {
+      flex: 1,
+      background: on ? o.color : "var(--bg-surface)",
+      color: on ? "var(--bg-page)" : "var(--text-secondary)",
+      border: `1px solid ${on ? o.color : "var(--border-color)"}`,
+      borderRadius: 8,
+      padding: "9px 8px",
+      fontSize: 12.5,
+      fontWeight: 700,
+      cursor: "pointer",
+      fontFamily: "'Space Grotesk', sans-serif"
+    } }, on ? "✓ " : "", o.v);
+  })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-muted)", marginTop: 5 } }, "Aucun = ne rien cocher. Les deux peuvent être cochés.")), /* @__PURE__ */ React.createElement(Field, { label: "Conformité de la demande" }, /* @__PURE__ */ React.createElement(SegmentedControl, { value: conformity, onChange: setConformity, accent: "#2BA84A", options: [
     { value: "C", label: "Conforme", color: "#2BA84A" },
     { value: "NC", label: "Non conforme", color: "#E0546B" }
   ] })), kind === "departure" && /* @__PURE__ */ React.createElement(Field, { label: "Étape" }, /* @__PURE__ */ React.createElement(SegmentedControl, { value: phase, onChange: setPhase, accent: "#F5A623", options: [
