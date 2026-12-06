@@ -3576,7 +3576,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.51";
+const AFFICHAGE_VERSION = "1.54";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12023,8 +12023,11 @@ function exportSelectionToExcel(sheets, fileBase) {
   const stamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   XLSX.writeFile(wb, `${fileBase}_${stamp}.xlsx`);
 }
+function sansExport() {
+  return typeof window !== "undefined" && !!window.__pmrWho && window.__pmrWho.role === "chef";
+}
 function StatsTable({ title, rows, columns, exportBase }) {
-  return /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, title), rows.length > 0 && /* @__PURE__ */ React.createElement("button", { onClick: () => exportStatsToExcel(title, rows, columns, exportBase || "statistiques"), style: {
+  return /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, title), rows.length > 0 && !sansExport() && /* @__PURE__ */ React.createElement("button", { onClick: () => exportStatsToExcel(title, rows, columns, exportBase || "statistiques"), style: {
     background: "var(--bg-surface)",
     color: "var(--text-secondary)",
     border: "1px solid var(--border-color)",
@@ -12451,7 +12454,7 @@ function StatsView({ requests, onlyPerson }) {
       fontWeight: 700,
       cursor: "pointer"
     } }, name)))), nm && !a && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune prise en charge pour ", nm, " sur ", personnelLabel, "."), nm && a && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)", marginBottom: 12 } }, a.name, " — ", personnelLabel), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "PRISES EN CHARGE"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Total", value: a.total, color: "#4FA3D1" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Arrivées", value: a.arrivees, color: "#4FC7B0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Départs", value: a.departs, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "En duo", value: a.duo, color: "#C7A24F" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "No show", value: a.noShow, color: "#F5A623" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Sorties bagages seules", value: a.sortiesSeules, color: "#8E9AAF" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "PF (non conformes)", value: a.pf, color: "#9B7FE0" })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "CONFORMITÉ"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Conformes", value: a.conformes, color: "#2BA84A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes", value: a.nonConformes, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "% conformes", value: a.pctConforme })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "TYPES DE CHAISE"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "WCHC", value: a.wchc, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "WCHR", value: a.wchr, color: "#4FA3D1" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "WCHS", value: a.wchs, color: "#F5A623" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "STCR (civière)", value: a.stcr, color: "#D1567A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "BLND", value: a.blnd, color: "#9B7FE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "DEAF", value: a.deaf, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "DPNA", value: a.dpna, color: "#4FC7B0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "MAAS", value: a.maas, color: "#C7A24F" })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", margin: "4px 0 6px" } }, "TEMPS MOYENS"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 4 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Arrivées", value: a.avgArr }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Passages en salle", value: a.avgSalle }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Embarquements", value: a.avgEmb }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Prise en charge (délai)", value: a.avgPickup }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Retards", value: a.late, color: "#E0546B" }))));
-  })(), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "block", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 700 } }, "Agents sélectionnés :"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection(null), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Tous"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection([]), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Aucun"), /* @__PURE__ */ React.createElement("button", { onClick: () => exportSelectionToExcel([
+  })(), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "block", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 700 } }, "Agents sélectionnés :"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection(null), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Tous"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPersonnelSelection([]), style: { background: "var(--bg-page)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" } }, "Aucun"), !sansExport() && /* @__PURE__ */ React.createElement("button", { onClick: () => exportSelectionToExcel([
     { title: "Synthèse par agent", rows: selRows, columns: agentMonthColumns },
     { title: "Détail par jour", rows: selDayRows, columns: agentDayColumns }
   ], "personnel_selection_" + personnelMonth), disabled: selRows.length === 0, style: {
@@ -12804,7 +12807,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
       }
     },
     o.label
-  ))), rows.length > 0 && /* @__PURE__ */ React.createElement(
+  ))), rows.length > 0 && !sansExport() && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => exportPointageGridToExcel(rows, dayNumbers, selected.label),
@@ -13260,7 +13263,7 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
       }
     },
     allPeople.map((p) => /* @__PURE__ */ React.createElement("option", { key: p, value: p }, p))
-  ), monthPlanning && /* @__PURE__ */ React.createElement(
+  ), monthPlanning && !sansExport() && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => exportIndividualPointageAllToExcel(allPeople, plannings, timeLogs, absences, contractHours, selected, daysInMonth, manualObservations),
@@ -13268,7 +13271,7 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 14 }),
     "Exporter tous les agents (un onglet par personne)"
-  ), monthPlanning && /* @__PURE__ */ React.createElement(
+  ), monthPlanning && !sansExport() && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => exportPointageFormatModele(allPeople, plannings, timeLogs, absences, contractHours, selected, daysInMonth, manualObservations),
@@ -13455,7 +13458,7 @@ function PointageSyntheseView({ plannings, timeLogs, absences, activeChefs, acti
       }
     },
     o.label
-  ))), rows.length > 0 && /* @__PURE__ */ React.createElement(
+  ))), rows.length > 0 && !sansExport() && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => exportPointageSyntheseToExcel(rows, selected.label),
@@ -13545,7 +13548,7 @@ function TimeLogsView({ timeLogs, onManualClockOut }) {
       }
     },
     o.label
-  ))), /* @__PURE__ */ React.createElement("button", { onClick: () => exportPointagesToExcel(rows, monthlyRows), style: {
+  ))), !sansExport() && /* @__PURE__ */ React.createElement("button", { onClick: () => exportPointagesToExcel(rows, monthlyRows), style: {
     display: "flex",
     alignItems: "center",
     gap: 6,
@@ -14671,7 +14674,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
     },
     /* @__PURE__ */ React.createElement(Icon, { name: justRegenerated ? "check" : "calendar", size: 14 }),
     justRegenerated ? "Planning régénéré !" : "Générer / régénérer le planning"
-  ), /* @__PURE__ */ React.createElement("button", { onClick: () => exportPlanningToExcel(planning, monthDays, monthLabel, chefPeople, agentPeople), style: {
+  ), !sansExport() && /* @__PURE__ */ React.createElement("button", { onClick: () => exportPlanningToExcel(planning, monthDays, monthLabel, chefPeople, agentPeople), style: {
     display: "flex",
     alignItems: "center",
     gap: 6,
@@ -17487,7 +17490,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const k = a.key + "|" + a.quand;
     if (!mm) return /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, "Mail non retrouvé dans la boîte (trop ancien ou pas encore chargé).");
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setMailOuvert(mailOuvert === k ? null : k), style: { marginTop: 2, background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 7, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, mailOuvert === k ? "Fermer le mail" : "Lire le mail"), mailOuvert === k && /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 280, overflow: "auto", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 12, marginTop: 6 } }, (mm.sujet ? mm.sujet + "\n\n" : "") + (mm.texte || "(mail sans texte : voir la pièce jointe dans l'onglet Boîte mail)")));
-  })()))))), /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
+  })()))))), currentRole !== "chef" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
     const el = document.getElementById("import-fiches-pmr");
     if (el) el.click();
   }, style: {
@@ -17556,7 +17559,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Charger les fiches Google"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowCreate(true), style: {
+  } }, "Charger les fiches Google")), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowCreate(true), style: {
     display: "flex",
     alignItems: "center",
     gap: 6,
@@ -17739,36 +17742,39 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       showAgentStatus: true,
       onViewAgentWorkload: currentRole === "chef" || currentRole === "rds" ? setWorkloadAgent : void 0
     }
-  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8, flexShrink: 0 } }, [
+  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(FollowRail, { width: 78 }, [
     { key: "today", label: "Feuille du jour", icon: "grid" },
+    { key: "summary", label: "Résumé par vol", icon: "fileText" },
+    { key: "vols", label: "Vols", icon: "flightBoard" },
+    { key: "embarq", label: "Embarquement", icon: "planeTakeoff" },
+    { key: "mine", label: "Mes vols", icon: "user" },
+    { key: "recap", label: "Mes prises en charge", icon: "fileText" },
+    { sep: true },
     { key: "presence", label: "Effectifs du jour", icon: "users" },
-    { key: "workload", label: "Équilibrage des prises en charge", icon: "scale" },
-    { key: "pointages", label: "Pointages & heures contractuelles", icon: "clock" },
+    { key: "workload", label: "Équilibrage", icon: "scale" },
+    { key: "pointages", label: "Pointages", icon: "clock" },
     { key: "stats", label: "Mes statistiques", icon: "barChart" },
     { key: "planning", label: "Planning d'équipe", icon: "calendar" }
-  ].map((t) => /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      key: t.key,
-      onClick: () => setRoleTab(t.key),
-      title: t.label,
-      "aria-label": t.label,
-      style: {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: 44,
-        height: 44,
-        background: roleTab === t.key ? "#4FA3D1" : "var(--bg-surface)",
-        color: roleTab === t.key ? "var(--bg-page)" : "var(--text-secondary)",
-        border: `1px solid ${roleTab === t.key ? "#4FA3D1" : "var(--border-color)"}`,
-        borderRadius: 9,
-        cursor: "pointer",
-        padding: 0
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 18 })
-  ))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, roleTab === "planning" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "planning" }), roleTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+  ].map((t, ix) => t.sep ? /* @__PURE__ */ React.createElement("div", { key: "sep" + ix, style: { height: 14 } }) : /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRoleTab(t.key), title: t.label, "aria-label": t.label, style: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    width: 78,
+    minHeight: 58,
+    padding: "6px 2px",
+    fontSize: 11.5,
+    lineHeight: 1.1,
+    fontWeight: 700,
+    textAlign: "center",
+    background: roleTab === t.key ? "#4FA3D1" : "var(--bg-surface)",
+    color: roleTab === t.key ? "var(--bg-page)" : "var(--text-secondary)",
+    border: `1px solid ${roleTab === t.key ? "#4FA3D1" : "var(--border-color)"}`,
+    borderRadius: 9,
+    cursor: "pointer",
+    position: "relative"
+  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, t.label), t.key === "embarq" && nbEmbarq > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#A8283B", color: "#fff", borderRadius: 999, minWidth: 20, height: 20, display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 700, padding: "0 5px" } }, nbEmbarq)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, roleTab === "planning" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "planning" }), roleTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -17783,9 +17789,12 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       extraKey: monthPlus2Key,
       extraGenerated: !!plannings[monthPlus2Key]
     }
-  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "stats" }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff }), roleTab === "today" && /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "stats" }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(TitrePage, { cle: roleTab === "today" ? "overview" : roleTab }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
+      externalTab: roleTab === "today" ? "day" : roleTab,
+      hideTabBar: true,
+      onGoToDay: () => setRoleTab("today"),
       requests,
       agentsPresentToday,
       chefsPresentToday,
