@@ -3571,7 +3571,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.39";
+const AFFICHAGE_VERSION = "1.40";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9908,7 +9908,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
     ))))),
     [...missions].sort((x, y) => {
       const rg = (m) => m.status === "done" || m.noShow || m.infoClosed || m.passageFacilite && m.phase === "boarding" && m.status === "waiting" ? 2 : m.status === "assigned" ? 1 : 0;
-      return rg(x) - rg(y) || (x.noShow ? 1 : 0) - (y.noShow ? 1 : 0) || (x.conformity === "NC" ? 1 : 0) - (y.conformity === "NC" ? 1 : 0) || String(x.passenger || "").localeCompare(String(y.passenger || ""), "fr", { sensitivity: "base" });
+      return rg(x) - rg(y) || (x.noShow ? 1 : 0) - (y.noShow ? 1 : 0) || String(x.passenger || "").localeCompare(String(y.passenger || ""), "fr", { sensitivity: "base" });
     }).map((m) => /* @__PURE__ */ React.createElement(MissionRow, { key: m.id, mission: m, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, readOnly, agentOptions }))
   );
 }
@@ -10694,7 +10694,7 @@ function VueEmbarquement({ requests, onPickup, onFinish, readOnly }) {
   const code = (r) => ASSISTANCE_TYPES[r.type] && ASSISTANCE_TYPES[r.type].label || r.type;
   const nbAttente = base.filter((r) => r.status === "waiting" || r.status === "assigned").length;
   return /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 12, marginBottom: 28, maxWidth: 680 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 } }, "Embarquement · ", /* @__PURE__ */ React.createElement("span", { style: { color: C } }, nbAttente, " à reprendre")), ordre.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { border: "1px dashed var(--border-color)", borderRadius: 10, padding: 16, textAlign: "center", color: "var(--text-muted)", fontSize: 13.5 } }, "Aucun passager à l'embarquement pour le moment."), ordre.map((v) => {
-    const L = vols[v].slice().sort((a, b) => (a.conformity === "NC" ? 1 : 0) - (b.conformity === "NC" ? 1 : 0) || String(a.passenger || "").localeCompare(String(b.passenger || ""), "fr", { sensitivity: "base" }));
+    const L = vols[v].slice().sort((a, b) => String(a.passenger || "").localeCompare(String(b.passenger || ""), "fr", { sensitivity: "base" }));
     const f = L[0];
     return /* @__PURE__ */ React.createElement("div", { key: v, style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: "6px solid #E0546B", borderRadius: 10, overflow: "hidden" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, padding: "9px 12px", borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 } }, v), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontSize: 12.5, textAlign: "right" } }, /* @__PURE__ */ React.createElement("b", { style: { color: "#E0546B", fontSize: 15 } }, "embarquement ", heure(embT(v))), /* @__PURE__ */ React.createElement("br", null), "vol ", heure(f.time), " · ", L.length, " PMR")), L.map((r) => {
       const attend = r.status === "waiting" || r.status === "assigned";
