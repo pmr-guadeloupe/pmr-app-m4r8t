@@ -125,6 +125,15 @@ try{var h=location.hash||"";var o=null;if(h.indexOf("#cfg=")==0){o=JSON.parse(de
   body[data-theme="marine"] [style*="background: rgb(79, 163, 209)"] { background: #1B3F8F !important; }
   body[data-theme="marine"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #1B3F8F !important; }
   body[data-theme="marine"] [style*="color: rgb(79, 163, 209)"] { color: #1B3F8F !important; }
+  body[data-theme="degrade"] {
+    --bg-page: #EDF4FC; --bg-surface: #FFFFFF; --bg-surface-dim: #E2ECF8; --border-color: #CBDCF0;
+    --bg-hover: #E6F0FB; --bg-highlight: #C9E1F8; --text-primary: #0F2A55; --text-secondary: #46618C; --text-muted: #8099BD;
+    --c-dep: #1B3F8F; --c-arr: #2FA0E6; --c-hd: #1B3F8F; --c-ha: #2FA0E6;
+    background: linear-gradient(180deg, #CFE4F9 0%, #E6F1FC 30%, #F4F9FE 100%) fixed;
+  }
+  body[data-theme="degrade"] [style*="background: rgb(79, 163, 209)"] { background: linear-gradient(135deg, #17368A 0%, #2F7DD0 55%, #4DB3F0 100%) !important; }
+  body[data-theme="degrade"] [style*="border: 1px solid rgb(79, 163, 209)"] { border-color: #2F7DD0 !important; }
+  body[data-theme="degrade"] [style*="color: rgb(79, 163, 209)"] { color: #1F5FB8 !important; }
   input:focus, textarea:focus { border-color: #4FA3D1 !important; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
@@ -3632,7 +3641,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.63";
+const AFFICHAGE_VERSION = "1.64";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16039,7 +16048,7 @@ function PMRAgentApp() {
   const [theme, setTheme] = useState(() => {
     try {
       const t = localStorage.getItem("pmr_theme_v1");
-      return t === "light" || t === "darkblue" || t === "hibiscus" || t === "turquoise" || t === "azur" || t === "rosepoudre" || t === "corailvif" || t === "lilas" || t === "marine" ? t : "darkblue";
+      return t === "light" || t === "darkblue" || t === "hibiscus" || t === "degrade" || t === "turquoise" || t === "azur" || t === "rosepoudre" || t === "corailvif" || t === "lilas" || t === "marine" ? t : "darkblue";
     } catch (e) {
       return "darkblue";
     }
@@ -17508,6 +17517,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     { key: "light", label: "Blanc", swatch: "#F3F5F8" },
     { key: "darkblue", label: "Bleu foncé", swatch: "#0D1B2A" },
     { key: "hibiscus", label: "Hibiscus & Menthe", swatch: "#E86A92" },
+    { key: "degrade", label: "Marine → Ciel (dégradé)", swatch: "linear-gradient(135deg, #17368A, #4DB3F0)" },
     { key: "turquoise", label: "Turquoise & Soleil", swatch: "#12B5B0" },
     { key: "azur", label: "Bleu ciel moderne", swatch: "#2D7FF9" },
     { key: "rosepoudre", label: "Rose poudré & Menthe", swatch: "#F08CAB" },
