@@ -3576,7 +3576,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.56";
+const AFFICHAGE_VERSION = "1.57";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10885,10 +10885,43 @@ function VueVols({ requests }) {
   };
   return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement("input", { value: filtre, onChange: (e) => setFiltre(e.target.value), placeholder: "Chercher un vol ou une ville…", style: { flex: 1, minWidth: 180, background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "8px 12px", fontSize: 13 } }), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 12.5, color: "var(--text-secondary)", display: "flex", gap: 6, alignItems: "center", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: seulPmr, onChange: (e) => setSeulPmr(e.target.checked) }), "Seulement les vols avec PMR"), /* @__PURE__ */ React.createElement("button", { onClick: charge, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "7px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)", marginBottom: 12 } }, "Source : site de l'aéroport", data && data.maj ? ` · mis à jour à ${data.maj}` : ""), erreur && /* @__PURE__ */ React.createElement("div", { style: { color: "#E0546B", fontSize: 13, fontWeight: 600, marginBottom: 10 } }, erreur), !data && !erreur && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Chargement…"), data && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 14, flexWrap: "wrap" } }, colonne("Arrivée", "Arrivées", "planeLanding", "#9BD14B"), colonne("Départ", "Départs", "planeTakeoff", "#2E90FA")));
 }
+function agentRailBtns(roleTab, setRoleTab, avecToday) {
+  const items = [
+    ...avecToday ? [{ key: "today", label: "Feuille du jour", icon: "grid" }] : [],
+    { key: "planning", label: "Planning", icon: "calendar" },
+    { key: "pointages", label: "Mon pointage", icon: "clock" },
+    { key: "stats", label: "Mes statistiques", icon: "barChart" }
+  ];
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { height: 14 } }), items.map((t) => {
+    const on = roleTab === t.key;
+    return /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRoleTab(t.key), title: t.label, style: {
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: 4,
+      width: 76,
+      padding: "10px 4px",
+      background: on ? "#4FA3D1" : "var(--bg-surface)",
+      color: on ? "var(--bg-page)" : "var(--text-secondary)",
+      border: `1px solid ${on ? "#4FA3D1" : "var(--border-color)"}`,
+      borderRadius: 10,
+      fontSize: 11,
+      lineHeight: 1.15,
+      fontWeight: 700,
+      cursor: "pointer",
+      textAlign: "center",
+      fontFamily: "'Space Grotesk', sans-serif"
+    } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 18 }), t.label);
+  }));
+}
+function AgentPage({ roleTab, setRoleTab, children }) {
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(FollowRail, { width: 76 }, agentRailBtns(roleTab, setRoleTab, true)), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, children));
+}
 function SharedDayView({
   onGoToDay,
   externalTab,
   hideTabBar,
+  extraRail,
   requests,
   agentsPresentToday: agentsPresentTodayP,
   chefsPresentToday: chefsPresentTodayP,
@@ -11395,7 +11428,7 @@ function SharedDayView({
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "fileText", size: 18 }),
     "Mes prises en charge"
-  )), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, showFlightDispatchPanel && !masquerProgrammationCollegues && /* @__PURE__ */ React.createElement(Repliable, { id: "dispatch", titre: "Dispatch des vols par agent" }, /* @__PURE__ */ React.createElement(
+  ), extraRail), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, showFlightDispatchPanel && !masquerProgrammationCollegues && /* @__PURE__ */ React.createElement(Repliable, { id: "dispatch", titre: "Dispatch des vols par agent" }, /* @__PURE__ */ React.createElement(
     FlightDispatchOverviewPanel,
     {
       flightAutoAgents,
@@ -17824,47 +17857,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       recapFilterAgent: currentAgent,
       onViewAgentWorkload: currentRole === "chef" || currentRole === "rds" ? setWorkloadAgent : void 0
     }
-  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "agent" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, padding: "0 18px 4px" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setRoleTab("today"), style: {
-    background: roleTab === "today" ? "#4FA3D1" : "var(--bg-surface)",
-    color: roleTab === "today" ? "var(--bg-page)" : "var(--text-secondary)",
-    border: `1px solid ${roleTab === "today" ? "#4FA3D1" : "var(--border-color)"}`,
-    borderRadius: 9,
-    padding: "8px 14px",
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Feuille du jour"), /* @__PURE__ */ React.createElement("button", { onClick: () => setRoleTab("planning"), style: {
-    background: roleTab === "planning" ? "#4FA3D1" : "var(--bg-surface)",
-    color: roleTab === "planning" ? "var(--bg-page)" : "var(--text-secondary)",
-    border: `1px solid ${roleTab === "planning" ? "#4FA3D1" : "var(--border-color)"}`,
-    borderRadius: 9,
-    padding: "8px 14px",
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Planning"), /* @__PURE__ */ React.createElement("button", { onClick: () => setRoleTab("pointages"), style: {
-    background: roleTab === "pointages" ? "#4FA3D1" : "var(--bg-surface)",
-    color: roleTab === "pointages" ? "var(--bg-page)" : "var(--text-secondary)",
-    border: `1px solid ${roleTab === "pointages" ? "#4FA3D1" : "var(--border-color)"}`,
-    borderRadius: 9,
-    padding: "8px 14px",
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Mon pointage"), /* @__PURE__ */ React.createElement("button", { onClick: () => setRoleTab("stats"), style: {
-    background: roleTab === "stats" ? "#4FA3D1" : "var(--bg-surface)",
-    color: roleTab === "stats" ? "var(--bg-page)" : "var(--text-secondary)",
-    border: `1px solid ${roleTab === "stats" ? "#4FA3D1" : "var(--border-color)"}`,
-    borderRadius: 9,
-    padding: "8px 14px",
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Mes statistiques")), roleTab === "stats" && currentRole === "agent" ? /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent })) : roleTab === "pointages" && currentRole === "agent" ? /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onlyPerson: currentAgent })) : roleTab === "planning" && currentRole === "agent" ? /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(
+  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, roleTab === "stats" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent })) : roleTab === "pointages" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onlyPerson: currentAgent })) : roleTab === "planning" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -17882,6 +17875,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
+      extraRail: currentRole === "agent" ? agentRailBtns(roleTab, setRoleTab, false) : null,
       requests,
       agentsPresentToday,
       chefsPresentToday,
