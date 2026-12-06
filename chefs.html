@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.66";
+const AFFICHAGE_VERSION = "1.67";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9782,7 +9782,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
       return peut && !readOnly ? /* @__PURE__ */ React.createElement("button", { onClick: () => {
         setPorteDraft(valeur.replace(/^porte\s*/i, ""));
         setEditPorte(true);
-      }, title: "Indiquer la porte (chef d'équipe)", style: { background: valeur ? "#E8A33D22" : "none", border: "1px " + (valeur ? "solid" : "dashed") + " #E8A33D88", color: "#E8A33D", borderRadius: 6, padding: "1px 8px", fontSize: 12, fontWeight: 800, cursor: "pointer" } }, texte, valeur ? " ✎" : " : —") : /* @__PURE__ */ React.createElement("span", { style: { background: "#E8A33D22", border: "1px solid #E8A33D88", color: "#E8A33D", borderRadius: 6, padding: "1px 8px", fontSize: 12, fontWeight: 800 } }, texte);
+      }, title: "Indiquer la porte (chef d'équipe)", style: { background: valeur ? "#0F766E" : "none", border: "1px " + (valeur ? "solid #0F766E" : "dashed var(--text-secondary)"), color: valeur ? "#fff" : "var(--text-secondary)", borderRadius: 8, padding: valeur ? "2px 10px" : "1px 8px", fontSize: valeur ? 16 : 13, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" } }, texte, valeur ? " ✎" : " : —") : /* @__PURE__ */ React.createElement("span", { style: { background: "#0F766E", border: "1px solid #0F766E", color: "#fff", borderRadius: 8, padding: "2px 10px", fontSize: 16, fontWeight: 800, whiteSpace: "nowrap" } }, texte);
     })(), !readOnly && !(first.kind === "arrival" && typeof window !== "undefined" && window.__pmrWho && window.__pmrWho.role === "agent") && /* @__PURE__ */ React.createElement(
       "button",
       {
