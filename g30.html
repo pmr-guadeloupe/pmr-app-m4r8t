@@ -3605,7 +3605,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.91";
+const AFFICHAGE_VERSION = "1.92";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11202,8 +11202,8 @@ function SharedDayView({
     });
   }, [arrivalGroupsAll, departureGroupsAll]);
   const flightAutoAgents = useMemo(() => {
-    return computeBalancedDailyFlightAgents(allFlightsMeta, [...agentsPresentToday, ...chefsPresentToday], agentWindows, agentHoursToday);
-  }, [allFlightsMeta, agentsPresentToday, chefsPresentToday, agentWindows, agentHoursToday]);
+    return computeBalancedDailyFlightAgents(allFlightsMeta, agentsPresentToday, agentWindows, agentHoursToday);
+  }, [allFlightsMeta, agentsPresentToday, agentWindows, agentHoursToday]);
   const mineRequests = useMemo(() => {
     if (!recapFilterAgent) return [];
     return dayFilteredRequests.filter((r) => {
