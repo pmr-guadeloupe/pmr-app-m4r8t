@@ -376,7 +376,7 @@ function majHeuresGoogle(rs, added) {
     if (n.lieu && n.lieu !== r.lieu) maj.lieu = n.lieu;
     if ((n.autreVol || "") !== (r.autreVol || "")) maj.autreVol = n.autreVol || "";
     if ((n.decolle || "") !== (r.decolle || "")) maj.decolle = n.decolle || "";
-    if (n.transit && n.transit !== r.transit) maj.transit = n.transit;
+    if (r.transitManuel === void 0 && n.transit && n.transit !== r.transit) maj.transit = n.transit;
     if (n.type && n.type !== r.type && !r.typeDeclared) maj.type = n.type;
     if (n.noShow && !r.annuleVu && r.status === "waiting") {
       maj.noShow = true;
@@ -3605,7 +3605,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.90";
+const AFFICHAGE_VERSION = "1.91";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9421,7 +9421,14 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
   ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: saveEditing, style: { background: "#2BA84A", color: "#0F1520", border: "none", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditing(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "Annuler"))) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } }, !readOnly && peutSupprimer && !confirmDel && /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDel(true), title: "Supprimer ce passager de la journée", style: { background: "none", border: "1px solid #E0546B66", color: "#E0546B", borderRadius: 5, width: 22, height: 22, lineHeight: "18px", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0 } }, "✕"), !readOnly && peutSupprimer && confirmDel && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, background: "#E0546B1E", border: "1px solid #E0546B66", borderRadius: 7, padding: "3px 7px", fontSize: 11.5, fontWeight: 700, color: "#E0546B" } }, "Supprimer ", mission.passenger, " ?", /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setConfirmDel(false);
     onEditMission(mission.id, { removed: true, removedAt: Date.now() });
-  }, style: { background: "#E0546B", color: "#fff", border: "none", borderRadius: 5, padding: "2px 9px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDel(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 5, padding: "2px 9px", fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "Non")), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, mission.passenger), mission.transit && /* @__PURE__ */ React.createElement("span", { title: mission.transit, style: { background: "#7B61FF22", color: "#9C88FF", border: "1px solid #7B61FF66", borderRadius: 6, padding: "1px 7px", fontSize: 11, fontWeight: 800, letterSpacing: 0.3 } }, "TRANSIT"), !readOnly && /* @__PURE__ */ React.createElement(
+  }, style: { background: "#E0546B", color: "#fff", border: "none", borderRadius: 5, padding: "2px 9px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDel(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 5, padding: "2px 9px", fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "Non")), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, mission.passenger), mission.transit && /* @__PURE__ */ React.createElement("span", { onClick: readOnly ? void 0 : () => {
+    let ok = true;
+    try {
+      ok = window.confirm("Retirer le transit de " + mission.passenger + " ?\n(Ce n'est pas une correspondance : le passager sort et repart normalement.)");
+    } catch (e) {
+    }
+    if (ok) onEditMission(mission.id, { transit: "", transitManuel: false });
+  }, title: readOnly ? mission.transit : mission.transit + " — cliquer pour retirer", style: { cursor: readOnly ? "default" : "pointer", background: "#7B61FF22", color: "#9C88FF", border: "1px solid #7B61FF66", borderRadius: 6, padding: "1px 7px", fontSize: 11, fontWeight: 800, letterSpacing: 0.3 } }, "TRANSIT"), !readOnly && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: startEditing,
@@ -9442,7 +9449,7 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
     const info = ASSISTANCE_TYPES[k] || ASSISTANCE_TYPES[k + "-INT"] || OWN_CHAIR_TYPES[k] || {};
     const col = info.color || "#888";
     return /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => toggleCode(k), title: info.desc || k, style: { minWidth: 62, padding: "6px 10px", fontSize: 13, fontWeight: 800, borderRadius: 8, cursor: "pointer", border: `2px solid ${col}`, background: on ? col : "transparent", color: on ? "#0F1520" : col } }, on ? "✓ " : "", k);
-  })), dCodes.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#E0546B", fontWeight: 700 } }, "Choisis au moins un code."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: validerChaise, disabled: dCodes.length === 0, style: { padding: "6px 16px", fontSize: 13, fontWeight: 800, borderRadius: 8, border: "none", background: dCodes.length === 0 ? "#4a5568" : "#F5A623", color: "#0F1520", cursor: dCodes.length === 0 ? "not-allowed" : "pointer" } }, "Valider"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowChair(false), style: { padding: "6px 12px", fontSize: 12, borderRadius: 8, border: "1px solid var(--border, #555)", background: "none", color: "var(--text-secondary)", cursor: "pointer" } }, "Annuler"), typeChange && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Déclaré : ", mission.typeDeclared))), mission.transitFlight && /* @__PURE__ */ React.createElement(Chip, { color: "#9B7FE0" }, mission.kind === "arrival" ? `En partance pour ${mission.transitFlight}` : `En provenance de ${mission.transitFlight}`), mission.boardingPassPhoto && /* @__PURE__ */ React.createElement(
+  })), dCodes.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#E0546B", fontWeight: 700 } }, "Choisis au moins un code."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)" } }, "Transit (correspondance) :"), /* @__PURE__ */ React.createElement("button", { onClick: () => onEditMission(mission.id, mission.transit ? { transit: "", transitManuel: false } : { transit: "TRANSIT", transitManuel: true }), style: { padding: "5px 12px", fontSize: 12.5, fontWeight: 800, borderRadius: 8, cursor: "pointer", border: "2px solid #7B61FF", background: mission.transit ? "#7B61FF" : "transparent", color: mission.transit ? "#fff" : "#9C88FF" } }, mission.transit ? "✓ Oui — cliquer pour retirer" : "Non — cliquer pour ajouter")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: validerChaise, disabled: dCodes.length === 0, style: { padding: "6px 16px", fontSize: 13, fontWeight: 800, borderRadius: 8, border: "none", background: dCodes.length === 0 ? "#4a5568" : "#F5A623", color: "#0F1520", cursor: dCodes.length === 0 ? "not-allowed" : "pointer" } }, "Valider"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowChair(false), style: { padding: "6px 12px", fontSize: 12, borderRadius: 8, border: "1px solid var(--border, #555)", background: "none", color: "var(--text-secondary)", cursor: "pointer" } }, "Annuler"), typeChange && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Déclaré : ", mission.typeDeclared))), mission.transitFlight && /* @__PURE__ */ React.createElement(Chip, { color: "#9B7FE0" }, mission.kind === "arrival" ? `En partance pour ${mission.transitFlight}` : `En provenance de ${mission.transitFlight}`), mission.boardingPassPhoto && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => setShowPhoto((v) => !v),
@@ -17320,7 +17327,17 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const handlePhotoPickup = (id, photoDataUrl) => setRequests(
     (rs) => rs.map((r) => r.id === id ? { ...r, status: "in_progress", agent: currentAgent, boardingPassPhoto: photoDataUrl, assignedAt: Date.now() } : r)
   );
-  const handleEditMission = (id, changes) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, ...changes } : r));
+  const handleEditMission = (id, changes) => setRequests((rs) => {
+    const cible = rs.find((r) => r.id === id);
+    const lie = changes && changes.transitManuel !== void 0 && cible && cible.time;
+    const jour = lie ? dayKeyLocal(new Date(cible.time)) : null;
+    const nomC = lie ? String(cible.passenger || "").trim().toUpperCase() : "";
+    return rs.map((r) => {
+      if (r.id === id) return { ...r, ...changes };
+      if (lie && r.kind !== cible.kind && r.time && dayKeyLocal(new Date(r.time)) === jour && String(r.passenger || "").trim().toUpperCase() === nomC) return { ...r, transit: changes.transit, transitManuel: changes.transitManuel };
+      return r;
+    });
+  });
   const handlePlaneContact = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, planeContactAt: Date.now() } : r));
   const estAujourdhui = (r) => {
     const d0 = /* @__PURE__ */ new Date();
