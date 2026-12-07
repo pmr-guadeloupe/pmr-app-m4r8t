@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.69";
+const AFFICHAGE_VERSION = "1.70";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11930,6 +11930,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   const [notes, setNotes] = useState("");
   const [luggage, setLuggage] = useState("0");
   const [conformity, setConformity] = useState("NC");
+  const [lot, setLot] = useState([]);
   useEffect(() => {
     try {
       const s = sourceGoogle();
@@ -11962,17 +11963,22 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   const sensVoulu = kind === "arrival" ? "Arrivée" : "Départ";
   const alerteVol = !volsPret || volNorm.length < 3 ? "" : volDuJour.length === 0 ? "⚠ Ce numéro de vol n'est pas dans la liste de l'aéroport. Vérifie le numéro." : volDuJour.some((x) => x.sens === sensVoulu) ? "" : "⚠ Ce vol existe sur la liste de l'aéroport, mais en " + (sensVoulu === "Arrivée" ? "départ" : "arrivée") + ". Vérifie arrivée / départ.";
   const valid = passenger.trim() && flight.trim() && flightTime && codes.length > 0;
-  const handleSubmit = () => {
-    if (!valid) return;
+  const courant = () => ({ passenger: passenger.trim(), codes, ownChairs, notes: notes.trim(), luggage, conformity });
+  const construire = (p, idUsed) => {
     const [h, m] = flightTime.split(":").map((n) => parseInt(n, 10));
     const ordreType = ["STCR", "WCHC-INT", "WCHC-REG", "WCHS", "WCHR", "MAAS", "BLND", "DPNA", "DEAF"];
-    const type = ordreType.find((k) => codes.includes(k)) || codes[0];
-    const extras = codes.filter((k) => k !== type && ["BLND", "DEAF", "DPNA", "MAAS"].includes(k));
+    const type = ordreType.find((k) => p.codes.includes(k)) || p.codes[0];
+    const extras = p.codes.filter((k) => k !== type && ["BLND", "DEAF", "DPNA", "MAAS"].includes(k));
     const time = /* @__PURE__ */ new Date();
     time.setHours(h, m, 0, 0);
-    onCreate({
-      id: `PMR-${Math.floor(2300 + Math.random() * 699)}`,
-      passenger: passenger.trim(),
+    let id;
+    do {
+      id = `PMR-${Math.floor(2300 + Math.random() * 699)}`;
+    } while (idUsed.has(id));
+    idUsed.add(id);
+    return {
+      id,
+      passenger: p.passenger,
       flight: flight.trim().toUpperCase(),
       place: "",
       kind,
@@ -11982,14 +11988,41 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
       status: "waiting",
       agent: null,
       point: kind === "departure" ? "Point PMR" : "Passerelle d'arrivée",
-      notes: notes.trim(),
-      ownChair: ownChairs[0] || null,
+      notes: p.notes,
+      ownChair: p.ownChairs[0] || null,
       ...extras.length ? { extras } : {},
-      ...ownChairs.length ? { ownChairs } : {},
-      luggage: kind === "arrival" ? parseInt(luggage, 10) || 0 : void 0,
-      conformity,
+      ...p.ownChairs.length ? { ownChairs: p.ownChairs } : {},
+      luggage: kind === "arrival" ? parseInt(p.luggage, 10) || 0 : void 0,
+      conformity: p.conformity,
       createdAt: Date.now()
-    });
+    };
+  };
+  const volOk = flight.trim() && flightTime;
+  const ajouterAutre = () => {
+    if (!valid) return;
+    setLot((l) => [...l, courant()]);
+    setPassenger("");
+    setCodes(["WCHR"]);
+    setOwnChairs([]);
+    setNotes("");
+    setLuggage("0");
+    setTimeout(() => {
+      try {
+        const e = document.getElementById("pmr-nom-passager");
+        if (e) {
+          e.scrollIntoView({ block: "center" });
+          e.focus();
+        }
+      } catch (err) {
+      }
+    }, 50);
+  };
+  const peutTerminer = lot.length > 0 ? volOk && (valid || !passenger.trim()) : valid;
+  const handleSubmit = () => {
+    if (!peutTerminer) return;
+    const tous = [...lot, ...valid ? [courant()] : []];
+    const used = /* @__PURE__ */ new Set();
+    tous.forEach((p) => onCreate(construire(p, used)));
     onClose();
   };
   return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, background: "#0B0F17CC", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60 }, onClick: onClose }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: {
@@ -12027,7 +12060,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
     setFlightTime(e.target.value);
     setHeureAuto(false);
     setHeureMain(true);
-  } }))), alerteVol && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#E0546B", background: "#E0546B1F", border: "1px solid #E0546B", borderRadius: 8, padding: "7px 10px", marginTop: -6 } }, alerteVol), heureAuto && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#2BA84A", marginTop: -8 } }, "✓ Heure trouvée automatiquement sur la liste des vols de l'aéroport"), /* @__PURE__ */ React.createElement(Field, { label: "Nom du passager" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), value: passenger, onChange: (e) => setPassenger(e.target.value), placeholder: "ex. DUPONT" })), /* @__PURE__ */ React.createElement(Field, { label: "Type de chaise (un ou plusieurs)" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, CODES_CREATION.map((c) => {
+  } }))), alerteVol && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#E0546B", background: "#E0546B1F", border: "1px solid #E0546B", borderRadius: 8, padding: "7px 10px", marginTop: -6 } }, alerteVol), heureAuto && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#2BA84A", marginTop: -8 } }, "✓ Heure trouvée automatiquement sur la liste des vols de l'aéroport"), lot.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "8px 10px" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", marginBottom: 6 } }, "Déjà saisis sur le vol ", flight.trim().toUpperCase(), " (", lot.length, ")"), lot.map((p, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "4px 0", fontSize: 14, color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, p.passenger), " · ", p.codes.join(" + ")), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setLot((l) => l.filter((_, k) => k !== i)), title: "Retirer ce passager", style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 6, color: "var(--text-muted)", padding: "2px 7px", cursor: "pointer" } }, "✕")))), /* @__PURE__ */ React.createElement(Field, { label: "Nom du passager" }, /* @__PURE__ */ React.createElement("input", { id: "pmr-nom-passager", style: inputStyle(), value: passenger, onChange: (e) => setPassenger(e.target.value), placeholder: "ex. DUPONT" })), /* @__PURE__ */ React.createElement(Field, { label: "Type de chaise (un ou plusieurs)" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, CODES_CREATION.map((c) => {
     const on = codes.includes(c.value);
     return /* @__PURE__ */ React.createElement("button", { key: c.value, type: "button", onClick: () => setCodes((a) => a.includes(c.value) ? a.filter((x) => x !== c.value) : [...a, c.value]), style: {
       flex: "1 1 30%",
@@ -12058,18 +12091,28 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-muted)", marginTop: 5 } }, "Aucun = ne rien cocher. Les deux peuvent être cochés.")), /* @__PURE__ */ React.createElement(Field, { label: "Conformité de la demande" }, /* @__PURE__ */ React.createElement(SegmentedControl, { value: conformity, onChange: setConformity, accent: "#2BA84A", options: [
     { value: "C", label: "Conforme", color: "#2BA84A" },
     { value: "NC", label: "Non conforme", color: "#E0546B" }
-  ] })), kind === "arrival" && /* @__PURE__ */ React.createElement(Field, { label: "Nombre de bagages" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), type: "number", min: "0", value: luggage, onChange: (e) => setLuggage(e.target.value) })), /* @__PURE__ */ React.createElement(Field, { label: "Notes (optionnel)" }, /* @__PURE__ */ React.createElement("textarea", { style: { ...inputStyle(), resize: "vertical", minHeight: 60 }, value: notes, onChange: (e) => setNotes(e.target.value), placeholder: "Besoins spécifiques, correspondance..." })), /* @__PURE__ */ React.createElement("button", { onClick: handleSubmit, disabled: !valid, style: {
+  ] })), kind === "arrival" && /* @__PURE__ */ React.createElement(Field, { label: "Nombre de bagages" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), type: "number", min: "0", value: luggage, onChange: (e) => setLuggage(e.target.value) })), /* @__PURE__ */ React.createElement(Field, { label: "Notes (optionnel)" }, /* @__PURE__ */ React.createElement("textarea", { style: { ...inputStyle(), resize: "vertical", minHeight: 60 }, value: notes, onChange: (e) => setNotes(e.target.value), placeholder: "Besoins spécifiques, correspondance..." })), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: ajouterAutre, disabled: !valid, style: {
     marginTop: 6,
-    background: valid ? "#4FA3D1" : "var(--border-color)",
-    color: valid ? "var(--bg-page)" : "var(--text-muted)",
+    background: "transparent",
+    color: valid ? "#4FA3D1" : "var(--text-muted)",
+    border: `2px dashed ${valid ? "#4FA3D1" : "var(--border-color)"}`,
+    borderRadius: 9,
+    padding: "12px 16px",
+    fontSize: 14,
+    fontWeight: 800,
+    cursor: valid ? "pointer" : "not-allowed",
+    fontFamily: "'Space Grotesk', sans-serif"
+  } }, "+ Ajouter un autre passager sur ce vol"), /* @__PURE__ */ React.createElement("button", { onClick: handleSubmit, disabled: !peutTerminer, style: {
+    background: peutTerminer ? "#4FA3D1" : "var(--border-color)",
+    color: peutTerminer ? "var(--bg-page)" : "var(--text-muted)",
     border: "none",
     borderRadius: 9,
     padding: "13px 16px",
     fontSize: 14,
     fontWeight: 700,
-    cursor: valid ? "pointer" : "not-allowed",
+    cursor: peutTerminer ? "pointer" : "not-allowed",
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Créer la mission"))));
+  } }, lot.length > 0 ? `Terminer (${lot.length + (valid ? 1 : 0)} PMR)` : "Créer la mission"))));
 }
 function exportStatsToExcel(title, rows, columns, fileBase) {
   const data = rows.map((row) => {
