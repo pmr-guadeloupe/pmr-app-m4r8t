@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.71";
+const AFFICHAGE_VERSION = "1.73";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9664,6 +9664,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
   const [, tickLocal] = useState(0);
   const [blinkOn, setBlinkOn] = useState(true);
   const [confirmingFinish, setConfirmingFinish] = useState(false);
+  const [confirmingDeb, setConfirmingDeb] = useState(false);
   const [confirmingReopen, setConfirmingReopen] = useState(false);
   const [editPorte, setEditPorte] = useState(false);
   const [porteDraft, setPorteDraft] = useState("");
@@ -9817,7 +9818,32 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
         style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 5, padding: "3px 8px", fontSize: 10.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
       },
       "Non"
-    ))), !isComplete && !readOnly && canCloseFlights && !confirmingFinish && /* @__PURE__ */ React.createElement(
+    ))), isDeparture && !isComplete && !readOnly && canCloseFlights && !confirmingFinish && !confirmingDeb && missions.some((m) => !m.noShow && !m.infoClosed) && /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        onClick: () => setConfirmingDeb(true),
+        title: "Vol en panne ou non parti : renvoyer tous les passagers côté arrivée",
+        style: { display: "flex", alignItems: "center", gap: 4, background: "none", border: "1px solid #E0546B66", borderRadius: 6, padding: "3px 8px", fontSize: 11, fontWeight: 700, color: "#E0546B", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
+      },
+      "Débarquer"
+    ), isDeparture && confirmingDeb && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "#E0546B", fontWeight: 700 } }, "Vol ", flight, " non parti : passer les ", missions.filter((m) => !m.noShow && !m.infoClosed).length, " PMR en arrivée ?"), /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        onClick: () => {
+          setConfirmingDeb(false);
+          window.dispatchEvent(new CustomEvent("pmr-debarquer", { detail: { flight, ids: missions.filter((m) => !m.noShow && !m.infoClosed).map((m) => m.id) } }));
+        },
+        style: { background: "#E0546B", color: "#fff", border: "none", borderRadius: 6, padding: "4px 10px", fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
+      },
+      "Oui, débarquer"
+    ), /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        onClick: () => setConfirmingDeb(false),
+        style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 11.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
+      },
+      "Annuler"
+    )), !isComplete && !readOnly && canCloseFlights && !confirmingFinish && /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: () => setConfirmingFinish(true),
@@ -16903,12 +16929,58 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       setRequests((rs) => rs.map((r) => r.id === id ? { ...r, accueil: r.accueil ? 0 : Date.now() } : r));
     };
     window.addEventListener("pmr-toggle-accueil", h6);
+    const h7 = (ev) => {
+      const w = window.__pmrWho || {};
+      const { flight, ids } = ev.detail || {};
+      if (!flight || !Array.isArray(ids) || !ids.length || w.role !== "chef" && w.role !== "rds") return;
+      setRequests((rs) => {
+        const set = new Set(ids);
+        const dep = rs.filter((r) => set.has(r.id) && r.kind === "departure" && !r.noShow && !r.debarque);
+        if (!dep.length) return rs;
+        const maintenant = /* @__PURE__ */ new Date();
+        maintenant.setSeconds(0, 0);
+        const used = new Set(rs.map((r) => r.id));
+        const nouveaux = dep.map((r) => {
+          let id;
+          do {
+            id = `PMR-DEB-${Math.floor(1e3 + Math.random() * 8999)}`;
+          } while (used.has(id));
+          used.add(id);
+          return {
+            id,
+            passenger: r.passenger,
+            flight: r.flight,
+            place: "",
+            kind: "arrival",
+            phase: "planeExit",
+            time: maintenant.getTime(),
+            type: r.type,
+            status: "waiting",
+            agent: null,
+            point: "Passerelle d'arrivée",
+            notes: ((r.notes ? r.notes + " · " : "") + "Vol débarqué (non parti)").trim(),
+            ownChair: r.ownChair || null,
+            ...r.extras && r.extras.length ? { extras: r.extras } : {},
+            ...r.ownChairs && r.ownChairs.length ? { ownChairs: r.ownChairs } : {},
+            luggage: 0,
+            conformity: r.conformity,
+            createdAt: Date.now(),
+            debarqueDe: r.id
+          };
+        });
+        const idsDep = new Set(dep.map((r) => r.id));
+        const tNow = Date.now();
+        return [...rs.map((r) => idsDep.has(r.id) ? { ...r, status: "done", assignedAt: r.assignedAt || tNow, doneAt: r.doneAt || tNow, debarque: true } : r), ...nouveaux];
+      });
+    };
+    window.addEventListener("pmr-debarquer", h7);
     return () => {
       window.removeEventListener("pmr-corriger-heure", h);
       window.removeEventListener("pmr-corriger-champs", h2);
       window.removeEventListener("pmr-annuler-embarq", h3);
       window.removeEventListener("pmr-finir-porte-avion", h4);
       window.removeEventListener("pmr-toggle-accueil", h6);
+      window.removeEventListener("pmr-debarquer", h7);
       window.removeEventListener("pmr-porte", h5);
     };
   }, []);
