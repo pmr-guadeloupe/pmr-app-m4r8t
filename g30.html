@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.79";
+const AFFICHAGE_VERSION = "1.80";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15480,6 +15480,7 @@ function PresenceAjustPanel({ outils }) {
   const [heureA, setHeureA] = useState("");
   const [nomR, setNomR] = useState("");
   const [heureR, setHeureR] = useState("");
+  const [heureRF, setHeureRF] = useState("");
   const st = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 8px", fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" };
   const bt = { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 8, padding: "8px 12px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
   const lancer = async (type, nom, hhmm) => {
@@ -15500,7 +15501,20 @@ function PresenceAjustPanel({ outils }) {
     }
     setBusy(true);
     setMsg("");
-    const r = await onAjuster(type, nom, ms);
+    let r = await onAjuster(type, nom, ms);
+    if (r === true && type === "renfort") {
+      let msF = 0;
+      if (hhmm) {
+        const mf = String(heureRF || "").match(/^(\d{2}):(\d{2})$/);
+        if (mf) {
+          const dF = /* @__PURE__ */ new Date();
+          dF.setHours(+mf[1], +mf[2], 0, 0);
+          msF = dF.getTime();
+          if (msF <= ms) msF += 24 * 3600 * 1e3;
+        }
+      }
+      r = await onAjuster("renfortfin", nom, msF);
+    }
     setBusy(false);
     setMsg(r === true ? "Enregistré." : r || "Échec");
   };
@@ -15510,12 +15524,22 @@ function PresenceAjustPanel({ outils }) {
   };
   const avances = ajustJour.filter((a) => a.type === "avance");
   const renforts = ajustJour.filter((a) => a.type === "renfort");
+  const ligneRenfort = (a) => {
+    const fi = ajustJour.find((x) => x.type === "renfortfin" && x.nom === a.nom);
+    return /* @__PURE__ */ React.createElement("div", { key: "renfort" + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut), fi && fi.debut > 0 ? " → " + hh(fi.debut) : ""), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("renfort", a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
+  };
   const ligne = (a) => /* @__PURE__ */ React.createElement("div", { key: a.type + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut)), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer(a.type, a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
   return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--border-color)", paddingTop: 10 } }, roleRds && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Avancer un début de service"), /* @__PURE__ */ React.createElement("select", { value: nomA, onChange: (e) => {
     setNomA(e.target.value);
     const p = planifies.find((x) => x.nom === e.target.value);
     setHeureA(p ? p.debut : "");
-  }, style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom, " (prévu ", p.debutTxt, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureA, onChange: (e) => setHeureA(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("avance", nomA, heureA), style: bt }, "Valider")), avances.map(ligne)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Renfort (personne en repos)"), /* @__PURE__ */ React.createElement("select", { value: nomR, onChange: (e) => setNomR(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), reposNoms.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureR, onChange: (e) => setHeureR(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("renfort", nomR, heureR), style: bt }, "Ajouter")), renforts.map(ligne)), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: msg === "Enregistré." ? "#22A05B" : "#E0546B" } }, msg));
+  }, style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom, " (prévu ", p.debutTxt, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureA, onChange: (e) => setHeureA(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("avance", nomA, heureA), style: bt }, "Valider")), avances.map(ligne)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Renfort (personne en repos)"), /* @__PURE__ */ React.createElement("select", { value: nomR, onChange: (e) => setNomR(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), reposNoms.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureR, onChange: (e) => setHeureR(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureRF, onChange: (e) => setHeureRF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => {
+    if (!heureR || !heureRF) {
+      setMsg("Indique l'heure de prise et de fin de service.");
+      return;
+    }
+    lancer("renfort", nomR, heureR);
+  }, style: bt }, "Ajouter")), renforts.map(ligneRenfort)), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: msg === "Enregistré." ? "#22A05B" : "#E0546B" } }, msg));
 }
 function BarreOutils() {
   const c = React.useContext(BarreCtx);
@@ -17253,13 +17277,30 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     });
     return next;
   });
+  const [histo, setHisto] = useState({ liste: [], ajust: [] });
+  const renfortsJour = (() => {
+    const d0 = /* @__PURE__ */ new Date();
+    const jr = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
+    const mm = (ms) => {
+      const d = new Date(ms);
+      return d.getHours() * 60 + d.getMinutes();
+    };
+    return (histo.ajust || []).filter((a) => a.type === "renfort" && a.jour === jr && a.debut > 0).map((a) => {
+      const fi = (histo.ajust || []).find((x) => x.type === "renfortfin" && x.nom === a.nom && x.jour === jr && x.debut > 0);
+      const st = mm(a.debut);
+      let en = fi ? mm(fi.debut) : st + 4 * 60;
+      if (en <= st) en += 24 * 60;
+      return { nom: a.nom, startMin: st, endMin: en };
+    });
+  })();
+  const renfortsCle = renfortsJour.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",");
   const agentsPresentToday = activeAgents.filter((a) => {
     const parsed = parseShiftCode(planningToday[a]);
-    return parsed && parsed.hours > 0 && planningToday[a] !== "FORM";
+    return parsed && parsed.hours > 0 && planningToday[a] !== "FORM" || renfortsJour.some((r) => r.nom === a);
   });
   const chefsPresentToday = activeChefs.filter((c) => {
     const parsed = parseShiftCode(planningToday[c]);
-    return parsed && parsed.hours > 0 && planningToday[c] !== "FORM";
+    return parsed && parsed.hours > 0 && planningToday[c] !== "FORM" || renfortsJour.some((r) => r.nom === c);
   });
   const agentWindows = useMemo(() => {
     const windows = {};
@@ -17278,16 +17319,22 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         }
       }
     });
+    renfortsJour.forEach((r) => {
+      if (agentsPresentToday.includes(r.nom)) windows[r.nom] = { startMin: r.startMin, endMin: r.endMin };
+    });
     return windows;
-  }, [agentsPresentToday.join(","), planningToday]);
+  }, [agentsPresentToday.join(","), planningToday, renfortsCle]);
   const agentHoursToday = useMemo(() => {
     const hours = {};
     agentsPresentToday.forEach((a) => {
       const parsed = parseShiftCode(planningToday[a]);
       hours[a] = parsed && parsed.hours > 0 ? parsed.hours : 1;
     });
+    renfortsJour.forEach((r) => {
+      if (agentsPresentToday.includes(r.nom)) hours[r.nom] = Math.max(1, (r.endMin - r.startMin) / 60);
+    });
     return hours;
-  }, [agentsPresentToday.join(","), planningToday]);
+  }, [agentsPresentToday.join(","), planningToday, renfortsCle]);
   const [pres, setPres] = useState({ liste: [], suivis: [] });
   window.__pmrEnLigne = new Set((pres.liste || []).filter((l) => l.enLigne).map((l) => l.nom));
   const [presInfo, setPresInfo] = useState({ peutDiscret: false, discret: false });
@@ -17386,7 +17433,6 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     }
     setDiscretPref(v);
   };
-  const [histo, setHisto] = useState({ liste: [], ajust: [] });
   const histoCharger = async () => {
     const d = /* @__PURE__ */ new Date();
     const p = new Date(d.getFullYear(), d.getMonth() - 1, 1);
@@ -17430,9 +17476,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         debut = avance ? avance : Math.max(prevu, r.premier);
       } else if (renfort) debut = renfort;
       if (debut == null) return;
-      const enLigne = Date.now() - r.dernier < 3 * 6e4;
+      const finR = !(pr && pr.hours > 0) && renfort ? aj["renfortfin|" + r.nom + "|" + r.jour] : null;
+      const enLigne = Date.now() - r.dernier < 3 * 6e4 && !(finR && Date.now() > finR);
       const role = (USERS.find((u) => u.name === r.nom) || {}).role || "agent";
-      out.push({ user: r.nom, role, clockIn: debut, clockOut: enLigne ? null : Math.max(r.dernier, debut), source: "presence", avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
+      out.push({ user: r.nom, role, clockIn: debut, clockOut: enLigne ? null : finR && Date.now() > finR ? Math.max(finR, debut) : Math.max(r.dernier, debut), source: "presence", avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
     });
     return out;
   }, [histo, plannings, presTick]);
@@ -17493,8 +17540,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       const pr = parseShiftCode(code(p));
       return pr && pr.hours > 0 && code(p) !== "FORM";
     };
-    const agentsPresent = activeAgents.filter(ok);
-    const chefsPresent = activeChefs.filter(ok);
+    const rfJ = off === 0 ? renfortsJour : [];
+    const agentsPresent = activeAgents.filter((n) => ok(n) || rfJ.some((r) => r.nom === n));
+    const chefsPresent = activeChefs.filter((n) => ok(n) || rfJ.some((r) => r.nom === n));
     const toMin = (hhmm) => {
       const m = String(hhmm || "").match(/^(\d{2})h(\d{2})$/);
       return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
@@ -17513,12 +17561,18 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         }
       }
     });
+    rfJ.forEach((r) => {
+      if (agentsPresent.includes(r.nom)) {
+        windows[r.nom] = { startMin: r.startMin, endMin: r.endMin };
+        hours[r.nom] = Math.max(1, (r.endMin - r.startMin) / 60);
+      }
+    });
     const codes = {};
     [...agentsPresent, ...chefsPresent].forEach((a) => {
-      codes[a] = String(code(a) || "");
+      codes[a] = String(code(a) || (rfJ.some((r) => r.nom === a) ? "RENFORT" : ""));
     });
     return { agentsPresent, chefsPresent, windows, hours, codes };
-  }), [plannings, activeAgents.join(","), activeChefs.join(","), planningToday]);
+  }), [plannings, activeAgents.join(","), activeChefs.join(","), planningToday, renfortsCle]);
   const purgeAbsentsFait = useRef(false);
   useEffect(() => {
     if (purgeAbsentsFait.current) return;
