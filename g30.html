@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.81";
+const AFFICHAGE_VERSION = "1.82";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10865,7 +10865,7 @@ const TITRES_PAGES = {
   embarq: ["planeTakeoff", "Embarquement : passagers à reprendre"],
   mine: ["user", "Mes prises en charge"],
   recap: ["fileText", "Récapitulatif"],
-  presence: ["users", "Effectifs du jour"],
+  presence: ["clock", "Heures du mois"],
   planning: ["calendar", "Planning"],
   workload: ["barChart", "Charge de travail"],
   pointages: ["clock", "Pointages"],
@@ -12733,6 +12733,78 @@ function computePresenceGroups(planningToday, people) {
     groups[key].people.push(p);
   });
   return Object.values(groups).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+}
+function fmtHeures(h) {
+  const sgn = h < -1e-4 ? "-" : "+";
+  const a = Math.abs(h);
+  let hh = Math.floor(a);
+  let mm = Math.round((a - hh) * 60);
+  if (mm === 60) {
+    hh += 1;
+    mm = 0;
+  }
+  return sgn + hh + "h" + String(mm).padStart(2, "0");
+}
+function HeuresMoisView({ plannings, timeLogs, contractHours, chefs, agents, presentsAujourdhui }) {
+  useTicker();
+  const now2 = /* @__PURE__ */ new Date();
+  const Y = now2.getFullYear();
+  const M = now2.getMonth();
+  const today = now2.getDate();
+  const mp = plannings && plannings[`${Y}-${M}`] || {};
+  const dim = new Date(Y, M + 1, 0).getDate();
+  const toMin = (hhmm) => {
+    const m = String(hhmm || "").match(/^(\d{2})h(\d{2})$/);
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+  };
+  const calc = (name) => {
+    const jours = mp[name] || {};
+    let prevu = 0;
+    let ecart = 0;
+    let joursComptes = 0;
+    let sansPointage = 0;
+    for (let d = 1; d <= dim; d++) {
+      const pr = parseShiftCode(jours[d]);
+      if (!pr || !(pr.hours > 0) || !pr.start || jours[d] === "FORM") continue;
+      prevu += pr.hours;
+      if (d > today) continue;
+      const s0 = toMin(pr.start);
+      let e0 = toMin(pr.end);
+      if (s0 == null || e0 == null) continue;
+      if (e0 <= s0) e0 += 24 * 60;
+      const sess = timeLogs.filter((t) => {
+        if (t.user !== name) return false;
+        const dt = new Date(t.clockIn);
+        return dt.getFullYear() === Y && dt.getMonth() === M && dt.getDate() === d;
+      });
+      if (sess.length === 0) {
+        if (d < today) sansPointage += 1;
+        continue;
+      }
+      if (d === today && sess.some((t) => !t.clockOut)) continue;
+      const reel = sess.reduce((s, t) => s + Math.max(0, ((t.clockOut || Date.now()) - t.clockIn) / 36e5), 0);
+      ecart += reel - (e0 - s0) / 60;
+      joursComptes += 1;
+    }
+    return { name, contrat: contractHours[name] != null ? contractHours[name] : null, prevu, ecart, joursComptes, sansPointage };
+  };
+  const lignesAg = agents.filter((n) => mp[n]).map(calc);
+  const lignesCh = chefs.filter((n) => mp[n]).map(calc);
+  const toutes = [...lignesAg, ...lignesCh];
+  const moyenne = (l) => l.length ? l.reduce((s, x) => s + x.ecart, 0) / l.length : 0;
+  const maxAbs = Math.max(1, ...toutes.map((x) => Math.abs(x.ecart)));
+  const parNom = {};
+  toutes.forEach((x) => {
+    parNom[x.name] = x;
+  });
+  const ceSoir = (presentsAujourdhui || []).filter((n) => parNom[n]).map((n) => parNom[n]).sort((a, b) => a.ecart - b.ecart);
+  const couleur = (e, moy) => e - moy > 1 ? "#E0546B" : e - moy < -1 ? "#2BA84A" : "#E8A33D";
+  const carte = { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "14px 16px", marginBottom: 16 };
+  const tableau = (titre, lignes) => {
+    const moy = moyenne(lignes);
+    return /* @__PURE__ */ React.createElement("div", { style: carte }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 8, marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15 } }, titre), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Moyenne de l'équipe : ", fmtHeures(moy))), lignes.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Personne sur le planning de ce mois.") : /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 13 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, ["Nom", "Contrat", "Prévu ce mois", "Heures sup à ce jour", ""].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { textAlign: "left", color: "var(--text-muted)", fontWeight: 600, fontSize: 11, textTransform: "uppercase", padding: "0 10px 8px 0", borderBottom: "1px solid var(--border-color)" } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, [...lignes].sort((a, b) => b.ecart - a.ecart).map((l) => /* @__PURE__ */ React.createElement("tr", { key: l.name }, /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", fontWeight: 600, borderBottom: "1px solid var(--border-color)" } }, l.name), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, l.contrat != null ? l.contrat + " h" : "—"), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, Math.round(l.prevu * 100) / 100, " h"), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, color: couleur(l.ecart, moy), borderBottom: "1px solid var(--border-color)", whiteSpace: "nowrap" } }, fmtHeures(l.ecart)), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 0", borderBottom: "1px solid var(--border-color)", minWidth: 120 } }, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", height: 8, background: "var(--border-color)", borderRadius: 4 } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: "var(--text-muted)" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: 0, bottom: 0, borderRadius: 4, background: couleur(l.ecart, moy), left: l.ecart >= 0 ? "50%" : 50 - Math.abs(l.ecart) / maxAbs * 50 + "%", width: Math.abs(l.ecart) / maxAbs * 50 + "%" } })), l.sansPointage > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 3 } }, l.sansPointage, " jour", l.sansPointage > 1 ? "s" : "", " sans pointage (non compté", l.sansPointage > 1 ? "s" : "", ")")))))));
+  };
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { ...carte, borderColor: "#4FA3D1" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, marginBottom: 4 } }, "Ce soir : qui garder sur les derniers vols ?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginBottom: 10 } }, "Présents aujourd'hui, du moins chargé au plus chargé en heures sup. Pour équilibrer, garde en priorité les premiers de la liste."), ceSoir.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune personne présente aujourd'hui.") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 } }, ceSoir.map((l, i) => /* @__PURE__ */ React.createElement("div", { key: l.name, style: { border: `1px solid ${couleur(l.ecart, moyenne(toutes))}`, borderRadius: 8, padding: "6px 11px", background: "var(--bg-page)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 13 } }, i + 1, ". ", l.name), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: couleur(l.ecart, moyenne(toutes)) } }, fmtHeures(l.ecart), " ce mois"))))), tableau("Agents", lignesAg), tableau("Chefs d'équipe", lignesCh), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.5 } }, "Heures sup = heures réellement faites (connexion → déconnexion) moins la vacation prévue au planning, jour après jour depuis le 1er du mois. Un jour sans pointage, un repos ou une absence ne compte pas. Un agent sous son contrat est payé sur sa base de contrat."));
 }
 function PresenceView({ planningToday, chefs, agents, dateLabel }) {
   const chefGroups = useMemo(() => computePresenceGroups(planningToday, chefs), [planningToday, chefs]);
@@ -17919,7 +17991,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     { key: "vols", label: "Vols (arrivées et départs)", icon: "flightBoard" },
     { key: "embarq", label: "Embarquement (passagers à reprendre)", icon: "planeTakeoff" },
     { key: "mine", label: "Mes prises en charge", icon: "user" },
-    { key: "presence", label: "Effectifs du jour", icon: "users" }
+    { key: "presence", label: "Heures du mois", icon: "clock" }
   ].map((t) => /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRdsTab(t.key), title: t.label, "aria-label": t.label, style: {
     display: "flex",
     flexDirection: "column",
@@ -17940,7 +18012,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     borderRadius: 9,
     cursor: "pointer",
     position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Effectifs", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "embarq" && nbEmbarq > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#A8283B", color: "#fff", borderRadius: 999, minWidth: 20, height: 20, display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 700, padding: "0 5px" } }, nbEmbarq))), /* @__PURE__ */ React.createElement("div", { style: { height: 14 } }), [
+  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "embarq" && nbEmbarq > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#A8283B", color: "#fff", borderRadius: 999, minWidth: 20, height: 20, display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 700, padding: "0 5px" } }, nbEmbarq))), /* @__PURE__ */ React.createElement("div", { style: { height: 14 } }), [
     { key: "planning", label: "Planning d'équipe", icon: "calendar" },
     { key: "pointages", label: "Pointages & heures contractuelles", icon: "clock" },
     { key: "stats", label: "Statistiques", icon: "barChart" },
@@ -17968,7 +18040,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     borderRadius: 9,
     cursor: "pointer",
     position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Effectifs", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Mois"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(
+  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Mois"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -18042,7 +18114,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       onChangeNumbered: handleNumberedCodeTimeChange,
       onAddFixed: handleAddFixedCode
     }
-  ), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "embarq") && /* @__PURE__ */ React.createElement(
+  ), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "embarq") && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       externalTab: rdsTab === "summary" ? "summary" : rdsTab === "embarq" ? "embarq" : "day",
@@ -18094,7 +18166,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     { key: "mine", label: "Mes vols", icon: "user" },
     { key: "recap", label: "Mes prises en charge", icon: "fileText" },
     { sep: true },
-    { key: "presence", label: "Effectifs du jour", icon: "users" },
+    { key: "presence", label: "Heures du mois", icon: "clock" },
     { key: "workload", label: "Équilibrage", icon: "scale" },
     { key: "pointages", label: "Pointages", icon: "clock" },
     { key: "stats", label: "Mes statistiques", icon: "barChart" },
@@ -18133,7 +18205,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       extraKey: monthPlus2Key,
       extraGenerated: !!plannings[monthPlus2Key]
     }
-  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(PresenceView, { planningToday, chefs: CHEFS, agents: AGENTS, dateLabel: todayLabel }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "stats" }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(TitrePage, { cle: roleTab === "today" ? "overview" : roleTab }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "stats" }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(TitrePage, { cle: roleTab === "today" ? "overview" : roleTab }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       externalTab: roleTab === "today" ? "day" : roleTab,
