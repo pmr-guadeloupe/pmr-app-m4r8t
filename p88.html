@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.87";
+const AFFICHAGE_VERSION = "1.88";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15502,6 +15502,7 @@ function LoginScreen({ chefs, agents, onServerLogin }) {
 const VERSION_GENERALE = false;
 const SESSION_LS = "pmr_session_v2";
 function lireSession() {
+  if (!VERSION_GENERALE) return null;
   try {
     const x = JSON.parse(localStorage.getItem(SESSION_LS) || "null");
     if (x && x.cle && x.expire > Date.now()) return x;
