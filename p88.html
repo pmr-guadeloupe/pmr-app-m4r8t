@@ -197,8 +197,8 @@ function Icon({ name, size = 16, style }) {
 const ASSISTANCE_TYPES = {
   WCHR: { label: "WCHR", desc: "Autonome jusqu'à l'avion", color: "#4FA3D1" },
   WCHS: { label: "WCHS", desc: "Assistance escaliers", color: "#F5A623" },
-  "WCHC-INT": { label: "WCHC-INT", desc: "Prise en charge totale — international / gros porteur (transatlantique, Miami…)", color: "#E0546B" },
-  "WCHC-REG": { label: "WCHC-REG", desc: "Prise en charge totale — régional (ATR, Port-au-Prince…)", color: "#B8455F" },
+  "WCHC-INT": { label: "WCHC", desc: "Prise en charge totale — international / gros porteur (transatlantique, Miami…)", color: "#E0546B" },
+  "WCHC-REG": { label: "WCHC", desc: "Prise en charge totale — régional (ATR, Port-au-Prince…)", color: "#B8455F" },
   BLND: { label: "BLND", desc: "Passager malvoyant / aveugle", color: "#9B7FE0" },
   DPNA: { label: "DPNA", desc: "Déficience intellectuelle ou développementale", color: "#4FC7B0" },
   MAAS: { label: "MAAS", desc: "Accueil et accompagnement (Meet & Assist)", color: "#C7A24F" },
@@ -3602,7 +3602,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.88";
+const AFFICHAGE_VERSION = "1.89";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -8511,6 +8511,25 @@ function agentQualifiePourVol(a, f) {
   if ((tc["STCR"] || 0) > 0 && !pr.stcrTrained) return false;
   return true;
 }
+function contreIndicationTexte(nom, types) {
+  const pr = DISPATCH_PROFILES && DISPATCH_PROFILES[nom];
+  if (!pr) return "";
+  const t = new Set(types || []);
+  const m = [];
+  if (t.has("WCHC-REG") && pr.wchcRegContraindication) m.push("WCHC régional");
+  if (t.has("WCHC-INT") && pr.wchcIntContraindication) m.push("WCHC international");
+  if (t.has("STCR") && !pr.stcrTrained) m.push("civière (pas formé)");
+  return m.join(", ");
+}
+function confirmerContreIndication(nom, types) {
+  const txt = contreIndicationTexte(nom, types);
+  if (!txt) return true;
+  try {
+    return window.confirm("⚠ " + nom + " a une contre-indication : " + txt + ".\n\nLe mettre quand même ?");
+  } catch (e) {
+    return true;
+  }
+}
 function assurerAgentsFormes(picked, eligible, f, load) {
   const tc = f.typeCounts || {};
   const lourd = (tc["WCHC-REG"] || 0) + (tc["WCHC-INT"] || 0) + (tc["STCR"] || 0) > 0;
@@ -9337,7 +9356,7 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
     const ordre = ["STCR", "WCHC", "WCHS", "WCHR", "MAAS", "BLND", "DPNA", "DEAF"];
     const principal = ordre.find((k) => dCodes.includes(k));
     if (!principal) return;
-    const typeFinal = principal === "WCHC" ? /^WCHC/.test(mission.type || "") ? mission.type : "WCHC-INT" : principal;
+    const typeFinal = principal === "WCHC" ? /^WCHC/.test(mission.type || "") ? mission.type : wchcPourVol("WCHC-INT", mission.flight, mission.place) : principal;
     onEditMission(mission.id, {
       type: typeFinal,
       typeDeclared: mission.typeDeclared || mission.type,
@@ -11764,11 +11783,8 @@ function PassengerRow({ req, onAssign, onAdvance, onSelect, onTakeOver, onCancel
     if (u.role !== "agent") return true;
     const profile = agentProfiles && agentProfiles[u.name];
     if (!profile) return true;
-    if (req.type === "WCHC-INT" && profile.wchcIntContraindication) return false;
-    if (req.type === "WCHC-REG" && profile.wchcRegContraindication) return false;
-    if (req.type === "STCR" && !profile.stcrTrained) return false;
     return true;
-  }).map((u) => /* @__PURE__ */ React.createElement("option", { key: u.name, value: u.name }, u.name, u.role === "chef" ? " (chef)" : ""))), REQUIRES_TWO_AGENTS.includes(req.type) && req.status !== "done" && /* @__PURE__ */ React.createElement("select", { value: req.agent2 || "", onChange: (e) => onAssignSecondAgent(req.id, e.target.value), title: "Deuxième agent (obligatoire pour WCHC / STCR : passager ne marchant pas)", style: {
+  }).map((u) => /* @__PURE__ */ React.createElement("option", { key: u.name, value: u.name }, u.name, u.role === "chef" ? " (chef)" : "", contreIndicationTexte(u.name, [req.type]) ? " ⚠ contre-indication" : ""))), REQUIRES_TWO_AGENTS.includes(req.type) && req.status !== "done" && /* @__PURE__ */ React.createElement("select", { value: req.agent2 || "", onChange: (e) => onAssignSecondAgent(req.id, e.target.value), title: "Deuxième agent (obligatoire pour WCHC / STCR : passager ne marchant pas)", style: {
     background: "var(--bg-surface)",
     color: req.agent2 ? "var(--text-primary)" : "var(--text-secondary)",
     border: `1px solid ${req.agent2 ? "var(--border-color)" : "#E0546B"}`,
@@ -11784,11 +11800,8 @@ function PassengerRow({ req, onAssign, onAdvance, onSelect, onTakeOver, onCancel
     if (u.role !== "agent") return true;
     const profile = agentProfiles && agentProfiles[u.name];
     if (!profile) return true;
-    if (req.type === "WCHC-INT" && profile.wchcIntContraindication) return false;
-    if (req.type === "WCHC-REG" && profile.wchcRegContraindication) return false;
-    if (req.type === "STCR" && !profile.stcrTrained) return false;
     return true;
-  }).map((u) => /* @__PURE__ */ React.createElement("option", { key: u.name, value: u.name }, u.name, u.role === "chef" ? " (chef)" : ""))), isMine && req.status === "assigned" && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle("#F5A623") }, "Démarrer"), isMine && req.status === "in_progress" && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle(isDeparture && req.phase === "hall" ? "#4FC7B0" : "#2BA84A") }, isDeparture && req.phase === "hall" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "→ Passer à l'embarquement") : isDeparture && req.phase === "boarding" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " 2 · Installé au siège avion") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " Terminer"))) : /* @__PURE__ */ React.createElement(React.Fragment, null, req.status === "waiting" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => onAssign(req.id), style: btnStyle("#4FA3D1") }, isDeparture && req.phase === "boarding" ? "1 · Début d'embarquement" : "Prendre en charge"), /* @__PURE__ */ React.createElement("button", { onClick: () => fileInputRef.current?.click(), title: "Photo de la carte d'embarquement (optionnel) — valide la prise en charge", style: {
+  }).map((u) => /* @__PURE__ */ React.createElement("option", { key: u.name, value: u.name }, u.name, u.role === "chef" ? " (chef)" : "", contreIndicationTexte(u.name, [req.type]) ? " ⚠ contre-indication" : ""))), isMine && req.status === "assigned" && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle("#F5A623") }, "Démarrer"), isMine && req.status === "in_progress" && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle(isDeparture && req.phase === "hall" ? "#4FC7B0" : "#2BA84A") }, isDeparture && req.phase === "hall" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "→ Passer à l'embarquement") : isDeparture && req.phase === "boarding" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " 2 · Installé au siège avion") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " Terminer"))) : /* @__PURE__ */ React.createElement(React.Fragment, null, req.status === "waiting" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => onAssign(req.id), style: btnStyle("#4FA3D1") }, isDeparture && req.phase === "boarding" ? "1 · Début d'embarquement" : "Prendre en charge"), /* @__PURE__ */ React.createElement("button", { onClick: () => fileInputRef.current?.click(), title: "Photo de la carte d'embarquement (optionnel) — valide la prise en charge", style: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -11936,8 +11949,7 @@ function SegmentedControl({ options, value, onChange, accent, wrap }) {
 const CODES_CREATION = [
   { value: "WCHR", label: "WCHR", color: "#4FA3D1" },
   { value: "WCHS", label: "WCHS", color: "#F5A623" },
-  { value: "WCHC-INT", label: "WCHC-INT", color: "#E0546B" },
-  { value: "WCHC-REG", label: "WCHC-REG", color: "#B8455F" },
+  { value: "WCHC", label: "WCHC", color: "#E0546B" },
   { value: "BLND", label: "BLND", color: "#9B7FE0" },
   { value: "DPNA", label: "DPNA", color: "#4FC7B0" },
   { value: "MAAS", label: "MAAS", color: "#C7A24F" },
@@ -11999,9 +12011,10 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   const courant = () => ({ passenger: passenger.trim(), codes, ownChairs, notes: notes.trim(), luggage, conformity });
   const construire = (p, idUsed) => {
     const [h, m] = flightTime.split(":").map((n) => parseInt(n, 10));
-    const ordreType = ["STCR", "WCHC-INT", "WCHC-REG", "WCHS", "WCHR", "MAAS", "BLND", "DPNA", "DEAF"];
-    const type = ordreType.find((k) => p.codes.includes(k)) || p.codes[0];
-    const extras = p.codes.filter((k) => k !== type && ["BLND", "DEAF", "DPNA", "MAAS"].includes(k));
+    const ordreType = ["STCR", "WCHC", "WCHS", "WCHR", "MAAS", "BLND", "DPNA", "DEAF"];
+    const type0 = ordreType.find((k) => p.codes.includes(k)) || p.codes[0];
+    const type = type0 === "WCHC" ? wchcPourVol("WCHC-INT", flight.trim().toUpperCase(), "") : type0;
+    const extras = p.codes.filter((k) => k !== type0 && ["BLND", "DEAF", "DPNA", "MAAS"].includes(k));
     const time = /* @__PURE__ */ new Date();
     time.setHours(h, m, 0, 0);
     let id;
@@ -17341,21 +17354,44 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     setQuickAddPrefill({ flight, kind, time });
     setShowCreate(true);
   };
-  const handleAssignTo = (id, agentName) => setRequests((rs) => rs.map((r) => {
+  const typesDuVol = (flightKey) => {
+    const jr = dayKeyLocal(startOfDayPlus(0));
+    return requests.filter((r) => `${r.flight}-${r.kind}` === flightKey && r.time && dayKeyLocal(new Date(r.time)) === jr).map((r) => r.type);
+  };
+  const handleAssignTo = (id, agentName) => {
+    const r0 = requests.find((x) => x.id === id);
+    if (agentName && r0 && !confirmerContreIndication(agentName, [r0.type])) return;
+    assignerA(id, agentName);
+  };
+  const assignerA = (id, agentName) => setRequests((rs) => rs.map((r) => {
     if (r.id !== id) return r;
     if (!agentName) return { ...r, ...withAgentChange(r, null), status: "waiting" };
     return { ...r, ...withAgentChange(r, agentName), status: r.status === "waiting" ? "assigned" : r.status, assignedAt: r.status === "waiting" ? Date.now() : r.assignedAt, assignedByChef: currentAgent };
   }));
-  const handleAssignSecondAgent = (id, agentName) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, agent2: agentName || null } : r));
+  const handleAssignSecondAgent = (id, agentName) => {
+    const r0 = requests.find((x) => x.id === id);
+    if (agentName && r0 && !confirmerContreIndication(agentName, [r0.type])) return;
+    assigner2(id, agentName);
+  };
+  const assigner2 = (id, agentName) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, agent2: agentName || null } : r));
   const handleAssignPhoto = (id, photoDataUrl) => setRequests((rs) => rs.map(
     (r) => r.id === id ? { ...r, status: "assigned", agent: currentAgent, boardingPassPhoto: photoDataUrl, assignedAt: Date.now() } : r
   ));
-  const handleAddFlightAgent = (flightKey, agentName, baseList) => setFlightAgentOverrides((prev) => {
+  const handleAddFlightAgent = (flightKey, agentName, baseList) => {
+    if (!confirmerContreIndication(agentName, typesDuVol(flightKey))) return;
+    ajouterAgentVol(flightKey, agentName, baseList);
+  };
+  const ajouterAgentVol = (flightKey, agentName, baseList) => setFlightAgentOverrides((prev) => {
     const current = prev[flightKey] || baseList;
     if (current.includes(agentName)) return prev;
     return { ...prev, [flightKey]: [...current, agentName] };
   });
-  const handleAddMultipleFlightAgents = (flightKey, agentNames, baseList) => setFlightAgentOverrides((prev) => {
+  const handleAddMultipleFlightAgents = (flightKey, agentNames, baseList) => {
+    const tv = typesDuVol(flightKey);
+    const ok = agentNames.filter((a) => confirmerContreIndication(a, tv));
+    if (ok.length) ajouterPlusieursVol(flightKey, ok, baseList);
+  };
+  const ajouterPlusieursVol = (flightKey, agentNames, baseList) => setFlightAgentOverrides((prev) => {
     const current = prev[flightKey] || baseList;
     const merged = [...current];
     agentNames.forEach((a) => {
