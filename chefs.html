@@ -578,6 +578,7 @@ let NUMBERED_CODE_TIMES = { ...DEFAULT_NUMBERED_CODE_TIMES };
 let FIXED_CODE_TIMES = {
   NAV: { start: "06:00", end: "13:00" },
   NAV2: { start: "06:00", end: "14:30" },
+  NAV3: { start: "09:30", end: "17:30" },
   CE1: { start: "06:00", end: "13:00" },
   CE1B: { start: "06:00", end: "14:00" },
   CE1C: { start: "06:00", end: "14:30" },
@@ -605,6 +606,7 @@ let FIXED_CODE_TIMES = {
 let FIXED_CODE_LABELS = {
   NAV: "Accompagnement chef matin",
   NAV2: "Navette matin",
+  NAV3: "Navette journée",
   CE1: "Chef d'équipe matin",
   CE1B: "Chef d'équipe matin, fin étendue",
   CE1C: "Chef d'équipe matin, fin étendue",
@@ -632,6 +634,7 @@ let FIXED_CODE_LABELS = {
 let FIXED_CODE_COLORS = {
   NAV: "#E91E8C",
   NAV2: "#E91E8C",
+  NAV3: "#E91E8C",
   CE1: "#C7A24F",
   CE1B: "#C7A24F",
   CE1C: "#C7A24F",
@@ -3602,7 +3605,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.89";
+const AFFICHAGE_VERSION = "1.90";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11192,8 +11195,8 @@ function SharedDayView({
     });
   }, [arrivalGroupsAll, departureGroupsAll]);
   const flightAutoAgents = useMemo(() => {
-    return computeBalancedDailyFlightAgents(allFlightsMeta, agentsPresentToday, agentWindows, agentHoursToday);
-  }, [allFlightsMeta, agentsPresentToday, agentWindows, agentHoursToday]);
+    return computeBalancedDailyFlightAgents(allFlightsMeta, [...agentsPresentToday, ...chefsPresentToday], agentWindows, agentHoursToday);
+  }, [allFlightsMeta, agentsPresentToday, chefsPresentToday, agentWindows, agentHoursToday]);
   const mineRequests = useMemo(() => {
     if (!recapFilterAgent) return [];
     return dayFilteredRequests.filter((r) => {
@@ -17458,7 +17461,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   });
   const agentWindows = useMemo(() => {
     const windows = {};
-    agentsPresentToday.forEach((a) => {
+    [...agentsPresentToday, ...chefsPresentToday].forEach((a) => {
       const parsed = parseShiftCode(planningToday[a]);
       if (parsed && parsed.start && parsed.end) {
         const toMin = (hhmm) => {
@@ -17474,21 +17477,21 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
     });
     renfortsJour.forEach((r) => {
-      if (agentsPresentToday.includes(r.nom)) windows[r.nom] = { startMin: r.startMin, endMin: r.endMin };
+      if (agentsPresentToday.includes(r.nom) || chefsPresentToday.includes(r.nom)) windows[r.nom] = { startMin: r.startMin, endMin: r.endMin };
     });
     return windows;
-  }, [agentsPresentToday.join(","), planningToday, renfortsCle]);
+  }, [agentsPresentToday.join(","), chefsPresentToday.join(","), planningToday, renfortsCle]);
   const agentHoursToday = useMemo(() => {
     const hours = {};
-    agentsPresentToday.forEach((a) => {
+    [...agentsPresentToday, ...chefsPresentToday].forEach((a) => {
       const parsed = parseShiftCode(planningToday[a]);
       hours[a] = parsed && parsed.hours > 0 ? parsed.hours : 1;
     });
     renfortsJour.forEach((r) => {
-      if (agentsPresentToday.includes(r.nom)) hours[r.nom] = Math.max(1, (r.endMin - r.startMin) / 60);
+      if (agentsPresentToday.includes(r.nom) || chefsPresentToday.includes(r.nom)) hours[r.nom] = Math.max(1, (r.endMin - r.startMin) / 60);
     });
     return hours;
-  }, [agentsPresentToday.join(","), planningToday, renfortsCle]);
+  }, [agentsPresentToday.join(","), chefsPresentToday.join(","), planningToday, renfortsCle]);
   const [pres, setPres] = useState({ liste: [], suivis: [] });
   window.__pmrEnLigne = new Set((pres.liste || []).filter((l) => l.enLigne).map((l) => l.nom));
   const [presInfo, setPresInfo] = useState({ peutDiscret: false, discret: false });
@@ -17719,7 +17722,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     const windows = {};
     const hours = {};
-    agentsPresent.forEach((a) => {
+    [...agentsPresent, ...chefsPresent].forEach((a) => {
       const pr = parseShiftCode(code(a));
       hours[a] = pr && pr.hours > 0 ? pr.hours : 1;
       if (pr && pr.start && pr.end) {
@@ -17732,7 +17735,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
     });
     rfJ.forEach((r) => {
-      if (agentsPresent.includes(r.nom)) {
+      if (agentsPresent.includes(r.nom) || chefsPresent.includes(r.nom)) {
         windows[r.nom] = { startMin: r.startMin, endMin: r.endMin };
         hours[r.nom] = Math.max(1, (r.endMin - r.startMin) / 60);
       }
