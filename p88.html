@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.22";
+const AFFICHAGE_VERSION = "2.23";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16268,6 +16268,143 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
   }, []);
   return etat;
 }
+const CFG_PREFIX = "D|CFG|";
+const CFG_LS = "pmr_cfg_sync_v1";
+function useSyncConfig(estRds, groupes, appliquer) {
+  const [etat, setEtat] = useState({ ok: null, quand: null });
+  const st = useRef(null);
+  if (!st.current) {
+    let sale = {}, m = {};
+    try {
+      const o = JSON.parse(localStorage.getItem(CFG_LS) || "{}") || {};
+      sale = o.sale || {};
+      m = o.m || {};
+    } catch (e) {
+    }
+    st.current = { sm: 0, busy: false, vu: {}, m, sale, connus: {}, init: false, init2: false, timer: null };
+  }
+  const s = st.current;
+  const gRef = useRef(groupes);
+  gRef.current = groupes;
+  const apRef = useRef(appliquer);
+  apRef.current = appliquer;
+  const rdsRef = useRef(estRds);
+  rdsRef.current = estRds;
+  window.__pmrCfgConnus = s.connus;
+  const sauve = () => {
+    try {
+      localStorage.setItem(CFG_LS, JSON.stringify({ sale: s.sale, m: s.m }));
+    } catch (e) {
+    }
+  };
+  const tick = async () => {
+    if (s.busy) return;
+    const src = sourceGoogle();
+    if (!src || !src.url || !src.token) return;
+    s.busy = true;
+    try {
+      const push = Object.keys(s.sale).filter((k) => gRef.current[k] !== void 0).map((k) => ({ k: CFG_PREFIX + k, j: JSON.stringify(gRef.current[k]), m: s.m[k] || Date.now() }));
+      const res = await fetch(src.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: src.token, action: "etat", since: s.sm, push }) }).then((r) => r.json());
+      if (!res || !res.ok) {
+        setEtat({ ok: false, quand: Date.now() });
+        return;
+      }
+      push.forEach((p) => {
+        const k = p.k.slice(CFG_PREFIX.length);
+        if ((s.m[k] || 0) === p.m) {
+          delete s.sale[k];
+          s.connus[k] = p.m;
+        }
+      });
+      s.sm = res.now;
+      (res.items || []).filter((it) => String(it.k).startsWith(CFG_PREFIX)).forEach((it) => {
+        const k = String(it.k).slice(CFG_PREFIX.length);
+        s.connus[k] = it.m;
+        if (s.sale[k]) return;
+        if (it.m <= (s.m[k] || 0)) return;
+        let v = null;
+        try {
+          v = JSON.parse(it.j);
+        } catch (e) {
+          return;
+        }
+        if (v === null || v === void 0) return;
+        s.m[k] = it.m;
+        s.vu[k] = JSON.stringify(v);
+        try {
+          apRef.current(k, v);
+        } catch (e) {
+        }
+      });
+      let graine = false;
+      if (!s.init2) {
+        s.init2 = true;
+        if (rdsRef.current) Object.keys(gRef.current).forEach((k) => {
+          if (!(k in s.connus) && !s.sale[k]) {
+            s.sale[k] = 1;
+            s.m[k] = Date.now();
+            graine = true;
+          }
+        });
+      }
+      sauve();
+      setEtat({ ok: true, quand: Date.now() });
+      if (graine) {
+        clearTimeout(s.timer);
+        s.timer = setTimeout(tick, 300);
+      }
+    } catch (e) {
+      setEtat({ ok: false, quand: Date.now() });
+    } finally {
+      s.busy = false;
+    }
+  };
+  useEffect(() => {
+    const g = gRef.current;
+    const premier = !s.init;
+    s.init = true;
+    let dirty = false;
+    Object.keys(g).forEach((k) => {
+      const sig = JSON.stringify(g[k]);
+      if (premier || s.vu[k] === sig) {
+        if (s.vu[k] === void 0) s.vu[k] = sig;
+        return;
+      }
+      s.vu[k] = sig;
+      if (rdsRef.current) {
+        s.sale[k] = 1;
+        s.m[k] = Date.now();
+        dirty = true;
+      }
+    });
+    if (dirty) {
+      sauve();
+      clearTimeout(s.timer);
+      s.timer = setTimeout(tick, 400);
+    }
+  }, [groupes]);
+  useEffect(() => {
+    tick();
+    const t = setInterval(() => {
+      if (document.visibilityState !== "hidden") tick();
+    }, 1e4);
+    const t2 = setInterval(() => {
+      if (document.visibilityState === "hidden") tick();
+    }, 6e4);
+    const vis = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", vis);
+    window.addEventListener("focus", vis);
+    return () => {
+      clearInterval(t);
+      clearInterval(t2);
+      document.removeEventListener("visibilitychange", vis);
+      window.removeEventListener("focus", vis);
+    };
+  }, []);
+  return etat;
+}
 function HistoriqueView() {
   const iso = (d2) => d2.getFullYear() + "-" + ("0" + (d2.getMonth() + 1)).slice(-2) + "-" + ("0" + d2.getDate()).slice(-2);
   const [du, setDu] = useState(() => {
@@ -16750,6 +16887,29 @@ function PMRAgentApp() {
   };
   const currentRole = estMilena && (vueRole === "rds" || vueRole === "chef" || vueRole === "agent") ? vueRole : roleReel;
   if (typeof window !== "undefined") window.__pmrWho = { nom: currentAgent, role: currentRole };
+  const cfgGroupes = useMemo(() => {
+    const g = {
+      people: { addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts },
+      codes: { prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths },
+      absences: { absences },
+      obs: { manualObservations }
+    };
+    Object.keys(plannings || {}).forEach((k) => {
+      g["plan|" + k] = plannings[k];
+    });
+    return g;
+  }, [addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings]);
+  const cfgSetters = { addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations };
+  const cfgSynchro = useSyncConfig(roleReel === "rds", cfgGroupes, (k, v) => {
+    if (k.startsWith("plan|")) {
+      const cle = k.slice(5);
+      setPlannings((p) => ({ ...p, [cle]: v }));
+      return;
+    }
+    Object.keys(v || {}).forEach((champ) => {
+      if (cfgSetters[champ] && v[champ] !== void 0) cfgSetters[champ](v[champ]);
+    });
+  });
   const roleRef = useRef("agent");
   roleRef.current = currentRole;
   const isFirstPlanningRender = useRef(true);
@@ -16892,8 +17052,9 @@ function PMRAgentApp() {
       dejaFait = JSON.parse(localStorage.getItem("pmr_plan_auto_v1") || "{}") || {};
     } catch (e) {
     }
-    const aFaire = planBlocs.filter((b) => dejaFait[b.cle] !== String(b.mail));
-    const rattrapage = planBlocs.filter((b) => dejaFait[b.cle] === String(b.mail)).map((b) => ({ ...b, changes: b.changes.filter((c) => !(plannings[b.cle] && plannings[b.cle][c.person])) })).filter((b) => b.changes.length);
+    const partage = window.__pmrCfgConnus || {};
+    const aFaire = planBlocs.filter((b) => dejaFait[b.cle] !== String(b.mail) && (roleReel === "rds" || !partage["plan|" + b.cle]));
+    const rattrapage = planBlocs.filter((b) => dejaFait[b.cle] === String(b.mail) && (roleReel === "rds" || !partage["plan|" + b.cle])).map((b) => ({ ...b, changes: b.changes.filter((c) => !(plannings[b.cle] && plannings[b.cle][c.person])) })).filter((b) => b.changes.length);
     if (rattrapage.length) rattrapage.forEach((b) => appliquerPlanning(b));
     if (!aFaire.length) return;
     aFaire.forEach((b) => {
