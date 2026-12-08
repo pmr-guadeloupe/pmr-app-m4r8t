@@ -3605,7 +3605,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.99";
+const AFFICHAGE_VERSION = "2.00";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9539,12 +9539,12 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
       alt: "Carte d'embarquement",
       style: { width: 180, maxWidth: "100%", borderRadius: 8, border: "1px solid var(--border-color)", display: "block", marginTop: 4 }
     }
-  ), displayNotes && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-muted)", fontStyle: "italic", width: "100%" } }, displayNotes), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 } }, readOnly ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-muted)", fontStyle: "italic" } }, "Lecture seule") : /* @__PURE__ */ React.createElement(React.Fragment, null, isWaitingLike && /* @__PURE__ */ React.createElement("button", { onClick: () => onPickup(mission.id), style: btnStyle("#4FA3D1") }, isSTCR ? "Prise en charge (ambulanciers)" : isDeparture && mission.phase === "boarding" ? "1 · Début d'embarquement" : !isDeparture ? "Prise en charge avion" : "Prendre en charge"), isWaitingLike && showSkipButton && /* @__PURE__ */ React.createElement(
+  ), displayNotes && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-muted)", fontStyle: "italic", width: "100%" } }, displayNotes), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: isDeparture ? "nowrap" : "wrap", alignItems: "center", gap: 6, marginTop: 10 } }, readOnly ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-muted)", fontStyle: "italic" } }, "Lecture seule") : /* @__PURE__ */ React.createElement(React.Fragment, null, isWaitingLike && /* @__PURE__ */ React.createElement("button", { onClick: () => onPickup(mission.id), style: btnStyle("#4FA3D1") }, isSTCR ? "Prise en charge (ambulanciers)" : isDeparture && mission.phase === "boarding" ? "1 · Début d'embarquement" : !isDeparture ? "Prise en charge avion" : "Prendre en charge"), isWaitingLike && showSkipButton && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => onSkipPhase(mission.id),
       title: isDeparture ? "Le passager est déjà en salle d'embarquement : passer directement à l'embarquement" : "Passager sorti seul (personne ne l'a pris à l'avion) : une seule heure, la sortie salle bagages",
-      style: { background: "none", border: "1px dashed var(--border-color)", color: "var(--text-secondary)", borderRadius: 7, padding: "4px 8px", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
+      style: { background: "none", border: "1px dashed var(--border-color)", color: "var(--text-secondary)", borderRadius: 7, padding: "4px 8px", minWidth: 0, textAlign: "center", lineHeight: 1.2, fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
     },
     isDeparture ? "PMR en salle d'embarquement →" : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " Sortie salle bagages")
   ), isWaitingLike && isDeparture && mission.phase === "boarding" && /* @__PURE__ */ React.createElement(
