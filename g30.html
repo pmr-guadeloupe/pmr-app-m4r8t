@@ -3648,7 +3648,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.04";
+const AFFICHAGE_VERSION = "2.05";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9693,7 +9693,7 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
       }
     },
     "+ Obs."
-  ))), !isDeparture && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 0, justifySelf: "center" } }, /* @__PURE__ */ React.createElement(Icon, { name: "baggage", size: 20, color: "var(--text-secondary)" }), readOnly ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 20, fontWeight: 800, color: "var(--text-primary)", fontFamily: "'JetBrains Mono', monospace" } }, mission.baggageCount || 0, " bagage", (mission.baggageCount || 0) > 1 ? "s" : "") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  ))), !isDeparture && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 0, justifySelf: "center" } }, /* @__PURE__ */ React.createElement(Icon, { name: "baggage", size: 16, color: "var(--text-secondary)" }), readOnly ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 16, fontWeight: 800, color: "var(--text-primary)", fontFamily: "'JetBrains Mono', monospace" } }, mission.baggageCount || 0, " bagage", (mission.baggageCount || 0) > 1 ? "s" : "") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => onUpdateBaggage(mission.id, -1),
@@ -9703,21 +9703,21 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
         border: "1px solid var(--border-color)",
         color: "var(--text-secondary)",
         borderRadius: 5,
-        width: 34,
-        height: 34,
-        lineHeight: "30px",
-        fontSize: 20,
-        fontWeight: 800,
+        width: 26,
+        height: 26,
+        lineHeight: "22px",
+        fontSize: 16,
+        fontWeight: 700,
         cursor: "pointer",
         opacity: (mission.baggageCount || 0) <= 0 ? 0.4 : 1
       }
     },
     "−"
-  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 24, fontWeight: 800, color: "var(--text-primary)", fontFamily: "'JetBrains Mono', monospace", minWidth: 26, textAlign: "center" } }, mission.baggageCount || 0), /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 17, fontWeight: 800, color: "var(--text-primary)", fontFamily: "'JetBrains Mono', monospace", minWidth: 20, textAlign: "center" } }, mission.baggageCount || 0), /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => onUpdateBaggage(mission.id, 1),
-      style: { background: "none", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: 5, width: 34, height: 34, lineHeight: "30px", fontSize: 20, fontWeight: 800, cursor: "pointer" }
+      style: { background: "none", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: 5, width: 26, height: 26, lineHeight: "22px", fontSize: 16, fontWeight: 700, cursor: "pointer" }
     },
     "+"
   ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "bagage", (mission.baggageCount || 0) > 1 ? "s" : ""))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", alignItems: "center" } }, !readOnly && /* @__PURE__ */ React.createElement(React.Fragment, null, isWaitingLike && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
