@@ -3605,7 +3605,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "1.92";
+const AFFICHAGE_VERSION = "1.94";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9436,7 +9436,7 @@ function MissionRow({ mission, onPickup, onFinish, onCancel, onSkipPhase, onGoBa
       style: { display: "flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, background: "none", border: "1px solid var(--border-color)", borderRadius: 6, color: "var(--text-muted)", cursor: "pointer", padding: 0 }
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "pencil", size: 11 })
-  ), typeChange ? /* @__PURE__ */ React.createElement(Chip, { color: "#F5A623" }, /* @__PURE__ */ React.createElement("span", { style: { textDecoration: "line-through", opacity: 0.65 } }, mission.typeDeclared), " → ", /* @__PURE__ */ React.createElement("b", { style: { color: type.color } }, mission.type)) : /* @__PURE__ */ React.createElement(Chip, { color: type.color }, mission.type)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 6px", width: "100%" } }, /* @__PURE__ */ React.createElement(Chip, { color: mission.conformity === "C" ? "#2BA84A" : "#E0546B" }, mission.conformity === "C" ? "C" : "NC"), !readOnly && /* @__PURE__ */ React.createElement(
+  ), typeChange ? /* @__PURE__ */ React.createElement(Chip, { color: "#F5A623" }, /* @__PURE__ */ React.createElement("span", { style: { textDecoration: "line-through", opacity: 0.65 } }, mission.typeDeclared), " → ", /* @__PURE__ */ React.createElement("b", { style: { color: type.color } }, /^WCHC/.test(mission.type || "") ? "WCHC" : mission.type)) : /* @__PURE__ */ React.createElement(Chip, { color: type.color }, /^WCHC/.test(mission.type || "") ? "WCHC" : mission.type)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 6px", width: "100%" } }, /* @__PURE__ */ React.createElement(Chip, { color: mission.conformity === "C" ? "#2BA84A" : "#E0546B" }, mission.conformity === "C" ? "C" : "NC"), !readOnly && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: ouvrirChaise,
@@ -10525,7 +10525,7 @@ function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, a
     });
     const agentsOk = new Set(agentsPresentToday || []);
     const chefsOk = new Set(chefsPresentToday || []);
-    return Object.entries(tally).filter(([n, c]) => agentsOk.has(n) || chefsOk.has(n) && c > 0).sort((a, b) => b[1] - a[1]);
+    return Object.entries(tally).filter(([n, c]) => agentsOk.has(n) || chefsOk.has(n)).sort((a, b) => b[1] - a[1]);
   }, [flightAgentOverrides, agentsPresentToday, chefsPresentToday]);
   const selectedAgentArrivals = useMemo(() => {
     if (!selectedAgent) return [];
@@ -10595,7 +10595,7 @@ function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, a
       } }, n)),
       w && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 9.5, color: "var(--text-muted)", fontFamily: "'JetBrains Mono', monospace" } }, formatMinutesToHHMM(w.startMin), " – ", formatMinutesToHHMM(w.endMin))
     );
-  })), selectedAgent && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, borderTop: "1px solid var(--border-color)", paddingTop: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: "var(--text-primary)", fontFamily: "'Space Grotesk', sans-serif" } }, "Programmation de ", selectedAgent, !canEdit && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, fontWeight: 500, color: "var(--text-muted)", marginLeft: 8 } }, "(lecture seule)")), /* @__PURE__ */ React.createElement("button", { onClick: () => setSelectedAgent(null), style: { background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex" } }, /* @__PURE__ */ React.createElement(Icon, { name: "x", size: 14 }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 20, flexWrap: "wrap" } }, [
+  })), expanded && (window.__pmrCodesInconnus || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10, fontSize: 12, color: "#E0546B", fontWeight: 600 } }, "⚠ Code du planning non reconnu (personne absente du dispatch) : ", (window.__pmrCodesInconnus || []).join(", ")), selectedAgent && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, borderTop: "1px solid var(--border-color)", paddingTop: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: "var(--text-primary)", fontFamily: "'Space Grotesk', sans-serif" } }, "Programmation de ", selectedAgent, !canEdit && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, fontWeight: 500, color: "var(--text-muted)", marginLeft: 8 } }, "(lecture seule)")), /* @__PURE__ */ React.createElement("button", { onClick: () => setSelectedAgent(null), style: { background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex" } }, /* @__PURE__ */ React.createElement(Icon, { name: "x", size: 14 }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 20, flexWrap: "wrap" } }, [
     { label: "Arrivées", icon: "planeLanding", color: "#9BD14B", list: selectedAgentArrivals },
     { label: "Départs", icon: "planeTakeoff", color: "#2E90FA", list: selectedAgentDepartures }
   ].map((col) => /* @__PURE__ */ React.createElement("div", { key: col.label, style: { flex: "1 1 220px", minWidth: 200 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 6 } }, /* @__PURE__ */ React.createElement(Icon, { name: col.icon, size: 13, color: col.color }), col.label, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500 } }, "(", col.list.length, ")")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6, maxHeight: 280, overflowY: "auto" } }, col.list.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)", fontStyle: "italic" } }, "Aucun vol.") : col.list.map((f) => /* @__PURE__ */ React.createElement(
@@ -17457,6 +17457,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     return !travaille;
   })();
   window.__pmrRO = lectureSeule;
+  window.__pmrCodesInconnus = [...activeAgents, ...activeChefs].filter((n) => {
+    const c = String(planningToday[n] || "").trim();
+    return c && !parseShiftCode(c);
+  }).map((n) => n + " (" + String(planningToday[n]).trim() + ")");
   const agentsPresentToday = activeAgents.filter((a) => {
     const parsed = parseShiftCode(planningToday[a]);
     return parsed && parsed.hours > 0 && planningToday[a] !== "FORM" || renfortsJour.some((r) => r.nom === a);
