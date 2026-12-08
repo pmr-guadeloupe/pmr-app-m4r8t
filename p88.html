@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.20";
+const AFFICHAGE_VERSION = "2.22";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10413,7 +10413,11 @@ function RecapTable({ requests, onUndo, filterAgent }) {
 function FlightSummaryCard({ focusAgent, summary, onSelect, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, onInfoCloseGroup, onReopenGroup, onViewAgentWorkload }) {
   const [confirmFermer, setConfirmFermer] = useState(false);
   const isDeparture = summary.kind === "departure";
-  const typeEntries = Object.entries(summary.counts).sort((a, b) => b[1] - a[1]);
+  const typeEntries = Object.entries(Object.entries(summary.counts).reduce((o, [t, c]) => {
+    const k = typeCourt(t);
+    o[k] = (o[k] || 0) + c;
+    return o;
+  }, {})).sort((a, b) => b[1] - a[1]);
   const boardingTime = isDeparture ? computeBoardingTimeForRequest({ kind: "departure", time: summary.time, place: summary.place, flight: summary.flight }) : null;
   const { isComplete, isReallyDone } = summary;
   const alertTarget = isDeparture ? boardingTime : summary.time;
@@ -10531,7 +10535,7 @@ function FlightSummaryCard({ focusAgent, summary, onSelect, agentsPresentToday, 
       "Rouvrir"
     ))),
     (boardingTime && !heureInconnue(summary.time) || isDeparture && summary.decolle) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 } }, boardingTime && !heureInconnue(summary.time) && /* @__PURE__ */ React.createElement("div", { style: { display: "inline-block", fontSize: 14, fontWeight: 800, color: "#fff", background: "#6D28D9", borderRadius: 7, padding: "1px 9px", whiteSpace: "nowrap" } }, "Embarquement ", formatTime(boardingTime)), isDeparture && summary.decolle && /* @__PURE__ */ React.createElement("div", { title: "Heure réelle de décollage (site de l'aéroport)", style: { fontSize: 11, fontWeight: 700, color: "#E0A53A" } }, "Décollé à ", summary.decolle)),
-    /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 } }, typeEntries.map(([type, count]) => /* @__PURE__ */ React.createElement(Chip, { key: type, color: ASSISTANCE_TYPES[type]?.color || "var(--text-secondary)" }, count, " ", type))),
+    /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 } }, typeEntries.map(([type, count]) => /* @__PURE__ */ React.createElement(Chip, { key: type, color: ASSISTANCE_TYPES[type]?.color || ASSISTANCE_TYPES[type + "-INT"]?.color || "var(--text-secondary)" }, count, " ", type))),
     /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, summary.total, " passager", summary.total > 1 ? "s" : "", " au total"),
     (flightAgents.length > 0 || canEditFlightAgents) && /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, color: "var(--text-secondary)", marginTop: 10, padding: "8px 10px", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 8 } }, /* @__PURE__ */ React.createElement(Icon, { name: "users", size: 14 }), flightAgents.map((a) => /* @__PURE__ */ React.createElement("span", { key: a, style: { display: "flex", alignItems: "center", gap: 3, background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 7, padding: "4px 6px 4px 10px", fontWeight: 700, fontSize: 13 } }, /* @__PURE__ */ React.createElement(
       "span",
@@ -10785,7 +10789,11 @@ function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, a
       },
       /* @__PURE__ */ React.createElement(Icon, { name: "x", size: 12 })
     )),
-    /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4, flexWrap: "wrap" } }, Object.entries(f.typeCounts || {}).map(([type, count]) => /* @__PURE__ */ React.createElement(Chip, { key: type, color: ASSISTANCE_TYPES[type]?.color || "var(--text-secondary)" }, count, " ", type)))
+    /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4, flexWrap: "wrap" } }, Object.entries(Object.entries(f.typeCounts || {}).reduce((o, [t, c]) => {
+      const k = typeCourt(t);
+      o[k] = (o[k] || 0) + c;
+      return o;
+    }, {})).map(([type, count]) => /* @__PURE__ */ React.createElement(Chip, { key: type, color: ASSISTANCE_TYPES[type]?.color || ASSISTANCE_TYPES[type + "-INT"]?.color || "var(--text-secondary)" }, count, " ", type)))
   ))))))));
 }
 function useBoiteMail(jours) {
@@ -10953,10 +10961,22 @@ function trouverPersonne(nomExcel, candidats) {
   const k = nkPlan(nomExcel);
   const exact = candidats.find((c) => nkPlan(c) === k);
   if (exact) return exact;
-  const jetons = String(nomExcel).toUpperCase().split(/[\s\/]+/).map(nkPlan).filter((t) => t.length >= 4);
-  if (!jetons.length) return null;
-  const poss = candidats.filter((c) => String(c).split(/\s+/).map(nkPlan).some((t) => t.length >= 4 && jetons.some((j) => j === t || j.length >= 5 && t.length >= 5 && distLeg(j, t) <= 1)));
-  return poss.length === 1 ? poss[0] : null;
+  const cherche = (txt) => {
+    const jetons = String(txt).toUpperCase().split(/[\s\/]+/).map(nkPlan).filter((t) => t.length >= 4);
+    if (!jetons.length) return null;
+    const poss = candidats.filter((c) => String(c).split(/\s+/).map(nkPlan).some((t) => t.length >= 4 && jetons.some((j) => j === t || j.length >= 5 && t.length >= 5 && distLeg(j, t) <= 1)));
+    return poss.length === 1 ? poss[0] : null;
+  };
+  const tout = cherche(nomExcel);
+  if (tout) return tout;
+  const parties = String(nomExcel).split("/").map((x) => x.trim()).filter(Boolean);
+  if (parties.length > 1) {
+    for (const p of parties) {
+      const r = cherche(p);
+      if (r) return r;
+    }
+  }
+  return null;
 }
 function comparerPlanningMail(data, plannings, ignores, moisCourant, extraNoms) {
   const blocs = [];
@@ -16873,6 +16893,8 @@ function PMRAgentApp() {
     } catch (e) {
     }
     const aFaire = planBlocs.filter((b) => dejaFait[b.cle] !== String(b.mail));
+    const rattrapage = planBlocs.filter((b) => dejaFait[b.cle] === String(b.mail)).map((b) => ({ ...b, changes: b.changes.filter((c) => !(plannings[b.cle] && plannings[b.cle][c.person])) })).filter((b) => b.changes.length);
+    if (rattrapage.length) rattrapage.forEach((b) => appliquerPlanning(b));
     if (!aFaire.length) return;
     aFaire.forEach((b) => {
       appliquerPlanning(b);
