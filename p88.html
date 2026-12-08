@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.16";
+const AFFICHAGE_VERSION = "2.17";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9252,6 +9252,7 @@ function buildFullLog(requests) {
 function typeCourt(t) {
   return /^WCHC/.test(String(t || "")) ? "WCHC" : t;
 }
+const TESTEURS_SANS_VERROU = ["@@N4@@"];
 function estPrisEnCharge(r) {
   return !r.noShow && (r.status === "in_progress" || r.status === "done" || r.phase === "boarding" || !!r.firstDoneAt || !!r.hallAssignedAt);
 }
@@ -17645,6 +17646,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const renfortsCle = renfortsJour.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",");
   const lectureSeule = (() => {
     if (!session || !(currentRole === "chef" || currentRole === "agent") || estMilena) return false;
+    if (TESTEURS_SANS_VERROU.includes(currentAgent)) return false;
     const code = planningToday[currentAgent];
     if (code == null || String(code).trim() === "") return false;
     const p = parseShiftCode(code);
