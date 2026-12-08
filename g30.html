@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.11";
+const AFFICHAGE_VERSION = "2.12";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9249,6 +9249,9 @@ function buildFullLog(requests) {
     return a.pickup - b.pickup;
   });
 }
+function estPrisEnCharge(r) {
+  return !r.noShow && (r.status === "in_progress" || r.status === "done" || r.phase === "boarding" || !!r.firstDoneAt || !!r.hallAssignedAt);
+}
 function computeDayStats(requests) {
   const list = requests.filter((r) => !r.infoClosed);
   const total = list.length;
@@ -9259,7 +9262,8 @@ function computeDayStats(requests) {
   const noShowCount = list.filter((r) => r.noShow).length;
   const durations = list.filter((r) => r.status === "done" && (r.hallAssignedAt || r.assignedAt) && r.doneAt).map((r) => (r.doneAt - (r.hallAssignedAt || r.assignedAt)) / 6e4);
   const avgDuration = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null;
-  return { total, done, inProgress, waiting, avgDuration, pfCount, noShowCount };
+  const pris = list.filter(estPrisEnCharge).length;
+  return { total, done, inProgress, waiting, avgDuration, pfCount, noShowCount, pris };
 }
 function computeFlightSummaries(requests) {
   const map = {};
@@ -11513,7 +11517,7 @@ function SharedDayView({
     const nbArr = dayFilteredRequests.filter((r) => r.kind === "arrival").length;
     const nbDep = dayFilteredRequests.filter((r) => r.kind === "departure").length;
     const Pill = ({ label, value, color, onClick, active }) => /* @__PURE__ */ React.createElement("div", { onClick, style: { display: "flex", alignItems: "baseline", gap: 6, background: active ? "var(--bg-highlight)" : "var(--bg-surface)", border: active ? `1px solid ${color || "#4FA3D1"}` : "1px solid var(--border-color)", borderRadius: 9, padding: "6px 12px", cursor: onClick ? "pointer" : "default" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20, color: color || "var(--text-primary)" } }, value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 0.4 } }, label));
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Pill, { label: "Total", value: stats.total }), /* @__PURE__ */ React.createElement(Pill, { label: "Arrivées", value: nbArr, color: "#9BD14B" }), /* @__PURE__ */ React.createElement(Pill, { label: "Départs", value: nbDep, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(Pill, { label: "No Show", value: stats.noShowCount, color: "#E0546B", onClick: () => toggleQuickFilter("noShow"), active: quickFilter === "noShow" }), /* @__PURE__ */ React.createElement(BarreOutils, null));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Pill, { label: "Total", value: stats.pris + " / " + stats.total }), /* @__PURE__ */ React.createElement(Pill, { label: "Arrivées", value: nbArr, color: "#9BD14B" }), /* @__PURE__ */ React.createElement(Pill, { label: "Départs", value: nbDep, color: "#5C9EE0" }), /* @__PURE__ */ React.createElement(Pill, { label: "No Show", value: stats.noShowCount, color: "#E0546B", onClick: () => toggleQuickFilter("noShow"), active: quickFilter === "noShow" }), /* @__PURE__ */ React.createElement(BarreOutils, null));
   })()), false, (() => {
     if (dayOffset !== 0 || !canEditFlightAgentsToday) return null;
     const sansAgent = (allFlightsMeta || []).filter((f) => {
@@ -17403,7 +17407,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const handleTakeOver = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, agent: currentAgent } : r));
   const handleLuggageChange = (id, value) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, luggage: value } : r));
   const handleToggleSalon = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, salon: !r.salon } : r));
-  const handleToggleNoShow = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, noShow: !r.noShow, annuleVu: r.noShow ? true : false } : r));
+  const handleToggleNoShow = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, noShow: !r.noShow, noShowAuto: false, annuleVu: r.noShow ? true : false } : r));
   const handleTogglePF = (id) => setRequests((rs) => rs.map((r) => {
     if (r.id !== id) return r;
     if (r.kind === "arrival") {
@@ -17520,10 +17524,31 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       setRequests((rs) => rs.map((r) => r.infoClosed && r.time >= demain.getTime() ? { ...r, infoClosed: false } : r));
     }
   }, [requests]);
+  useEffect(() => {
+    const run = () => {
+      const debut = /* @__PURE__ */ new Date();
+      debut.setHours(0, 0, 0, 0);
+      setRequests((rs) => {
+        let change = false;
+        const out = rs.map((r) => {
+          if (r.noShow || r.noShowAutoVu || r.annule || r.status === "done" || estPrisEnCharge(r)) return r;
+          const t = new Date(r.time).getTime();
+          if (!t || t >= debut.getTime()) return r;
+          change = true;
+          return { ...r, noShow: true, noShowAuto: true, noShowAutoVu: true };
+        });
+        return change ? out : rs;
+      });
+    };
+    run();
+    const id = setInterval(run, 3e5);
+    return () => clearInterval(id);
+  }, []);
   const handleFinishGroup = (flight, kind) => {
     setRequests(
       (rs) => rs.map((r) => {
         if (r.flight !== flight || r.kind !== kind || r.noShow || r.status === "done" || !estAujourdhui(r)) return r;
+        if (!estPrisEnCharge(r)) return { ...r, infoClosed: true, noShow: true, noShowAuto: true, noShowAutoVu: true };
         return { ...r, infoClosed: true };
       })
     );
@@ -17532,7 +17557,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     setRequests(
       (rs) => rs.map((r) => {
         if (r.flight !== flight || r.kind !== kind) return r;
-        if (r.infoClosed) return { ...r, infoClosed: false };
+        if (r.infoClosed) return { ...r, infoClosed: false, ...r.noShowAuto ? { noShow: false, noShowAuto: false } : {} };
         if (r.status === "done") {
           const initialPhase = kind === "departure" ? "hall" : "planeExit";
           return { ...r, phase: initialPhase, status: "waiting", assignedAt: null, doneAt: null, hallAssignedAt: null, firstDoneAt: null };
@@ -17543,7 +17568,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   };
   const handleInfoCloseGroup = (flight, kind) => {
     setRequests(
-      (rs) => rs.map((r) => r.flight === flight && r.kind === kind && r.status !== "done" && estAujourdhui(r) ? { ...r, infoClosed: true } : r)
+      (rs) => rs.map((r) => r.flight === flight && r.kind === kind && r.status !== "done" && estAujourdhui(r) ? !r.noShow && !estPrisEnCharge(r) ? { ...r, infoClosed: true, noShow: true, noShowAuto: true, noShowAutoVu: true } : { ...r, infoClosed: true } : r)
     );
   };
   const handleUpdateTime = (flight, kind, newTime) => setRequests((rs) => rs.map((r) => r.flight === flight && r.kind === kind && new Date(r.time).toDateString() === new Date(newTime).toDateString() ? { ...r, time: newTime, heureManuelle: true } : r));
