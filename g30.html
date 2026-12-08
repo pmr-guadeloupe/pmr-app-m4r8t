@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.17";
+const AFFICHAGE_VERSION = "2.18";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16813,7 +16813,7 @@ function PMRAgentApp() {
   const boiteMail = useBoiteMail(3);
   const nbMailsAVerifier = boiteMail.mails.filter((m) => m.statut === "verifier" || m.statut === "sansnom").length;
   const nbEmbarq = requests.filter((r) => r.kind === "departure" && r.phase === "boarding" && (r.status === "waiting" || r.status === "assigned") && !r.noShow && !r.infoClosed && r.time && dayKeyLocal(new Date(r.time)) === dayKeyLocal(/* @__PURE__ */ new Date())).length;
-  const planMail = usePlanningMail(currentRole === "rds");
+  const planMail = usePlanningMail(currentRole === "rds" || !!session && (currentRole === "chef" || currentRole === "agent"));
   const [planIgnores, setPlanIgnores] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("pmr_rds_planning_ignore") || "{}");
