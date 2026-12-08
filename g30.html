@@ -3605,7 +3605,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.00";
+const AFFICHAGE_VERSION = "2.01";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9451,7 +9451,15 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
     } catch (e) {
     }
     if (ok) onEditMission(mission.id, { transit: "", transitManuel: false });
-  }, title: readOnly ? mission.transit : mission.transit + " — cliquer pour retirer", style: { cursor: readOnly ? "default" : "pointer", background: "#7B61FF22", color: "#9C88FF", border: "1px solid #7B61FF66", borderRadius: 6, padding: "1px 7px", fontSize: 11, fontWeight: 800, letterSpacing: 0.3 } }, "TRANSIT"), !readOnly && /* @__PURE__ */ React.createElement(
+  }, title: readOnly ? mission.transit : mission.transit + " — cliquer pour retirer", style: { cursor: readOnly ? "default" : "pointer", background: "#7B61FF22", color: "#9C88FF", border: "1px solid #7B61FF66", borderRadius: 6, padding: "1px 7px", fontSize: 11, fontWeight: 800, letterSpacing: 0.3 } }, (() => {
+    const m = String(mission.transit || "").match(/([A-Z0-9]{2,7})→PTP→([A-Z0-9]{2,7})/);
+    if (!m) return "TRANSIT";
+    const lieu = window.__pmrLieuVol || {};
+    const arr = !isDeparture;
+    const v = arr ? m[2] : m[1];
+    const l = lieu[v] ? String(lieu[v]).replace(/\s*\(.*$/, "") : "";
+    return (arr ? "Repart vers " : "Vient de ") + (l ? l + " " : "") + "(" + v + ")";
+  })()), !readOnly && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: startEditing,
@@ -11189,6 +11197,14 @@ function SharedDayView({
   );
   const allFlightsMeta = useMemo(() => {
     const allGroups = [...arrivalGroupsAll, ...departureGroupsAll];
+    try {
+      const lv = {};
+      allGroups.forEach((g0) => {
+        if (g0[0] && g0[0].flight && g0[0].place) lv[g0[0].flight] = g0[0].place;
+      });
+      window.__pmrLieuVol = lv;
+    } catch (e) {
+    }
     return allGroups.map((g0) => {
       const g = g0.filter((r) => !r.noShow).length ? g0.filter((r) => !r.noShow) : g0;
       const first = g[0];
