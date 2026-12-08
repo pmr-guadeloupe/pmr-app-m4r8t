@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.07";
+const AFFICHAGE_VERSION = "2.08";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10088,17 +10088,49 @@ function DebarquerModal({ groups, onClose }) {
   return /* @__PURE__ */ React.createElement("div", { onClick: onClose, style: { position: "fixed", inset: 0, background: "#0B0F17CC", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 70, padding: 12 } }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 14, width: "100%", maxWidth: 520, maxHeight: "86vh", overflowY: "auto", padding: "16px 18px" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 17, color: "var(--text-primary)" } }, "Vol à débarquer"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer" } }, "✕")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 12 } }, "Choisissez le vol qui n'est pas parti. Ses PMR passeront côté arrivée avec la même conformité (C / NC)."), vols.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucun vol au départ à débarquer."), vols.map((v) => /* @__PURE__ */ React.createElement("div", { key: v.vol, style: { border: "1px solid var(--border-color)", borderRadius: 10, padding: "10px 12px", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 16, color: "var(--text-primary)" } }, v.vol, " ", /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 600, fontSize: 13, color: "var(--text-secondary)" } }, formatTime(v.t), " · ", v.ms.length, " PMR")), choix !== v.vol && /* @__PURE__ */ React.createElement("button", { onClick: () => setChoix(v.vol), style: { background: "none", border: "1px solid #E0252B", color: "#E0252B", borderRadius: 7, padding: "5px 12px", fontSize: 12.5, fontWeight: 800, cursor: "pointer" } }, "Débarquer ce vol")), choix === v.vol && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, fontWeight: 700, color: "#E0252B" } }, "Confirmer : passer ces ", v.ms.length, " PMR en arrivée ?"), /* @__PURE__ */ React.createElement("button", { onClick: () => valider(v), style: { background: "#E0252B", color: "#fff", border: "none", borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "Oui, débarquer"), /* @__PURE__ */ React.createElement("button", { onClick: () => setChoix(null), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 7, padding: "6px 12px", fontSize: 13, fontWeight: 600, cursor: "pointer" } }, "Annuler"))))));
 }
 function BarreSections({ items }) {
+  const phRef = useRef(null);
+  const [fix, setFix] = useState(null);
+  useEffect(() => {
+    let raf = 0;
+    const calc = () => {
+      raf = 0;
+      const el = phRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      let top = 0;
+      try {
+        document.querySelectorAll('[style*="sticky"]').forEach((e) => {
+          if (el.contains(e)) return;
+          const b = e.getBoundingClientRect();
+          if (Math.abs(b.top) < 2 && b.height > 0 && b.height < 120 && b.width > window.innerWidth * 0.5) top = Math.max(top, b.bottom);
+        });
+      } catch (_) {
+      }
+      if (r.top < top) setFix((p) => p && p.top === top && p.left === r.left && p.width === r.width ? p : { top, left: r.left, width: r.width });
+      else setFix((p) => p ? null : p);
+    };
+    const h = () => {
+      if (!raf) raf = requestAnimationFrame(calc);
+    };
+    window.addEventListener("scroll", h, true);
+    window.addEventListener("resize", h);
+    h();
+    return () => {
+      window.removeEventListener("scroll", h, true);
+      window.removeEventListener("resize", h);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
   const go = (id) => {
     try {
       const e = document.getElementById(id);
-      if (e) {
-        const y = e.getBoundingClientRect().top + window.scrollY - 44;
-        window.scrollTo({ top: y, behavior: "smooth" });
-      }
+      if (e) e.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (_) {
     }
   };
-  return /* @__PURE__ */ React.createElement("div", { style: { flex: "0 0 100%", position: "sticky", top: 0, zIndex: 8, height: 38, boxSizing: "border-box", background: "var(--bg-page)", display: "flex", alignItems: "center", gap: 6 } }, items.map((it) => /* @__PURE__ */ React.createElement("button", { key: it.id, onClick: () => go(it.id), style: { flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, overflow: "hidden", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 2px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-primary)", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("span", { style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, it.title), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", it.n, ")"))));
+  const barre = /* @__PURE__ */ React.createElement(React.Fragment, null, items.map((it) => /* @__PURE__ */ React.createElement("button", { key: it.id, onClick: () => go(it.id), style: { flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, overflow: "hidden", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 2px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-primary)", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("span", { style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, it.title), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", it.n, ")"))));
+  const base = { height: 38, boxSizing: "border-box", background: "var(--bg-page)", display: "flex", alignItems: "center", gap: 6 };
+  return /* @__PURE__ */ React.createElement("div", { ref: phRef, style: { flex: "0 0 100%", height: 38, position: "sticky", top: 0, zIndex: 8 } }, fix ? /* @__PURE__ */ React.createElement("div", { style: { ...base, position: "fixed", top: fix.top, left: fix.left, width: fix.width, zIndex: 55, boxShadow: "0 2px 6px rgba(0,0,0,0.25)" } }, barre) : /* @__PURE__ */ React.createElement("div", { style: base }, barre));
 }
 function FlightColumn({ secId, debarquables, title, icon, groups, emptyLabel, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateTime, onFinishGroup, onReopenGroup, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, onQuickAddMission, highlightFlight, readOnly, agentOptions, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, canCloseFlights, onViewAgentWorkload }) {
   const sortedGroups = useMemo(() => [...groups].sort((a, b) => sortTimeFor(a[0]) - sortTimeFor(b[0])), [groups]);
