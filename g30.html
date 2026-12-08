@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.23";
+const AFFICHAGE_VERSION = "2.24";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15116,7 +15116,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
     "CP/AM/AT/AUT/CH/CM + 1-5 = congé payé / arrêt maladie / accident travail / autre absence / chômage technique / congé maternité (tranche de contrat 80/100/121,33/140/151,67h)",
     "D = départ ou démission · MT1-MT5 = mi-temps thérapeutique · R = repos"
   ];
-  return /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, "Planning de ", monthLabel), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, !readOnly && onUndo && /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4, flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)" } }, "Planning de ", monthLabel), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => imprimerPlanning(planning, monthDays, monthLabel, chefPeople, agentPeople), title: "Imprimer le planning du mois (feuille paysage)", style: { display: "flex", alignItems: "center", gap: 6, background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "8px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "🖨 Imprimer"), !readOnly && onUndo && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: onUndo,
@@ -16269,6 +16269,109 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
   }, []);
   return etat;
 }
+const JOURNAL_LS = "pmr_journal_v1";
+const JOURNAL_VU_LS = "pmr_journal_vu";
+function fusionPlanMois(base, local, remote) {
+  const b = base || {}, l = local || {}, r = remote || {};
+  const out = {};
+  (/* @__PURE__ */ new Set([...Object.keys(l), ...Object.keys(r)])).forEach((p) => {
+    const row = {};
+    (/* @__PURE__ */ new Set([...Object.keys(l[p] || {}), ...Object.keys(r[p] || {}), ...Object.keys(b[p] || {})])).forEach((d) => {
+      const vb = (b[p] || {})[d], vl = (l[p] || {})[d], vr = (r[p] || {})[d];
+      const v = JSON.stringify(vl) !== JSON.stringify(vb) ? vl : vr;
+      if (v !== void 0) row[d] = v;
+    });
+    out[p] = row;
+  });
+  return out;
+}
+function mergeJournal(a, b) {
+  const m = /* @__PURE__ */ new Map();
+  [...a || [], ...b || []].forEach((e) => {
+    if (e && e.id) m.set(e.id, e);
+  });
+  return Array.from(m.values()).sort((x, y) => y.t - x.t).slice(0, 300);
+}
+function appareilLabel() {
+  const ua = typeof navigator !== "undefined" && navigator.userAgent || "";
+  if (/iPad|Tablet|SM-T|SM-X/i.test(ua) || /Android/i.test(ua) && !/Mobile/i.test(ua)) return "Tablette";
+  if (/iPhone|Android|Mobile/i.test(ua)) return "Téléphone";
+  return "Ordinateur";
+}
+function dateCourte(iso) {
+  return iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "";
+}
+function heureCourte(t) {
+  const d = new Date(t);
+  return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+}
+function PlanningChangesBanner({ journal, nom, role }) {
+  const [vu, setVu] = useState(() => {
+    try {
+      const v = localStorage.getItem(JOURNAL_VU_LS);
+      if (v == null) {
+        localStorage.setItem(JOURNAL_VU_LS, String(Date.now()));
+        return Date.now();
+      }
+      return Number(v) || 0;
+    } catch (e) {
+      return Date.now();
+    }
+  });
+  const d0 = /* @__PURE__ */ new Date();
+  const auj = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
+  const items = (journal || []).filter((e) => e.t > vu && !e.resume && e.date && e.date >= auj && (role !== "agent" || e.p === nom));
+  const resume = role !== "agent" ? (journal || []).filter((e) => e.t > vu && e.resume) : [];
+  if (!items.length && !resume.length) return null;
+  const ok = () => {
+    const n = Date.now();
+    try {
+      localStorage.setItem(JOURNAL_VU_LS, String(n));
+    } catch (e) {
+    }
+    setVu(n);
+  };
+  const montrer = items.slice(0, 10);
+  return /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "📅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, role === "agent" ? "Votre planning a été modifié" : "Le planning a été modifié"), resume.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, e.texte, " (", heureCourte(e.t), ")")), montrer.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, role === "agent" ? "" : e.p + " · ", dateCourte(e.date), " : ", e.av || "—", " → ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)" } }, e.ap || "—"))), items.length > montrer.length && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)" } }, "… et ", items.length - montrer.length, " autre(s) — voir l'onglet Planning")), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
+}
+function JournalPlanningView({ journal }) {
+  const liste = (journal || []).slice(0, 80);
+  if (!liste.length) return /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)", padding: "6px 2px" } }, "Aucune modification enregistrée pour l'instant.");
+  return /* @__PURE__ */ React.createElement("div", { style: { maxHeight: 300, overflow: "auto", fontSize: 12.5, display: "flex", flexDirection: "column", gap: 3 } }, liste.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { borderBottom: "1px solid var(--border-color)", padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, heureCourte(e.t), " · ", e.qui, e.app ? " (" + e.app + ")" : "", e.src === "mail" ? " · mail" : ""), " ", e.resume ? /* @__PURE__ */ React.createElement("b", null, e.texte) : /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, e.p), ", ", dateCourte(e.date), " : ", e.av || "—", " → ", /* @__PURE__ */ React.createElement("b", null, e.ap || "—")))));
+}
+function imprimerPlanning(planning, monthDays, monthLabel, chefs, agents) {
+  const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const tete = "<tr><th class='nom'>Nom<\/th>" + monthDays.map((d) => "<th class='" + (d.isWeekend ? "we" : "") + "'>" + d.day + "<br>" + esc(d.label) + "<\/th>").join("") + "<\/tr>";
+  const ligne = (p) => "<tr><td class='nom'>" + esc(p) + "<\/td>" + monthDays.map((d) => {
+    const v = (planning[p] || {})[d.day] || "";
+    return "<td class='" + (d.isWeekend ? "we " : "") + (v === "R" ? "r" : "") + "'>" + esc(v) + "<\/td>";
+  }).join("") + "<\/tr>";
+  const groupe = (titre, noms) => noms.length ? "<tr><td class='grp' colspan='" + (monthDays.length + 1) + "'>" + esc(titre) + "<\/td><\/tr>" + noms.map(ligne).join("") : "";
+  const html = "<!doctype html><html><head><meta charset='utf-8'><title>Planning " + esc(monthLabel) + "<\/title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;color:#000}h1{font-size:14pt;margin:0 0 6px;text-transform:capitalize}table{border-collapse:collapse;width:100%;font-size:7pt}th,td{border:1px solid #888;text-align:center;padding:2px 1px}td.nom,th.nom{text-align:left;white-space:nowrap;padding:2px 4px;font-weight:bold}.we{background:#eee}.r{color:#777}.grp{background:#ddd;font-weight:bold;text-align:left;padding:3px 4px}<\/style><\/head><body><h1>Planning de " + esc(monthLabel) + "<\/h1><table>" + tete + groupe("Chefs d'équipe", chefs) + groupe("Agents", agents) + "<\/table><\/body><\/html>";
+  try {
+    const f = document.createElement("iframe");
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(f);
+    const d = f.contentWindow.document;
+    d.open();
+    d.write(html);
+    d.close();
+    setTimeout(() => {
+      try {
+        f.contentWindow.focus();
+        f.contentWindow.print();
+      } catch (e) {
+      }
+      setTimeout(() => {
+        try {
+          f.remove();
+        } catch (e) {
+        }
+      }, 3e3);
+    }, 400);
+  } catch (e) {
+  }
+}
 const CFG_PREFIX = "D|CFG|";
 const CFG_LS = "pmr_cfg_sync_v1";
 function useSyncConfig(estRds, groupes, appliquer) {
@@ -16282,7 +16385,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
       m = o.m || {};
     } catch (e) {
     }
-    st.current = { sm: 0, busy: false, vu: {}, m, sale, connus: {}, init: false, init2: false, timer: null };
+    st.current = { sm: 0, busy: false, vu: {}, m, sale, connus: {}, base: {}, init: false, init2: false, timer: null };
   }
   const s = st.current;
   const gRef = useRef(groupes);
@@ -16315,13 +16418,31 @@ function useSyncConfig(estRds, groupes, appliquer) {
         if ((s.m[k] || 0) === p.m) {
           delete s.sale[k];
           s.connus[k] = p.m;
+          s.base[k] = p.j;
         }
       });
       s.sm = res.now;
+      let fusionne = false;
       (res.items || []).filter((it) => String(it.k).startsWith(CFG_PREFIX)).forEach((it) => {
         const k = String(it.k).slice(CFG_PREFIX.length);
         s.connus[k] = it.m;
-        if (s.sale[k]) return;
+        if (s.sale[k]) {
+          if (k.startsWith("plan|") && it.m > (s.m[k] || 0)) {
+            try {
+              const remote = JSON.parse(it.j);
+              const base = s.base[k] ? JSON.parse(s.base[k]) : null;
+              const fusion = fusionPlanMois(base, gRef.current[k], remote);
+              s.base[k] = it.j;
+              s.m[k] = Date.now();
+              s.vu[k] = JSON.stringify(fusion);
+              s.sale[k] = 1;
+              fusionne = true;
+              apRef.current(k, fusion);
+            } catch (e) {
+            }
+          }
+          return;
+        }
         if (it.m <= (s.m[k] || 0)) return;
         let v = null;
         try {
@@ -16332,6 +16453,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
         if (v === null || v === void 0) return;
         s.m[k] = it.m;
         s.vu[k] = JSON.stringify(v);
+        s.base[k] = it.j;
         try {
           apRef.current(k, v);
         } catch (e) {
@@ -16350,7 +16472,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
       }
       sauve();
       setEtat({ ok: true, quand: Date.now() });
-      if (graine) {
+      if (graine || fusionne) {
         clearTimeout(s.timer);
         s.timer = setTimeout(tick, 300);
       }
@@ -16898,23 +17020,72 @@ function PMRAgentApp() {
   };
   const currentRole = estMilena && (vueRole === "rds" || vueRole === "chef" || vueRole === "agent") ? vueRole : roleReel;
   if (typeof window !== "undefined") window.__pmrWho = { nom: currentAgent, role: currentRole };
+  const [journal, setJournal] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(JOURNAL_LS) || "[]") || [];
+    } catch (e) {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(JOURNAL_LS, JSON.stringify((journal || []).slice(0, 300)));
+    } catch (e) {
+    }
+  }, [journal]);
+  const planPrev = useRef(null);
+  const srcModif = useRef("app");
+  useEffect(() => {
+    const prev = planPrev.current;
+    planPrev.current = plannings;
+    if (!prev || roleReel !== "rds") return;
+    const distant = window.__pmrRemotePlan || {};
+    const entrees = [];
+    Object.keys(plannings).forEach((cle) => {
+      if (prev[cle] === plannings[cle] || !prev[cle]) return;
+      if (distant[cle] === JSON.stringify(plannings[cle])) return;
+      const pa = prev[cle], pn = plannings[cle];
+      (/* @__PURE__ */ new Set([...Object.keys(pa), ...Object.keys(pn)])).forEach((p) => {
+        (/* @__PURE__ */ new Set([...Object.keys(pa[p] || {}), ...Object.keys(pn[p] || {})])).forEach((d) => {
+          const av = String((pa[p] || {})[d] == null ? "" : pa[p][d]).trim(), ap = String((pn[p] || {})[d] == null ? "" : pn[p][d]).trim();
+          if (av !== ap) entrees.push({ cle, p, d: Number(d), av, ap });
+        });
+      });
+    });
+    if (!entrees.length) return;
+    const now2 = Date.now();
+    const src = srcModif.current;
+    srcModif.current = "app";
+    const appareil = appareilLabel();
+    const ajout = entrees.length > 60 ? [{ id: now2 + "|resume", t: now2, qui: currentAgent, app: appareil, resume: true, src, texte: (src === "mail" ? "Planning reçu par mail appliqué" : "Modification importante du planning") + " : " + entrees.length + " changements" }] : entrees.map((e) => {
+      const [y, m0] = e.cle.split("-").map(Number);
+      return { id: now2 + "|" + e.cle + "|" + e.p + "|" + e.d, t: now2, qui: currentAgent, app: appareil, p: e.p, d: e.d, date: y + "-" + String(m0 + 1).padStart(2, "0") + "-" + String(e.d).padStart(2, "0"), av: e.av, ap: e.ap, src };
+    });
+    setJournal((j) => mergeJournal(j, ajout));
+  }, [plannings]);
   const cfgGroupes = useMemo(() => {
     const g = {
       people: { addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts },
       codes: { prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths },
       absences: { absences },
-      obs: { manualObservations }
+      obs: { manualObservations },
+      journal: { journal }
     };
     Object.keys(plannings || {}).forEach((k) => {
       g["plan|" + k] = plannings[k];
     });
     return g;
-  }, [addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings]);
+  }, [addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal]);
   const cfgSetters = { addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations };
   const cfgSynchro = useSyncConfig(roleReel === "rds", cfgGroupes, (k, v) => {
     if (k.startsWith("plan|")) {
       const cle = k.slice(5);
+      window.__pmrRemotePlan = { ...window.__pmrRemotePlan || {}, [cle]: JSON.stringify(v) };
       setPlannings((p) => ({ ...p, [cle]: v }));
+      return;
+    }
+    if (k === "journal") {
+      setJournal((j) => mergeJournal(j, v.journal));
       return;
     }
     Object.keys(v || {}).forEach((champ) => {
@@ -17046,6 +17217,7 @@ function PMRAgentApp() {
     });
   };
   const appliquerPlanning = (b) => {
+    srcModif.current = "mail";
     if (plannings[b.cle]) pushPlanningHistory(b.cle);
     setPlannings((p) => {
       const mois = { ...p[b.cle] || {} };
@@ -17064,8 +17236,9 @@ function PMRAgentApp() {
     } catch (e) {
     }
     const partage = window.__pmrCfgConnus || {};
-    const aFaire = planBlocs.filter((b) => dejaFait[b.cle] !== String(b.mail) && (roleReel === "rds" || !partage["plan|" + b.cle]));
-    const rattrapage = planBlocs.filter((b) => dejaFait[b.cle] === String(b.mail) && (roleReel === "rds" || !partage["plan|" + b.cle])).map((b) => ({ ...b, changes: b.changes.filter((c) => !(plannings[b.cle] && plannings[b.cle][c.person])) })).filter((b) => b.changes.length);
+    const pret = !!(cfgSynchro && cfgSynchro.ok === true);
+    const aFaire = planBlocs.filter((b) => pret && dejaFait[b.cle] === void 0 && !partage["plan|" + b.cle]);
+    const rattrapage = planBlocs.filter((b) => pret && roleReel === "rds" && (dejaFait[b.cle] !== void 0 || partage["plan|" + b.cle])).map((b) => ({ ...b, changes: b.changes.filter((c) => !(plannings[b.cle] && plannings[b.cle][c.person])) })).filter((b) => b.changes.length);
     if (rattrapage.length) rattrapage.forEach((b) => appliquerPlanning(b));
     if (!aFaire.length) return;
     aFaire.forEach((b) => {
@@ -17080,7 +17253,7 @@ function PMRAgentApp() {
       quand: Date.now(),
       blocs: aFaire.map((b) => ({ mois: new Date(b.y, b.m - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }), nb: b.changes.length, pers: Array.from(new Set(b.changes.map((c) => c.person))) }))
     });
-  }, [planBlocs]);
+  }, [planBlocs, cfgSynchro && cfgSynchro.ok]);
   const viewMode = currentRole === "agent" ? roleTab === "mine" ? "mine" : "all" : "all";
   useTicker();
   const previousAgentRef = useRef(null);
@@ -17445,8 +17618,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
           if (w.role !== "chef" && r.agent !== w.nom && r.cardAgent !== w.nom) return r;
         }
         if (debut > Date.now() || fin != null && (fin > Date.now() || fin < debut)) return r;
-        const journal = [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant: { a: r.assignedAt || null, d: r.doneAt || null }, apres: { a: debut, d: fin != null ? fin : r.doneAt || null } }];
-        return { ...r, assignedAt: debut, startedAt: r.startedAt ? debut : r.startedAt, doneAt: fin != null ? fin : r.doneAt, tempsManuel: { par: w.nom, le: Date.now(), journal } };
+        const journal2 = [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant: { a: r.assignedAt || null, d: r.doneAt || null }, apres: { a: debut, d: fin != null ? fin : r.doneAt || null } }];
+        return { ...r, assignedAt: debut, startedAt: r.startedAt ? debut : r.startedAt, doneAt: fin != null ? fin : r.doneAt, tempsManuel: { par: w.nom, le: Date.now(), journal: journal2 } };
       }));
     };
     window.addEventListener("pmr-corriger-heure", h);
@@ -17472,8 +17645,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
           avant[k] = r[k] || null;
           apres[k] = champs[k];
         });
-        const journal = [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant, apres }];
-        return { ...r, ...Object.fromEntries(ks.map((k) => [k, champs[k]])), tempsManuel: { par: w.nom, le: Date.now(), journal } };
+        const journal2 = [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant, apres }];
+        return { ...r, ...Object.fromEntries(ks.map((k) => [k, champs[k]])), tempsManuel: { par: w.nom, le: Date.now(), journal: journal2 } };
       }));
     };
     window.addEventListener("pmr-corriger-champs", h2);
@@ -18212,7 +18385,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     },
     presence: (currentRole === "rds" || currentRole === "chef") && sessionPres ? { online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent), retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], info: presInfo, onToggleDiscret: basculerDiscret, outils: ajustOutils } : null
   };
-  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService }), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Le jour J est masqué, tu peux regarder J+1 et J+2."), ajoutsAlerte.length > 0 && (currentRole === "rds" || currentRole === "chef") && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, background: "#D92D20", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Ajout de PMR reçu par mail aujourd'hui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { background: "#fff", color: "#D92D20", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, background: "rgba(255,255,255,0.18)", border: "1.5px solid #fff", borderRadius: 8, padding: "8px 10px", fontSize: 13.5, fontWeight: 800 } }, "👉 Message au chef d'équipe : des PMR ont été ajoutés. Merci de vérifier le vol concerné, d'ajuster l'équipe (dispatch à la main si besoin) et de prévenir les agents."), ajoutsAlerte.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key, onClick: () => setShowHisto(true), title: "Cliquer pour voir le mail", style: { marginTop: 6, fontSize: 13.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline dotted" } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " — +", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", "), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.85, fontWeight: 500 } }, " (reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")")))), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService }), currentRole !== "rds" && /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Le jour J est masqué, tu peux regarder J+1 et J+2."), ajoutsAlerte.length > 0 && (currentRole === "rds" || currentRole === "chef") && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, background: "#D92D20", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Ajout de PMR reçu par mail aujourd'hui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { background: "#fff", color: "#D92D20", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, background: "rgba(255,255,255,0.18)", border: "1.5px solid #fff", borderRadius: 8, padding: "8px 10px", fontSize: 13.5, fontWeight: 800 } }, "👉 Message au chef d'équipe : des PMR ont été ajoutés. Merci de vérifier le vol concerné, d'ajuster l'équipe (dispatch à la main si besoin) et de prévenir les agents."), ajoutsAlerte.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key, onClick: () => setShowHisto(true), title: "Cliquer pour voir le mail", style: { marginTop: 6, fontSize: 13.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline dotted" } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " — +", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", "), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.85, fontWeight: 500 } }, " (reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")")))), /* @__PURE__ */ React.createElement(
     AgentWorkloadModal,
     {
       agentName: workloadAgent,
@@ -18467,7 +18640,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     borderRadius: 9,
     cursor: "pointer",
     position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Mois"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(
+  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Mois"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal })), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
