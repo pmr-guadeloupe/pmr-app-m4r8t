@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.10";
+const AFFICHAGE_VERSION = "2.11";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15839,7 +15839,7 @@ function PresenceAjustPanel({ outils }) {
 function BarreOutils() {
   const c = React.useContext(BarreCtx);
   if (!c) return null;
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, c.criticalCount > 0 && /* @__PURE__ */ React.createElement("div", { role: "button", title: "Voir les vols urgents", onClick: c.onUrgent, style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 7, background: "#E0546B", color: "#fff", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 800, fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "alertTriangle", size: 15, color: "#fff" }), c.criticalCount, " urgent", c.criticalCount > 1 ? "s" : ""), c.presence && /* @__PURE__ */ React.createElement(PresencePill, { ...c.presence }), c.presence && /* @__PURE__ */ React.createElement(RenfortPill, { outils: c.presence.outils }));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, c.criticalCount > 0 && /* @__PURE__ */ React.createElement("div", { role: "button", title: "Voir les vols urgents", onClick: c.onUrgent, style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 7, background: "#E0546B", color: "#fff", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 800, fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "alertTriangle", size: 15, color: "#fff" }), c.criticalCount, " urgent", c.criticalCount > 1 ? "s" : ""), c.presence && /* @__PURE__ */ React.createElement(PresencePill, { ...c.presence }), c.presence && /* @__PURE__ */ React.createElement(RenfortPill, { outils: c.presence.outils }), c.onCreer && /* @__PURE__ */ React.createElement("button", { onClick: c.onCreer, style: { display: "flex", alignItems: "center", gap: 6, background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "plus", size: 15 }), "Créer une mission"));
 }
 function FirstPasswordScreen({ nom, onSave, onLogout }) {
   const [ancien, setAncien] = useState("");
@@ -17973,6 +17973,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   }
   const barreVal = {
     criticalCount,
+    onCreer: lectureSeule ? null : () => setShowCreate(true),
     onUrgent: () => {
       setRoleTab("today");
       setRdsTab("overview");
@@ -17988,7 +17989,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       requests,
       onClose: () => setWorkloadAgent(null)
     }
-  ), /* @__PURE__ */ React.createElement("div", { style: { padding: "20px 18px 14px", borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12 } }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles", style: { height: 40, objectFit: "contain", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20 } }, "Assistance PMR"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 } }, "Aéroport Guadeloupe Pôle Caraïbes (PTP) · ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)", fontSize: 14 } }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), " · ", /* @__PURE__ */ React.createElement(HeureCourte, null))))), showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: {
+  ), /* @__PURE__ */ React.createElement("div", { style: { padding: "20px 18px 14px", borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12 } }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles", style: { height: 40, objectFit: "contain", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20 } }, "Assistance PHMR"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 } }, "Aéroport international Maryse Condé (PTP) · ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)", fontSize: 14 } }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), " · ", /* @__PURE__ */ React.createElement(HeureCourte, null))))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: {
     background: "var(--bg-surface)",
     color: "var(--text-primary)",
     border: "1px solid var(--border-color)",
@@ -17997,97 +17998,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     fontSize: 13,
     fontWeight: 600,
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, authenticatedAs)), activeSessionStart && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 600, color: "var(--text-muted)" }, title: "Prise de service = heure de connexion sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "clock", size: 12 }), "Connecté depuis ", formatTime(activeSessionStart)), /* @__PURE__ */ React.createElement(Chip, { color: currentRole === "rds" ? "#E0546B" : currentRole === "chef" ? "#C7A24F" : "#4FA3D1" }, currentRole === "rds" ? "Responsable de site" : currentRole === "chef" ? "Chef d'équipe" : "Agent"), estMilena && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4, background: "var(--bg-surface)", border: "1px solid #9B7FE0", borderRadius: 9, padding: "3px 6px" }, title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, fontWeight: 800, color: "#9B7FE0", padding: "0 4px" } }, "👁 Vue"), [["rds", "RDS"], ["chef", "Chef d'équipe"], ["agent", "Agent"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setVueRole(k), style: { background: currentRole === k ? "#9B7FE0" : "none", color: currentRole === k ? "#fff" : "var(--text-secondary)", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, l))), session && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowChangePassword(true), style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 7, padding: "4px 10px", fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Mon mot de passe"), /* @__PURE__ */ React.createElement("button", { onClick: deconnexion, style: { background: "#C41230", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 700, color: "#fff", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Se déconnecter")), /* @__PURE__ */ React.createElement(
-    "span",
-    {
-      style: { fontSize: 10.5, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.3 },
-      title: "Version du fichier chargé dans cet onglet — si un nouveau fichier a été téléchargé, il faut FERMER cet onglet et OUVRIR le nouveau fichier pour que ce numéro change (recharger la page ne suffit pas si le fichier n'a pas été remplacé)."
-    },
-    "Version ",
-    AFFICHAGE_VERSION
-  ), etatSynchro.ok !== null && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, fontWeight: 600, color: etatSynchro.ok ? "#2BA84A" : "#E0A030" }, title: "Partage des prises en charge avec les autres appareils (toutes les 30 secondes)" }, etatSynchro.ok ? "Partagé à " + formatTime(etatSynchro.quand) : "Partage en attente"), lastBackupAt && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 600, color: "#2BA84A" }, title: "Sauvegarde automatique locale : votre travail est régulièrement enregistré sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 12 }), "Sauvegardé à ", formatTime(lastBackupAt)), currentRole === "rds" && /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => exportFullBackup({
-        absences,
-        contractHoursOverrides,
-        contractTypeOverrides,
-        removedPeople,
-        standbyPeople,
-        addedPeople,
-        minCodeCounts,
-        plannings,
-        agentProfiles,
-        prefixTimes,
-        fixedCodeTimes,
-        fixedCodeLabels,
-        numberedCodeTimes,
-        publishedMonths,
-        passwords,
-        manualObservations
-      }),
-      title: "Télécharge un fichier avec tous les réglages (contrats, profils, plannings, codes horaires...) à envoyer à Claude pour les rendre permanents dans le fichier",
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 5,
-        background: "none",
-        border: "1px solid var(--border-color)",
-        borderRadius: 7,
-        padding: "4px 10px",
-        fontSize: 11.5,
-        fontWeight: 600,
-        color: "var(--text-secondary)",
-        cursor: "pointer",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 12 }),
-    "Exporter la sauvegarde complète"
-  ), currentRole === "rds" && /* @__PURE__ */ React.createElement(
-    "label",
-    {
-      title: "Recharge un fichier de sauvegarde JSON précédemment exporté (et éventuellement corrigé) — remplace tous les réglages actuels de l'app par ceux du fichier",
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 5,
-        background: "none",
-        border: "1px solid var(--border-color)",
-        borderRadius: 7,
-        padding: "4px 10px",
-        fontSize: 11.5,
-        fontWeight: 600,
-        color: "var(--text-secondary)",
-        cursor: "pointer",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "file",
-        accept: "application/json",
-        style: { display: "none" },
-        onChange: (e) => {
-          const file = e.target.files && e.target.files[0];
-          e.target.value = "";
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            try {
-              importFullBackup(reader.result);
-            } catch (err) {
-              window.alert("Fichier invalide : impossible de lire cette sauvegarde.");
-            }
-          };
-          reader.readAsText(file);
-        }
-      }
-    ),
-    /* @__PURE__ */ React.createElement(Icon, { name: "upload", size: 12 }),
-    "Importer une sauvegarde"
-  ), /* @__PURE__ */ React.createElement(ThemeMenu, { theme, setTheme }), /* @__PURE__ */ React.createElement(
+  } }, authenticatedAs)), /* @__PURE__ */ React.createElement(Chip, { color: currentRole === "rds" ? "#E0546B" : currentRole === "chef" ? "#C7A24F" : "#4FA3D1" }, currentRole === "rds" ? "Responsable de site" : currentRole === "chef" ? "Chef d'équipe" : "Agent"), activeSessionStart && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 600, color: "var(--text-muted)" }, title: "Prise de service = heure de connexion sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "clock", size: 12 }), "Connecté à ", formatTime(activeSessionStart)), session && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowChangePassword(true), style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 7, padding: "4px 10px", fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Mon mot de passe"), /* @__PURE__ */ React.createElement("button", { onClick: deconnexion, style: { background: "#C41230", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 700, color: "#fff", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Se déconnecter")))), showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 10 } }, /* @__PURE__ */ React.createElement(ThemeMenu, { theme, setTheme }), /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => setSoundEnabled((v) => !v),
@@ -18112,7 +18023,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const k = a.key + "|" + a.quand;
     if (!mm) return /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, "Mail non retrouvé dans la boîte (trop ancien ou pas encore chargé).");
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setMailOuvert(mailOuvert === k ? null : k), style: { marginTop: 2, background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 7, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, mailOuvert === k ? "Fermer le mail" : "Lire le mail"), mailOuvert === k && /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 280, overflow: "auto", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 12, marginTop: 6 } }, (mm.sujet ? mm.sujet + "\n\n" : "") + (mm.texte || "(mail sans texte : voir la pièce jointe dans l'onglet Boîte mail)")));
-  })()))))), currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
+  })()))))), estMilena && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4, background: "var(--bg-surface)", border: "1px solid #9B7FE0", borderRadius: 9, padding: "3px 6px" }, title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, fontWeight: 800, color: "#9B7FE0", padding: "0 4px" } }, "👁 Vue"), [["rds", "RDS"], ["chef", "Chef d'équipe"], ["agent", "Agent"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setVueRole(k), style: { background: currentRole === k ? "#9B7FE0" : "none", color: currentRole === k ? "#fff" : "var(--text-secondary)", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, l)))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 8 } }, currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
     const el = document.getElementById("import-fiches-pmr");
     if (el) el.click();
   }, style: {
@@ -18180,20 +18091,97 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Charger les fiches Google")), !lectureSeule && /* @__PURE__ */ React.createElement("button", { onClick: () => setShowCreate(true), style: {
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-    background: "#4FA3D1",
-    color: "var(--bg-page)",
-    border: "none",
-    borderRadius: 9,
-    padding: "9px 14px",
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: "plus", size: 15 }), "Créer une mission"))), currentRole === "rds" ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(FollowRail, { width: 78 }, [
+  } }, "Charger les fiches Google")), currentRole === "rds" && /* @__PURE__ */ React.createElement(
+    "label",
+    {
+      title: "Recharge un fichier de sauvegarde JSON précédemment exporté (et éventuellement corrigé) — remplace tous les réglages actuels de l'app par ceux du fichier",
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 5,
+        background: "none",
+        border: "1px solid var(--border-color)",
+        borderRadius: 7,
+        padding: "4px 10px",
+        fontSize: 11.5,
+        fontWeight: 600,
+        color: "var(--text-secondary)",
+        cursor: "pointer",
+        fontFamily: "'Space Grotesk', sans-serif"
+      }
+    },
+    /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type: "file",
+        accept: "application/json",
+        style: { display: "none" },
+        onChange: (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = "";
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              importFullBackup(reader.result);
+            } catch (err) {
+              window.alert("Fichier invalide : impossible de lire cette sauvegarde.");
+            }
+          };
+          reader.readAsText(file);
+        }
+      }
+    ),
+    /* @__PURE__ */ React.createElement(Icon, { name: "upload", size: 12 }),
+    "Importer une sauvegarde"
+  ), currentRole === "rds" && /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => exportFullBackup({
+        absences,
+        contractHoursOverrides,
+        contractTypeOverrides,
+        removedPeople,
+        standbyPeople,
+        addedPeople,
+        minCodeCounts,
+        plannings,
+        agentProfiles,
+        prefixTimes,
+        fixedCodeTimes,
+        fixedCodeLabels,
+        numberedCodeTimes,
+        publishedMonths,
+        passwords,
+        manualObservations
+      }),
+      title: "Télécharge un fichier avec tous les réglages (contrats, profils, plannings, codes horaires...) à envoyer à Claude pour les rendre permanents dans le fichier",
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 5,
+        background: "none",
+        border: "1px solid var(--border-color)",
+        borderRadius: 7,
+        padding: "4px 10px",
+        fontSize: 11.5,
+        fontWeight: 600,
+        color: "var(--text-secondary)",
+        cursor: "pointer",
+        fontFamily: "'Space Grotesk', sans-serif"
+      }
+    },
+    /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 12 }),
+    "Exporter la sauvegarde complète"
+  ), /* @__PURE__ */ React.createElement(
+    "span",
+    {
+      style: { fontSize: 10.5, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.3 },
+      title: "Version du fichier chargé dans cet onglet — si un nouveau fichier a été téléchargé, il faut FERMER cet onglet et OUVRIR le nouveau fichier pour que ce numéro change (recharger la page ne suffit pas si le fichier n'a pas été remplacé)."
+    },
+    "Version ",
+    AFFICHAGE_VERSION
+  ), etatSynchro.ok !== null && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, fontWeight: 600, color: etatSynchro.ok ? "#2BA84A" : "#E0A030" }, title: "Partage des prises en charge avec les autres appareils (toutes les 30 secondes)" }, etatSynchro.ok ? "Partagé à " + formatTime(etatSynchro.quand) : "Partage en attente"), lastBackupAt && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 600, color: "#2BA84A" }, title: "Sauvegarde automatique locale : votre travail est régulièrement enregistré sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 12 }), "Sauvegardé à ", formatTime(lastBackupAt)))), currentRole === "rds" ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(FollowRail, { width: 78 }, [
     { key: "overview", label: "Feuille du jour", icon: "grid" },
     { key: "summary", label: "Résumé par vol", icon: "fileText" },
     { key: "vols", label: "Vols (arrivées et départs)", icon: "flightBoard" },
