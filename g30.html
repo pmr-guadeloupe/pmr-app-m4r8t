@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.15";
+const AFFICHAGE_VERSION = "2.16";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9430,11 +9430,11 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
   };
   const startEditing = () => {
     setEditName(mission.passenger);
-    setEditType(mission.type);
+    setEditType(/^WCHC/.test(String(mission.type || "")) ? "WCHC" : mission.type);
     setEditing(true);
   };
   const saveEditing = () => {
-    if (editName.trim()) onEditMission(mission.id, { passenger: editName.trim(), type: editType });
+    if (editName.trim()) onEditMission(mission.id, { passenger: editName.trim(), type: editType === "WCHC" ? /^WCHC/.test(String(mission.type || "")) ? mission.type : wchcPourVol("WCHC-INT", mission.flight, mission.place) : editType });
     setEditing(false);
   };
   const startEditingObs = () => {
@@ -9491,7 +9491,7 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
       onChange: (e) => setEditType(e.target.value),
       style: { fontSize: 12, padding: "4px 6px", borderRadius: 6, border: "1px solid var(--border-color)", background: "var(--bg-page)", color: "var(--text-primary)" }
     },
-    Object.keys(ASSISTANCE_TYPES).map((t) => /* @__PURE__ */ React.createElement("option", { key: t, value: t }, t))
+    Object.keys(ASSISTANCE_TYPES).filter((t) => t !== "WCHC-REG").map((t) => /* @__PURE__ */ React.createElement("option", { key: t, value: t === "WCHC-INT" ? "WCHC" : t }, t === "WCHC-INT" ? "WCHC" : t))
   ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: saveEditing, style: { background: "#2BA84A", color: "#0F1520", border: "none", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditing(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "Annuler"))) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } }, !readOnly && peutSupprimer && !confirmDel && /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDel(true), title: "Supprimer ce passager de la journée", style: { background: "none", border: "1px solid #E0546B66", color: "#E0546B", borderRadius: 5, width: 22, height: 22, lineHeight: "18px", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0 } }, "✕"), !readOnly && peutSupprimer && confirmDel && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, background: "#E0546B1E", border: "1px solid #E0546B66", borderRadius: 7, padding: "3px 7px", fontSize: 11.5, fontWeight: 700, color: "#E0546B" } }, "Supprimer ", mission.passenger, " ?", /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setConfirmDel(false);
     onEditMission(mission.id, { removed: true, removedAt: Date.now() });
