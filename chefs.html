@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.18";
+const AFFICHAGE_VERSION = "2.19";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -13350,7 +13350,7 @@ function computeIndividualPointageRows(person, monthPlanning, timeLogs, absences
       isOpenSession: !!(first && !first.clockOut),
       isPastOrToday: isStrictlyPast,
       hasAnySession: !!first,
-      origine: !first ? "" : first.manual || last && last.manual ? "Corrigé à la main" : first.renfort ? "Renfort" : first.avance ? "Début avancé (RDS)" : first.source === "presence" ? "Connexion" : "",
+      origine: !first ? "" : first.manual || last && last.manual ? "Corrigé à la main" : first.renfort ? "Renfort" : first.avance ? "Début avancé" : first.aVerifier ? "Fin prévue retenue (oubli de déconnexion) — à vérifier" : first.source === "presence" ? "Connexion" : "",
       workedHours,
       overtimeHours,
       nightHours,
@@ -15776,7 +15776,7 @@ function RenfortPill({ outils }) {
   return /* @__PURE__ */ React.createElement("div", { style: { position: "relative", fontFamily: "'Inter', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { role: "button", onClick: () => setOuvert(!ouvert), style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 999, padding: "8px 14px", fontWeight: 700, fontSize: 13.5, fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 15 } }, "➕"), "Renfort"), ouvert && /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 80, background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 14, padding: "12px 14px", width: 300, boxShadow: "0 8px 24px rgba(0,0,0,0.3)" } }, /* @__PURE__ */ React.createElement(PresenceAjustPanel, { outils })));
 }
 function PresenceAjustPanel({ outils }) {
-  const { roleRds, planifies, reposNoms, ajustJour, onAjuster } = outils;
+  const { roleRds, roleChef, planifies, reposNoms, ajustJour, onAjuster } = outils;
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [nomA, setNomA] = useState("");
@@ -15832,7 +15832,7 @@ function PresenceAjustPanel({ outils }) {
     return /* @__PURE__ */ React.createElement("div", { key: "renfort" + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut), fi && fi.debut > 0 ? " → " + hh(fi.debut) : ""), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("renfort", a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
   };
   const ligne = (a) => /* @__PURE__ */ React.createElement("div", { key: a.type + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut)), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer(a.type, a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
-  return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--border-color)", paddingTop: 10 } }, roleRds && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Avancer un début de service"), /* @__PURE__ */ React.createElement("select", { value: nomA, onChange: (e) => {
+  return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--border-color)", paddingTop: 10 } }, (roleRds || roleChef) && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Avancer un début de service"), /* @__PURE__ */ React.createElement("select", { value: nomA, onChange: (e) => {
     setNomA(e.target.value);
     const p = planifies.find((x) => x.nom === e.target.value);
     setHeureA(p ? p.debut : "");
@@ -17868,9 +17868,27 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       } else if (renfort) debut = renfort;
       if (debut == null) return;
       const finR = !(pr && pr.hours > 0) && renfort ? aj["renfortfin|" + r.nom + "|" + r.jour] : null;
-      const enLigne = Date.now() - r.dernier < 3 * 6e4 && !(finR && Date.now() > finR);
+      let enLigne = Date.now() - r.dernier < 3 * 6e4 && !(finR && Date.now() > finR);
       const role = (USERS.find((u) => u.name === r.nom) || {}).role || "agent";
-      out.push({ user: r.nom, role, clockIn: debut, clockOut: enLigne ? null : finR && Date.now() > finR ? Math.max(finR, debut) : Math.max(r.dernier, debut), source: "presence", avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
+      let sortie = enLigne ? null : finR && Date.now() > finR ? Math.max(finR, debut) : Math.max(r.dernier, debut);
+      let aVerifier = false;
+      if (pr && pr.hours > 0 && code !== "FORM" && pr.start && pr.end && !finR) {
+        const ms0 = String(pr.start).match(/^(\d{2})h(\d{2})$/);
+        const me0 = String(pr.end).match(/^(\d{2})h(\d{2})$/);
+        if (ms0 && me0) {
+          const sMin = +ms0[1] * 60 + +ms0[2];
+          let eMin = +me0[1] * 60 + +me0[2];
+          if (eMin <= sMin) eMin += 24 * 60;
+          const finPrevue = new Date(Y, M - 1, D, 0, 0, 0, 0).getTime() + eMin * 6e4;
+          const finReelle = enLigne ? Date.now() : Math.max(r.dernier, debut);
+          if (finReelle > finPrevue + 120 * 6e4) {
+            sortie = Math.max(finPrevue, debut);
+            enLigne = false;
+            aVerifier = true;
+          }
+        }
+      }
+      out.push({ user: r.nom, role, clockIn: debut, clockOut: sortie, source: "presence", aVerifier, avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
     });
     return out;
   }, [histo, plannings, presTick]);
@@ -17915,6 +17933,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     });
     return {
       roleRds: currentRole === "rds",
+      roleChef: currentRole === "chef",
       planifies,
       reposNoms: [...activeAgents, ...activeChefs].filter((n) => !presents.includes(n) && n !== currentAgent),
       ajustJour: histo.ajust.filter((a) => a.jour === jour),
