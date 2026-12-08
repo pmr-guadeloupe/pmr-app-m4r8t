@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.09";
+const AFFICHAGE_VERSION = "2.10";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9730,6 +9730,60 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "camera", size: 14 })
   ), /* @__PURE__ */ React.createElement("input", { ref: fileInputRef, type: "file", accept: "image/*", capture: "environment", style: { display: "none" }, onChange: handlePhotoChange }))))));
+}
+function ThemeMenu({ theme, setTheme }) {
+  const [ouvert, setOuvert] = useState(false);
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => setOuvert((o) => !o),
+      title: "Choisir le thème",
+      style: { background: ouvert ? "var(--bg-hover)" : "none", border: "1px solid " + (ouvert ? "#4FA3D1" : "var(--border-color)"), borderRadius: 7, padding: "4px 10px", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", fontSize: 11.5, fontWeight: 700, color: "var(--text-secondary)" }
+    },
+    "🎨 Thème ",
+    ouvert ? "▴" : "▾"
+  ), ouvert && /* @__PURE__ */ React.createElement(React.Fragment, null, [
+    { key: "light", label: "Blanc", swatch: "#F3F5F8" },
+    { key: "darkblue", label: "Bleu foncé", swatch: "#0D1B2A" },
+    { key: "hibiscus", label: "Hibiscus & Menthe", swatch: "#E86A92" },
+    { key: "degrade", label: "Marine → Ciel (dégradé)", swatch: "linear-gradient(135deg, #17368A, #4DB3F0)" },
+    { key: "degradefuchsia", label: "Fuchsia foncé → pastel (dégradé)", swatch: "linear-gradient(135deg, #8A1760, #EE8CC8)" }
+  ].map((t) => /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      key: t.key,
+      onClick: () => setTheme(t.key),
+      title: t.label,
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        background: theme === t.key ? "var(--bg-hover)" : "none",
+        border: `1px solid ${theme === t.key ? "#4FA3D1" : "var(--border-color)"}`,
+        borderRadius: 7,
+        padding: "4px 9px 4px 4px",
+        cursor: "pointer",
+        fontFamily: "'Space Grotesk', sans-serif",
+        fontSize: 11.5,
+        fontWeight: 600,
+        color: "var(--text-secondary)"
+      }
+    },
+    /* @__PURE__ */ React.createElement(
+      "span",
+      {
+        style: {
+          width: 16,
+          height: 16,
+          borderRadius: "50%",
+          background: t.swatch,
+          border: "1px solid var(--border-color)",
+          display: "inline-block"
+        }
+      }
+    ),
+    t.label
+  ))));
 }
 function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateTime, onFinishGroup, onReopenGroup, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, onQuickAddMission, highlighted, readOnly, agentOptions, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, canCloseFlights, onViewAgentWorkload }) {
   const first = missions[0];
@@ -18033,48 +18087,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     ),
     /* @__PURE__ */ React.createElement(Icon, { name: "upload", size: 12 }),
     "Importer une sauvegarde"
-  ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, "Thème :"), [
-    { key: "light", label: "Blanc", swatch: "#F3F5F8" },
-    { key: "darkblue", label: "Bleu foncé", swatch: "#0D1B2A" },
-    { key: "hibiscus", label: "Hibiscus & Menthe", swatch: "#E86A92" },
-    { key: "degrade", label: "Marine → Ciel (dégradé)", swatch: "linear-gradient(135deg, #17368A, #4DB3F0)" },
-    { key: "degradefuchsia", label: "Fuchsia foncé → pastel (dégradé)", swatch: "linear-gradient(135deg, #8A1760, #EE8CC8)" }
-  ].map((t) => /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      key: t.key,
-      onClick: () => setTheme(t.key),
-      title: t.label,
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        background: theme === t.key ? "var(--bg-hover)" : "none",
-        border: `1px solid ${theme === t.key ? "#4FA3D1" : "var(--border-color)"}`,
-        borderRadius: 7,
-        padding: "4px 9px 4px 4px",
-        cursor: "pointer",
-        fontFamily: "'Space Grotesk', sans-serif",
-        fontSize: 11.5,
-        fontWeight: 600,
-        color: "var(--text-secondary)"
-      }
-    },
-    /* @__PURE__ */ React.createElement(
-      "span",
-      {
-        style: {
-          width: 16,
-          height: 16,
-          borderRadius: "50%",
-          background: t.swatch,
-          border: "1px solid var(--border-color)",
-          display: "inline-block"
-        }
-      }
-    ),
-    t.label
-  ))), /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(ThemeMenu, { theme, setTheme }), /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => setSoundEnabled((v) => !v),
