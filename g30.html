@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.24";
+const AFFICHAGE_VERSION = "2.25";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14974,7 +14974,7 @@ function hasMandatoryWeekendOff(planning, person, weekendWindows) {
   };
   return weekendWindows.some((w) => w.every((day) => isOffOrCovered(planning[person][day])));
 }
-function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, onCellBlur, onRegenerate, onUndo, canUndo, readOnly, chefs, agents, canRegenerate, scheduledAbsenceDaysByPerson, restrictedView }) {
+function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, onCellBlur, onRegenerate, onUndo, canUndo, readOnly, chefs, agents, canRegenerate, scheduledAbsenceDaysByPerson, restrictedView, renfortsPlan }) {
   const [justRegenerated, setJustRegenerated] = useState(false);
   const handleRegenerateClick = () => {
     const proceeded = onRegenerate();
@@ -15082,7 +15082,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
             width: 62
           }
         }
-      ), /* @__PURE__ */ React.createElement("div", { style: {
+      ), renfortsPlan && renfortsPlan[person + "|" + d.day] && /* @__PURE__ */ React.createElement("div", { title: "Renfort " + renfortsPlan[person + "|" + d.day], style: { fontSize: 8.5, fontWeight: 800, color: "#fff", background: "#E0872B", borderRadius: 4, marginTop: 2, padding: "1px 2px", whiteSpace: "nowrap" } }, "RENF ", renfortsPlan[person + "|" + d.day]), /* @__PURE__ */ React.createElement("div", { style: {
         fontSize: 7.5,
         color: "var(--text-muted)",
         fontFamily: "'JetBrains Mono', monospace",
@@ -15797,6 +15797,8 @@ function RenfortPill({ outils }) {
 }
 function PresenceAjustPanel({ outils }) {
   const { roleRds, roleChef, planifies, reposNoms, ajustJour, onAjuster } = outils;
+  const [offJ, setOffJ] = useState(0);
+  const JX = (outils.jours || [])[offJ] || null;
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [nomA, setNomA] = useState("");
@@ -15812,31 +15814,39 @@ function PresenceAjustPanel({ outils }) {
       return;
     }
     let ms = 0;
+    const jr = type === "avance" || !JX ? void 0 : JX.jour;
+    const base = () => {
+      if (jr) {
+        const [Y, M, D] = jr.split("-").map(Number);
+        return new Date(Y, M - 1, D);
+      }
+      return /* @__PURE__ */ new Date();
+    };
     if (hhmm) {
       const m = hhmm.match(/^(\d{2}):(\d{2})$/);
       if (!m) {
         setMsg("Heure invalide.");
         return;
       }
-      const d = /* @__PURE__ */ new Date();
+      const d = base();
       d.setHours(+m[1], +m[2], 0, 0);
       ms = d.getTime();
     }
     setBusy(true);
     setMsg("");
-    let r = await onAjuster(type, nom, ms);
+    let r = await onAjuster(type, nom, ms, jr);
     if (r === true && type === "renfort") {
       let msF = 0;
       if (hhmm) {
         const mf = String(heureRF || "").match(/^(\d{2}):(\d{2})$/);
         if (mf) {
-          const dF = /* @__PURE__ */ new Date();
+          const dF = base();
           dF.setHours(+mf[1], +mf[2], 0, 0);
           msF = dF.getTime();
           if (msF <= ms) msF += 24 * 3600 * 1e3;
         }
       }
-      r = await onAjuster("renfortfin", nom, msF);
+      r = await onAjuster("renfortfin", nom, msF, jr);
     }
     setBusy(false);
     setMsg(r === true ? "Enregistré." : r || "Échec");
@@ -15846,9 +15856,10 @@ function PresenceAjustPanel({ outils }) {
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   };
   const avances = ajustJour.filter((a) => a.type === "avance");
-  const renforts = ajustJour.filter((a) => a.type === "renfort");
+  const ajJ = JX ? JX.ajust : ajustJour;
+  const renforts = ajJ.filter((a) => a.type === "renfort");
   const ligneRenfort = (a) => {
-    const fi = ajustJour.find((x) => x.type === "renfortfin" && x.nom === a.nom);
+    const fi = ajJ.find((x) => x.type === "renfortfin" && x.nom === a.nom);
     return /* @__PURE__ */ React.createElement("div", { key: "renfort" + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut), fi && fi.debut > 0 ? " → " + hh(fi.debut) : ""), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("renfort", a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
   };
   const ligne = (a) => /* @__PURE__ */ React.createElement("div", { key: a.type + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut)), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer(a.type, a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
@@ -15856,7 +15867,11 @@ function PresenceAjustPanel({ outils }) {
     setNomA(e.target.value);
     const p = planifies.find((x) => x.nom === e.target.value);
     setHeureA(p ? p.debut : "");
-  }, style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom, " (prévu ", p.debutTxt, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureA, onChange: (e) => setHeureA(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("avance", nomA, heureA), style: bt }, "Valider")), avances.map(ligne)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Renfort (personne en repos)"), /* @__PURE__ */ React.createElement("select", { value: nomR, onChange: (e) => setNomR(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), reposNoms.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureR, onChange: (e) => setHeureR(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureRF, onChange: (e) => setHeureRF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => {
+  }, style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom, " (prévu ", p.debutTxt, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureA, onChange: (e) => setHeureA(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("avance", nomA, heureA), style: bt }, "Valider")), avances.map(ligne)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Renfort (personne en repos)"), JX && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, marginBottom: 6 } }, outils.jours.map((j) => /* @__PURE__ */ React.createElement("button", { key: j.off, onClick: () => {
+    setOffJ(j.off);
+    setNomR("");
+    setMsg("");
+  }, style: { flex: 1, background: offJ === j.off ? "#4FA3D1" : "var(--bg-page)", color: offJ === j.off ? "#fff" : "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 4px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, j.label, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, fontWeight: 500 } }, j.court)))), /* @__PURE__ */ React.createElement("select", { value: nomR, onChange: (e) => setNomR(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), (JX ? JX.repos : reposNoms).map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureR, onChange: (e) => setHeureR(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureRF, onChange: (e) => setHeureRF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => {
     if (!heureR || !heureRF) {
       setMsg("Indique l'heure de prise et de fin de service.");
       return;
@@ -17995,9 +18010,13 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     return next;
   });
   const [histo, setHisto] = useState({ liste: [], ajust: [] });
-  const renfortsJour = (() => {
+  const jourTxt = (off) => {
     const d0 = /* @__PURE__ */ new Date();
-    const jr = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
+    d0.setDate(d0.getDate() + off);
+    return d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
+  };
+  const renfortsDe = (off) => {
+    const jr = jourTxt(off);
     const mm = (ms) => {
       const d = new Date(ms);
       return d.getHours() * 60 + d.getMinutes();
@@ -18009,8 +18028,23 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       if (en <= st) en += 24 * 60;
       return { nom: a.nom, startMin: st, endMin: en };
     });
+  };
+  const renfortsParJ = [0, 1, 2].map(renfortsDe);
+  const renfortsJour = renfortsParJ[0];
+  const renfortsCle = renfortsParJ.map((l) => l.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",")).join("|");
+  const renfortsPlan = (() => {
+    const out = {};
+    const pref = selectedMonthInfo.year + "-" + String(selectedMonthInfo.month + 1).padStart(2, "0");
+    const hm = (ms) => {
+      const d = new Date(ms);
+      return String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+    };
+    (histo.ajust || []).filter((a) => a.type === "renfort" && a.debut > 0 && String(a.jour).startsWith(pref)).forEach((a) => {
+      const fi = (histo.ajust || []).find((x) => x.type === "renfortfin" && x.nom === a.nom && x.jour === a.jour && x.debut > 0);
+      out[a.nom + "|" + Number(String(a.jour).slice(8, 10))] = hm(a.debut) + "-" + (fi ? hm(fi.debut) : "?");
+    });
+    return out;
   })();
-  const renfortsCle = renfortsJour.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",");
   const lectureSeule = (() => {
     if (!session || !(currentRole === "chef" || currentRole === "agent") || estMilena) return false;
     if (TESTEURS_SANS_VERROU.includes(currentAgent)) return false;
@@ -18184,7 +18218,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const d = /* @__PURE__ */ new Date();
     const p = new Date(d.getFullYear(), d.getMonth() - 1, 1);
     const fm = (x) => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
-    const res = await Promise.all([fm(d), fm(p)].map((mois) => appelRobot({ action: "presence_historique", mois })));
+    const sui = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    const res = await Promise.all([fm(d), fm(p), fm(sui)].map((mois) => appelRobot({ action: "presence_historique", mois })));
     const liste = [];
     const ajust = [];
     res.forEach((r) => {
@@ -18268,9 +18303,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   }, [timeLogs, presLogs, histo]);
   const effRef = useRef([]);
   effRef.current = timeLogsEff;
-  const ajusterPresence = async (type, nom, debut) => {
+  const ajusterPresence = async (type, nom, debut, jourChoisi) => {
     const d = /* @__PURE__ */ new Date();
-    const jour = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const jour = jourChoisi || d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const r = await appelRobot({ action: "presence_ajuster", type, nom, jour, debut });
     if (r && r.ok) {
       await histoCharger();
@@ -18293,7 +18328,28 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       planifies,
       reposNoms: [...activeAgents, ...activeChefs].filter((n) => !presents.includes(n) && n !== currentAgent),
       ajustJour: histo.ajust.filter((a) => a.jour === jour),
-      onAjuster: ajusterPresence
+      onAjuster: ajusterPresence,
+      jours: [0, 1, 2].map((off) => {
+        const dd = /* @__PURE__ */ new Date();
+        dd.setHours(0, 0, 0, 0);
+        dd.setDate(dd.getDate() + off);
+        const mp = plannings[`${dd.getFullYear()}-${dd.getMonth()}`] || {};
+        const travaille = (p) => {
+          const c = mp[p] ? mp[p][dd.getDate()] : void 0;
+          const pr = parseShiftCode(c);
+          return !!(pr && pr.hours > 0 && c !== "FORM");
+        };
+        const rf = renfortsParJ[off] || [];
+        const jr = jourTxt(off);
+        return {
+          off,
+          jour: jr,
+          label: ["Aujourd'hui", "Demain", "Après-demain"][off],
+          court: jr.slice(8, 10) + "/" + jr.slice(5, 7),
+          repos: [...activeAgents, ...activeChefs].filter((n) => !travaille(n) && !rf.some((r) => r.nom === n) && n !== currentAgent),
+          ajust: histo.ajust.filter((a) => a.jour === jr)
+        };
+      })
     };
   })();
   const dayAgentData = useMemo(() => [0, 1, 2].map((off) => {
@@ -18306,7 +18362,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       const pr = parseShiftCode(code(p));
       return pr && pr.hours > 0 && code(p) !== "FORM";
     };
-    const rfJ = off === 0 ? renfortsJour : [];
+    const rfJ = renfortsParJ[off] || [];
     const agentsPresent = activeAgents.filter((n) => ok(n) || rfJ.some((r) => r.nom === n));
     const chefsPresent = activeChefs.filter((n) => ok(n) || rfJ.some((r) => r.nom === n));
     const toMin = (hhmm) => {
@@ -18681,7 +18737,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
     },
     isMonthPublished(selectedMonthKey) ? "Dépublier (le rendre à nouveau privé)" : "Publier (le rendre visible aux chefs et agents)"
-  )), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, onChange: handlePlanningChangeRaw, onCellFocus: handlePlanningCellFocus, onCellBlur: handlePlanningCellBlur, onRegenerate: handleRegeneratePlanning, onUndo: () => handleUndoPlanning(selectedMonthKey), canUndo: (planningHistory[selectedMonthKey] || []).length > 0, chefs: monthFilteredChefs, agents: monthFilteredAgents, canRegenerate: true, scheduledAbsenceDaysByPerson })), rdsTab === "profiles" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, onChange: handlePlanningChangeRaw, onCellFocus: handlePlanningCellFocus, onCellBlur: handlePlanningCellBlur, onRegenerate: handleRegeneratePlanning, onUndo: () => handleUndoPlanning(selectedMonthKey), canUndo: (planningHistory[selectedMonthKey] || []).length > 0, chefs: monthFilteredChefs, agents: monthFilteredAgents, canRegenerate: true, scheduledAbsenceDaysByPerson, renfortsPlan })), rdsTab === "profiles" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
     ProfilesView,
     {
       profiles: agentProfiles,
@@ -18806,7 +18862,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       extraKey: monthPlus2Key,
       extraGenerated: !!plannings[monthPlus2Key]
     }
-  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests: lectureSeule ? [] : requests, agents: lectureSeule ? [] : agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "stats" }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(TitrePage, { cle: roleTab === "today" ? "overview" : roleTab }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true, renfortsPlan })), roleTab === "presence" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "presence" }), roleTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), roleTab === "workload" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "workload" }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests: lectureSeule ? [] : requests, agents: lectureSeule ? [] : agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "stats" }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "pointages" }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(TitrePage, { cle: roleTab === "today" ? "overview" : roleTab }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       externalTab: roleTab === "today" ? "day" : roleTab,
@@ -18867,7 +18923,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       extraKey: monthPlus2Key,
       extraGenerated: !!plannings[monthPlus2Key]
     }
-  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true })) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true, renfortsPlan })) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       extraRail: currentRole === "agent" ? agentRailBtns(roleTab, setRoleTab, false) : null,
