@@ -360,6 +360,49 @@ function sourceGoogle() {
   }
   return s && s.url && s.token ? s : GOOGLE_SOURCE_PAR_DEFAUT;
 }
+function _jetonsNom(n) {
+  return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]+/g, " ").trim().split(" ").filter((t) => t.length >= 2);
+}
+function _dist1(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+}
+function nomsProches(a, b) {
+  const A = _jetonsNom(a), B = _jetonsNom(b);
+  if (!A.length || !B.length) return false;
+  const sa = [...A].sort().join(" "), sb = [...B].sort().join(" ");
+  if (sa === sb) return true;
+  const [p, g] = A.length <= B.length ? [A, B] : [B, A];
+  if (p.every((t) => g.includes(t))) return true;
+  return sa.length >= 6 && sb.length >= 6 && _dist1(sa, sb);
+}
+function fusionGoogle(gardees, added) {
+  const keys = new Set(gardees.map(fichKey));
+  const pris = /* @__PURE__ */ new Set();
+  const maj = /* @__PURE__ */ new Map();
+  const news = [];
+  added.forEach((x) => {
+    if (keys.has(fichKey(x))) return;
+    const m = gardees.find((r) => !String(r.id).startsWith("PMR-GOO-") && !String(r.id).startsWith("PMR-IMP-") && !r.removed && !pris.has(r.id) && r.flight === x.flight && r.kind === x.kind && new Date(r.time).toDateString() === new Date(x.time).toDateString() && nomsProches(r.passenger, x.passenger));
+    if (!m) {
+      news.push(x);
+      return;
+    }
+    pris.add(m.id);
+    const u = {};
+    if (x.conformity && !m.conformity) u.conformity = x.conformity;
+    if (x.ownChairs && JSON.stringify(x.ownChairs) !== JSON.stringify(m.ownChairs)) u.ownChairs = x.ownChairs;
+    if (x.lieu && x.lieu !== m.lieu) u.lieu = x.lieu;
+    if (m.transitManuel === void 0 && x.transit && x.transit !== m.transit) u.transit = x.transit;
+    if ((x.autreVol || "") !== (m.autreVol || "")) u.autreVol = x.autreVol || "";
+    if (Object.keys(u).length) maj.set(m.id, u);
+  });
+  return [...maj.size ? gardees.map((r) => maj.has(r.id) ? { ...r, ...maj.get(r.id) } : r) : gardees, ...news];
+}
 function majHeuresGoogle(rs, added) {
   const parCle = new Map(added.map((x) => [fichKey(x), x]));
   return rs.filter((r) => !(added.length && String(r.id).startsWith("PMR-GOO-") && r.status === "waiting" && !parCle.has(fichKey(r)))).map((r) => {
@@ -3605,7 +3648,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.02";
+const AFFICHAGE_VERSION = "2.03";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16274,9 +16317,7 @@ function PMRAgentApp() {
         }
         setRequests((rs) => {
           const gardees = majHeuresGoogle(rs.filter((r) => !(String(r.id).startsWith("PMR-GOO-") && r.time < debut.getTime())), added);
-          const keys = new Set(gardees.map(fichKey));
-          const news = added.filter((x) => !keys.has(fichKey(x)));
-          return [...gardees, ...news];
+          return fusionGoogle(gardees, added);
         });
       }).catch(() => {
       });
@@ -18060,10 +18101,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       let compte = 0;
       setRequests((rs) => {
         const mis = majHeuresGoogle(rs, added);
-        const keys = new Set(mis.map(fichKey));
-        const news = added.filter((x) => !keys.has(fichKey(x)));
-        compte = news.length;
-        return [...mis, ...news];
+        const tout = fusionGoogle(mis, added);
+        compte = tout.length - mis.length;
+        return tout;
       });
       alert(`${added.length} fiche(s) reçue(s), ${added.length - compte} déjà présente(s), ${compte} ajoutée(s).`);
     }).catch(() => alert("Impossible de joindre le programme Google. Vérifiez l'adresse et la connexion."));
