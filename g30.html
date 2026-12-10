@@ -3650,7 +3650,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.47";
+const AFFICHAGE_VERSION = "2.48";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -17079,7 +17079,7 @@ function PMRAgentApp() {
           t: Date.now(),
           kind: x.kind,
           titre: x.kind === "departure" ? "Embarquement du vol " + x.flight + " à " + hm(x.target) : "Arrivée du vol " + x.flight + " à " + hm(x.target),
-          detail: (x.kind === "departure" ? "Décollage prévu " + hm(x.vol) + " · " : "") + x.n + " PMR concerné" + (x.n > 1 ? "s" : "") + " · dans moins de 10 min"
+          detail: x.kind === "departure" ? "Décollage prévu " + hm(x.vol) : "Dans moins de 10 min"
         }));
         setAlertesVol((p) => [...p, ...nouv].slice(-8));
         nouv.forEach((a) => {
