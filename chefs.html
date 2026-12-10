@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.36";
+const AFFICHAGE_VERSION = "2.38";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11239,6 +11239,10 @@ function SharedDayView({
   const [highlightFlight, setHighlightFlight] = useState(null);
   const [quickFilter, setQuickFilter] = useState(null);
   const [dayOffset, setDayOffset] = useState(0);
+  const soloJour = typeof window !== "undefined" && window.__pmrRole === "agent";
+  useEffect(() => {
+    if (soloJour && dayOffset !== 0) setDayOffset(0);
+  }, [soloJour, dayOffset]);
   const _dad = dayAgentData && dayAgentData[dayOffset];
   const bloqueJ = typeof window !== "undefined" && !!window.__pmrRO && dayOffset === 0;
   const agentsPresentToday = bloqueJ ? [] : _dad ? _dad.agentsPresent : agentsPresentTodayP;
@@ -11288,6 +11292,7 @@ function SharedDayView({
     const results = [];
     for (const r of requests) {
       if (!r.passenger || !r.passenger.toLowerCase().includes(q)) continue;
+      if (soloJour && r.time && dayKeyLocal(new Date(r.time)) !== dayKeyLocal(/* @__PURE__ */ new Date())) continue;
       const key = `${r.flight}-${r.kind}-${r.passenger}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -11463,7 +11468,7 @@ function SharedDayView({
     canCloseFlights: !!canCloseFlights && dayOffset === 0,
     onViewAgentWorkload
   };
-  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap", alignItems: "flex-start", ...activeTab === "embarq" ? { position: "sticky", top: 0, zIndex: 25, background: "var(--bg-page)", padding: "6px 0" } : {} } }, dayOptions.map((opt) => /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap", alignItems: "flex-start", ...activeTab === "embarq" ? { position: "sticky", top: 0, zIndex: 25, background: "var(--bg-page)", padding: "6px 0" } : {} } }, (soloJour ? [] : dayOptions).map((opt) => /* @__PURE__ */ React.createElement(
     "button",
     {
       key: opt.offset,
@@ -11537,7 +11542,7 @@ function SharedDayView({
     },
     /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, fontSize: 13 } }, r.passenger),
     /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-muted)" } }, r.flight, " · ", r.kind === "arrival" ? "Arrivée" : "Départ", " · ", formatDayLabel(new Date(r.time)))
-  ))))), bloqueJ && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "12px 14px", marginBottom: 14, fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } }, "🔒 Tu es de repos aujourd'hui : le détail du jour est masqué. Tu peux regarder demain (J+1) et après-demain (J+2)."), dayOffset !== 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 13 }), "Aperçu en lecture seule — vous ne pouvez pas agir sur cette journée avant qu'elle n'arrive."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, (() => {
+  ))))), bloqueJ && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "12px 14px", marginBottom: 14, fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } }, "🔒 Tu es de repos aujourd'hui : le détail du jour est masqué."), dayOffset !== 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 13 }), "Aperçu en lecture seule — vous ne pouvez pas agir sur cette journée avant qu'elle n'arrive."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, (() => {
     const nbArr = dayFilteredRequests.filter((r) => r.kind === "arrival").length;
     const nbDep = dayFilteredRequests.filter((r) => r.kind === "departure").length;
     const Pill = ({ label, value, color, onClick, active }) => /* @__PURE__ */ React.createElement("div", { onClick, style: { display: "flex", alignItems: "baseline", gap: 6, background: active ? "var(--bg-highlight)" : "var(--bg-surface)", border: active ? `1px solid ${color || "#4FA3D1"}` : "1px solid var(--border-color)", borderRadius: 9, padding: "6px 12px", cursor: onClick ? "pointer" : "default" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20, color: color || "var(--text-primary)" } }, value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 0.4 } }, label));
@@ -13203,7 +13208,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
     for (let d = 1; d <= daysInMonth; d++) arr.push(d);
     return arr;
   }, [daysInMonth]);
-  const peopleNames = useMemo(() => monthPlanning ? Object.keys(monthPlanning) : [], [monthPlanning]);
+  const peopleNames = useMemo(() => monthPlanning ? Object.keys(monthPlanning).sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" })) : [], [monthPlanning]);
   const rows = useMemo(() => {
     if (!selected) return [];
     return peopleNames.map((name) => {
@@ -14988,7 +14993,8 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
     if (typeA !== typeB) return typeA === "CDI" ? -1 : 1;
     const hoursA = CONTRACT_HOURS[a] || 0;
     const hoursB = CONTRACT_HOURS[b] || 0;
-    return hoursB - hoursA;
+    if (hoursB - hoursA) return hoursB - hoursA;
+    return String(a).localeCompare(String(b), "fr", { sensitivity: "base" });
   };
   const chefPeople = (chefs || CHEFS).filter((p) => planning[p]).sort(byContractTypeThenHours);
   const agentPeople = (agents || AGENTS).filter((p) => planning[p]).sort(byContractTypeThenHours);
@@ -16317,7 +16323,11 @@ function fusionPlanMois(base, local, remote) {
     });
     out[p] = row;
   });
-  return out;
+  const tri = {};
+  Object.keys(out).sort((a, b2) => a.localeCompare(b2, "fr", { sensitivity: "base" })).forEach((k) => {
+    tri[k] = out[k];
+  });
+  return tri;
 }
 function fusionGroupe(base, local, remote) {
   const b = base || {}, l = local || {}, r = remote || {};
@@ -17052,10 +17062,10 @@ function PMRAgentApp() {
   });
   const [addedPeople, setAddedPeople] = useState(() => loadPersistentBackup()?.addedPeople || []);
   const [standbyPeople, setStandbyPeople] = useState(() => loadPersistentBackup()?.standbyPeople || []);
-  const activeChefs = [...CHEFS.filter((c) => !removedPeople.includes(c) && !standbyPeople.includes(c)), ...addedPeople.filter((p) => p.role === "chef" && !standbyPeople.includes(p.name)).map((p) => p.name)];
-  const activeAgents = [...AGENTS.filter((a) => !removedPeople.includes(a) && !standbyPeople.includes(a)), ...addedPeople.filter((p) => p.role === "agent" && !standbyPeople.includes(p.name)).map((p) => p.name)];
-  const profilesViewChefs = [...CHEFS.filter((c) => !removedPeople.includes(c)), ...addedPeople.filter((p) => p.role === "chef").map((p) => p.name)];
-  const profilesViewAgents = [...AGENTS.filter((a) => !removedPeople.includes(a)), ...addedPeople.filter((p) => p.role === "agent").map((p) => p.name)];
+  const activeChefs = [...CHEFS.filter((c) => !removedPeople.includes(c) && !standbyPeople.includes(c)), ...addedPeople.filter((p) => p.role === "chef" && !standbyPeople.includes(p.name)).sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
+  const activeAgents = [...AGENTS.filter((a) => !removedPeople.includes(a) && !standbyPeople.includes(a)), ...addedPeople.filter((p) => p.role === "agent" && !standbyPeople.includes(p.name)).sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
+  const profilesViewChefs = [...CHEFS.filter((c) => !removedPeople.includes(c)), ...addedPeople.filter((p) => p.role === "chef").sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
+  const profilesViewAgents = [...AGENTS.filter((a) => !removedPeople.includes(a)), ...addedPeople.filter((p) => p.role === "agent").sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
   const [absences, setAbsences] = useState(() => {
     const saved = loadPersistentBackup();
     if (saved?.absences && saved?.defaultAbsencesVersion === DEFAULT_ABSENCES_VERSION) return saved.absences;
@@ -17354,6 +17364,7 @@ function PMRAgentApp() {
       if (cfgSetters[champ] && v[champ] !== void 0) cfgSetters[champ](v[champ]);
     });
   });
+  window.__pmrRole = currentRole;
   const roleRef = useRef("agent");
   roleRef.current = currentRole;
   const isFirstPlanningRender = useRef(true);
@@ -18690,7 +18701,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     },
     presence: (currentRole === "rds" || currentRole === "chef") && sessionPres ? { online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent), retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], info: presInfo, onToggleDiscret: basculerDiscret, outils: ajustOutils } : null
   };
-  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AlerteVolToasts, { items: alertesVol, onClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)) }), /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService })), currentRole !== "rds" && /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole }), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Le jour J est masqué, tu peux regarder J+1 et J+2."), ajoutsAlerte.length > 0 && (currentRole === "rds" || currentRole === "chef") && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, background: "#D92D20", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Ajout de PMR reçu par mail aujourd'hui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { background: "#fff", color: "#D92D20", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, background: "rgba(255,255,255,0.18)", border: "1.5px solid #fff", borderRadius: 8, padding: "8px 10px", fontSize: 13.5, fontWeight: 800 } }, "👉 Message au chef d'équipe : des PMR ont été ajoutés. Merci de vérifier le vol concerné, d'ajuster l'équipe (dispatch à la main si besoin) et de prévenir les agents."), ajoutsAlerte.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key, onClick: () => setShowHisto(true), title: "Cliquer pour voir le mail", style: { marginTop: 6, fontSize: 13.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline dotted" } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " — +", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", "), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.85, fontWeight: 500 } }, " (reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")")))), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AlerteVolToasts, { items: alertesVol, onClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)) }), /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService })), currentRole !== "rds" && /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole }), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Le jour J est masqué."), ajoutsAlerte.length > 0 && (currentRole === "rds" || currentRole === "chef") && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, background: "#D92D20", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Ajout de PMR reçu par mail aujourd'hui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { background: "#fff", color: "#D92D20", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, background: "rgba(255,255,255,0.18)", border: "1.5px solid #fff", borderRadius: 8, padding: "8px 10px", fontSize: 13.5, fontWeight: 800 } }, "👉 Message au chef d'équipe : des PMR ont été ajoutés. Merci de vérifier le vol concerné, d'ajuster l'équipe (dispatch à la main si besoin) et de prévenir les agents."), ajoutsAlerte.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key, onClick: () => setShowHisto(true), title: "Cliquer pour voir le mail", style: { marginTop: 6, fontSize: 13.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline dotted" } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " — +", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", "), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.85, fontWeight: 500 } }, " (reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")")))), /* @__PURE__ */ React.createElement(
     AgentWorkloadModal,
     {
       agentName: workloadAgent,
