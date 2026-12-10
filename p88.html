@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.41";
+const AFFICHAGE_VERSION = "2.43";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9835,7 +9835,21 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
   };
   useEffect(() => {
     if (highlighted && groupRef.current) {
-      groupRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+      const va = () => {
+        try {
+          if (groupRef.current) {
+            groupRef.current.style.scrollMarginTop = "12px";
+            groupRef.current.scrollIntoView({ behavior: "auto", block: "start" });
+          }
+        } catch (e) {
+        }
+      };
+      va();
+      const t1 = setTimeout(va, 250), t2 = setTimeout(va, 700);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
     }
   }, [highlighted]);
   useEffect(() => {
@@ -10536,7 +10550,7 @@ function FlightSummaryCard({ focusAgent, summary, onSelect, agentsPresentToday, 
     ))),
     (boardingTime && !heureInconnue(summary.time) || isDeparture && summary.decolle) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 } }, boardingTime && !heureInconnue(summary.time) && /* @__PURE__ */ React.createElement("div", { style: { display: "inline-block", fontSize: 14, fontWeight: 800, color: "#fff", background: "#6D28D9", borderRadius: 7, padding: "1px 9px", whiteSpace: "nowrap" } }, "Embarquement ", formatTime(boardingTime)), isDeparture && summary.decolle && /* @__PURE__ */ React.createElement("div", { title: "Heure réelle de décollage (site de l'aéroport)", style: { fontSize: 11, fontWeight: 700, color: "#E0A53A" } }, "Décollé à ", summary.decolle)),
     /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 } }, typeEntries.map(([type, count]) => /* @__PURE__ */ React.createElement(Chip, { key: type, color: ASSISTANCE_TYPES[type]?.color || ASSISTANCE_TYPES[type + "-INT"]?.color || "var(--text-secondary)" }, count, " ", type))),
-    /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, summary.total, " passager", summary.total > 1 ? "s" : "", " au total"),
+    /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 800, color: "var(--text-primary)", marginTop: 2 } }, summary.total, " PMR"),
     (flightAgents.length > 0 || canEditFlightAgents) && /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, color: "var(--text-secondary)", marginTop: 10, padding: "8px 10px", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 8 } }, /* @__PURE__ */ React.createElement(Icon, { name: "users", size: 14 }), flightAgents.map((a) => /* @__PURE__ */ React.createElement("span", { key: a, style: { display: "flex", alignItems: "center", gap: 3, background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 7, padding: "4px 6px 4px 10px", fontWeight: 700, fontSize: 13 } }, /* @__PURE__ */ React.createElement(
       "span",
       {
@@ -17219,7 +17233,7 @@ function PMRAgentApp() {
       }
     };
     verifie();
-    const id = setInterval(verifie, 5 * 60 * 1e3);
+    const id = setInterval(verifie, 45 * 1e3);
     return () => {
       stop = true;
       clearInterval(id);
