@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.35";
+const AFFICHAGE_VERSION = "2.36";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15121,7 +15121,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
     if (!e || e.ok === null || e.ok === void 0) return null;
     const h = e.quand ? new Date(e.quand) : null;
     const hh = h ? String(h.getHours()).padStart(2, "0") + "h" + String(h.getMinutes()).padStart(2, "0") + ":" + String(h.getSeconds()).padStart(2, "0") : "";
-    return /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 600, marginTop: 2, color: e.ok ? "#22A05B" : "#E0546B", fontFamily: "'Inter', sans-serif" } }, e.ok ? "✔ Synchronisé à " + hh : "✖ Synchronisation en échec (" + hh + ") — les changements restent sur cet appareil et partiront dès que ça remarche");
+    return /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 600, marginTop: 2, color: e.ok ? "#22A05B" : "#E0546B", fontFamily: "'Inter', sans-serif" } }, e.ok ? "✔ Synchronisé à " + hh + " · v" + AFFICHAGE_VERSION + (window.__pmrNb ? " · " + window.__pmrNb + " pers." : "") : "✖ Synchronisation en échec (" + hh + ") — les changements restent sur cet appareil et partiront dès que ça remarche");
   })()), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => imprimerPlanning(planning, monthDays, monthLabel, chefPeople, agentPeople), title: "Imprimer le planning du mois (feuille paysage)", style: { display: "flex", alignItems: "center", gap: 6, background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "8px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "🖨 Imprimer"), !readOnly && onUndo && /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -16571,6 +16571,25 @@ function useSyncConfig(estRds, groupes, appliquer) {
           } catch (e) {
           }
         }
+        if (rdsRef.current && k.startsWith("plan|") && !s.sale[k] && s.base[k] === void 0 && it.m > (s.m[k] || 0) && gRef.current[k]) {
+          try {
+            const remote = JSON.parse(it.j);
+            const fusion = fusionPlanMois(null, remote, gRef.current[k]);
+            const sf = JSON.stringify(fusion);
+            s.base[k] = it.j;
+            s.vu[k] = sf;
+            if (sf !== JSON.stringify(remote)) {
+              s.sale[k] = 1;
+              s.m[k] = Math.max(Date.now(), it.m + 1);
+              fusionne = true;
+            } else {
+              s.m[k] = it.m;
+            }
+            apRef.current(k, fusion);
+            return;
+          } catch (e) {
+          }
+        }
         if (s.sale[k]) {
           if (k.startsWith("plan|") && it.m > (s.m[k] || 0)) {
             try {
@@ -17356,6 +17375,7 @@ function PMRAgentApp() {
     () => activeAgents.filter((a) => isPersonActiveForMonth(a, selectedMonthInfo.year, selectedMonthInfo.month, agentProfiles, CONTRACT_TYPE)),
     [activeAgents, selectedMonthInfo, agentProfiles, contractTypeOverrides]
   );
+  window.__pmrNb = monthFilteredChefs.length + monthFilteredAgents.length;
   const scheduledAbsenceDaysByPerson = useMemo(() => {
     const byPerson = computeAbsencesByPersonForMonth(absences, selectedMonthInfo.year, selectedMonthInfo.month);
     const result = {};
