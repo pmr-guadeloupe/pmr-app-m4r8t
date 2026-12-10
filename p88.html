@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.38";
+const AFFICHAGE_VERSION = "2.41";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10654,7 +10654,23 @@ function FlightSummaryView({ focusAgent, requests, onSelectFlight, agentsPresent
   return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 120 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "#9BD14B" }), "Arrivées", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", arrivalSummaries.length, ")")), arrivalSummaries.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune arrivée pour le moment.") : arrivalSummaries.map((s) => /* @__PURE__ */ React.createElement(FlightSummaryCard, { focusAgent, key: `${s.flight}__${s.kind}`, summary: s, onViewAgentWorkload, onSelect: onSelectFlight, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, onInfoCloseGroup, onReopenGroup }))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 120 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "#2E90FA" }), "Départs", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", departureSummaries.length, ")")), departureSummaries.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucun départ pour le moment.") : departureSummaries.map((s) => /* @__PURE__ */ React.createElement(FlightSummaryCard, { focusAgent, key: `${s.flight}__${s.kind}`, summary: s, onViewAgentWorkload, onSelect: onSelectFlight, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, onInfoCloseGroup, onReopenGroup }))));
 }
 const QUICK_FILTER_LABELS = { waiting: "En attente", in_progress: "En cours", done: "Terminées", pf: "PF", noShow: "No Show", urgent: "Urgents" };
-function QuickRecapPanel({ requests, filterKey, onClose, onSelectFlight }) {
+function QuickRecapPanel({ requests, filterKey, onClose, onSelectFlight, agentNom, overrides }) {
+  const hmTxt = (ms) => {
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+  };
+  if (filterKey === "urgent") {
+    const g = {};
+    requests.forEach((r) => {
+      if (r.status === "done" || r.noShow || r.infoClosed || urgencyLevel(r) !== "critical") return;
+      if (agentNom && !((overrides || {})[r.flight + "-" + r.kind] || []).includes(agentNom)) return;
+      const k = r.flight + "|" + r.kind;
+      if (!g[k]) g[k] = { flight: r.flight, kind: r.kind, time: r.time, n: 0 };
+      g[k].n++;
+    });
+    const liste = Object.values(g).sort((a, b) => a.time - b.time);
+    return /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)" } }, "Urgents ", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500 } }, "(", liste.length, " vol", liste.length > 1 ? "s" : "", ")")), /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: "var(--text-secondary)", cursor: "pointer", padding: 4 }, title: "Fermer" }, /* @__PURE__ */ React.createElement(Icon, { name: "x", size: 14 }))), liste.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, agentNom ? "Aucun vol urgent parmi tes vols." : "Aucun vol urgent.") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, liste.map((v) => /* @__PURE__ */ React.createElement("div", { key: v.flight + v.kind, onClick: () => onSelectFlight(v.flight, v.kind), style: { display: "flex", alignItems: "center", gap: 8, padding: "9px 10px", borderRadius: 7, background: "var(--bg-surface-dim)", cursor: "pointer" } }, v.kind === "departure" ? /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 14, color: "#2E90FA" }) : /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 14, color: "#9BD14B" }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: "var(--text-primary)" } }, v.kind === "departure" ? "Départ" : "Arrivée", " ", v.flight, " à ", hmTxt(v.time)), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#E0546B" } }, v.n, " PMR")))));
+  }
   const filtered = requests.filter((r) => {
     if (filterKey === "noShow") return r.noShow;
     if (filterKey === "pf") return r.passageFacilite;
@@ -11556,7 +11572,7 @@ function SharedDayView({
     }).sort((a, b) => a.time - b.time);
     if (sansAgent.length === 0) return null;
     return /* @__PURE__ */ React.createElement(Repliable, { id: "sansagent", titre: `⚠ ${sansAgent.length} vol${sansAgent.length > 1 ? "s" : ""} sans agent`, couleur: "#C77700" }, /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231E", border: "1px solid #F5A62366", borderRadius: 10, padding: "10px 12px", marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: "#C77700", marginBottom: 6 } }, "⚠ ", sansAgent.length, " vol", sansAgent.length > 1 ? "s" : "", " sans agent — touchez un vol pour y aller"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, sansAgent.map((f) => /* @__PURE__ */ React.createElement("button", { key: f.flightKey, onClick: () => handleGoToFlight(f.flight, f.kind), style: { background: "var(--bg-surface)", border: "1px solid #F5A62388", borderRadius: 999, padding: "5px 11px", fontSize: 12.5, fontWeight: 700, color: "var(--text-primary)", cursor: "pointer", fontFamily: "'JetBrains Mono', monospace" } }, f.kind === "departure" ? "↗" : "↘", " ", f.flight, " · ", new Date(f.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))))));
-  })(), quickFilter && /* @__PURE__ */ React.createElement("div", { id: "pmr-quick-panel" }, /* @__PURE__ */ React.createElement(QuickRecapPanel, { requests: dayFilteredRequests, filterKey: quickFilter, onClose: () => setQuickFilter(null), onSelectFlight: handleGoToFlight })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start" } }, !hideTabBar && /* @__PURE__ */ React.createElement(FollowRail, { width: 76 }, /* @__PURE__ */ React.createElement(
+  })(), quickFilter && /* @__PURE__ */ React.createElement("div", { id: "pmr-quick-panel" }, /* @__PURE__ */ React.createElement(QuickRecapPanel, { requests: dayFilteredRequests, filterKey: quickFilter, onClose: () => setQuickFilter(null), onSelectFlight: handleGoToFlight, agentNom: soloJour ? window.__pmrMe : null, overrides: flightAgentOverrides })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start" } }, !hideTabBar && /* @__PURE__ */ React.createElement(FollowRail, { width: 76 }, /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => setActiveTab("day"),
@@ -14998,6 +15014,16 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
   };
   const chefPeople = (chefs || CHEFS).filter((p) => planning[p]).sort(byContractTypeThenHours);
   const agentPeople = (agents || AGENTS).filter((p) => planning[p]).sort(byContractTypeThenHours);
+  try {
+    const h = (t) => {
+      let x = 5381;
+      for (let i = 0; i < t.length; i++) x = (x * 33 ^ t.charCodeAt(i)) >>> 0;
+      return x.toString(36).slice(0, 4);
+    };
+    const all = [...chefPeople, ...agentPeople];
+    window.__pmrOrd = h(all.join("|")) + "/" + h(all.map((p) => p + ":" + (CONTRACT_TYPE[p] || "CDI") + (CONTRACT_HOURS[p] || 0)).join("|"));
+  } catch (e) {
+  }
   const weekendWindows = useMemo(() => buildWeekendWindows(monthDays), [monthDays]);
   const summaryColStyle = {
     padding: "8px 10px",
@@ -15127,7 +15153,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
     if (!e || e.ok === null || e.ok === void 0) return null;
     const h = e.quand ? new Date(e.quand) : null;
     const hh = h ? String(h.getHours()).padStart(2, "0") + "h" + String(h.getMinutes()).padStart(2, "0") + ":" + String(h.getSeconds()).padStart(2, "0") : "";
-    return /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 600, marginTop: 2, color: e.ok ? "#22A05B" : "#E0546B", fontFamily: "'Inter', sans-serif" } }, e.ok ? "✔ Synchronisé à " + hh + " · v" + AFFICHAGE_VERSION + (window.__pmrNb ? " · " + window.__pmrNb + " pers." : "") : "✖ Synchronisation en échec (" + hh + ") — les changements restent sur cet appareil et partiront dès que ça remarche");
+    return /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 600, marginTop: 2, color: e.ok ? "#22A05B" : "#E0546B", fontFamily: "'Inter', sans-serif" } }, e.ok ? "✔ Synchronisé à " + hh + " · v" + AFFICHAGE_VERSION + (window.__pmrNb ? " · " + window.__pmrNb + " pers." : "") + (window.__pmrOrd ? " · ordre " + window.__pmrOrd : "") : "✖ Synchronisation en échec (" + hh + ") — les changements restent sur cet appareil et partiront dès que ça remarche");
   })()), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => imprimerPlanning(planning, monthDays, monthLabel, chefPeople, agentPeople), title: "Imprimer le planning du mois (feuille paysage)", style: { display: "flex", alignItems: "center", gap: 6, background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "8px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "🖨 Imprimer"), !readOnly && onUndo && /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -16518,7 +16544,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
       m = o.m || {};
     } catch (e) {
     }
-    st.current = { sm: 0, busy: false, vu: {}, m, sale, connus: {}, base: {}, init: false, init2: false, timer: null };
+    st.current = { sm: 0, busy: false, vu: {}, m, sale, connus: {}, base: {}, reconc: {}, init: false, init2: false, timer: null };
   }
   const s = st.current;
   const gRef = useRef(groupes);
@@ -16560,7 +16586,8 @@ function useSyncConfig(estRds, groupes, appliquer) {
       (res.items || []).filter((it) => String(it.k).startsWith(CFG_PREFIX)).forEach((it) => {
         const k = String(it.k).slice(CFG_PREFIX.length);
         s.connus[k] = it.m;
-        if (rdsRef.current && !k.startsWith("plan|") && k !== "journal" && gRef.current[k] && (s.sale[k] || it.m > (s.m[k] || 0))) {
+        if (rdsRef.current && !k.startsWith("plan|") && k !== "journal" && gRef.current[k] && (s.sale[k] || it.m > (s.m[k] || 0) || !s.reconc[k])) {
+          s.reconc[k] = 1;
           try {
             const remote = JSON.parse(it.j);
             const base = s.base[k] ? JSON.parse(s.base[k]) : null;
@@ -16581,7 +16608,8 @@ function useSyncConfig(estRds, groupes, appliquer) {
           } catch (e) {
           }
         }
-        if (rdsRef.current && k.startsWith("plan|") && !s.sale[k] && s.base[k] === void 0 && it.m > (s.m[k] || 0) && gRef.current[k]) {
+        if (rdsRef.current && k.startsWith("plan|") && !s.sale[k] && !s.reconc[k] && gRef.current[k]) {
+          s.reconc[k] = 1;
           try {
             const remote = JSON.parse(it.j);
             const fusion = fusionPlanMois(null, remote, gRef.current[k]);
@@ -17354,6 +17382,7 @@ function PMRAgentApp() {
     });
   });
   window.__pmrRole = currentRole;
+  window.__pmrMe = currentAgent;
   const roleRef = useRef("agent");
   roleRef.current = currentRole;
   const isFirstPlanningRender = useRef(true);
@@ -18665,7 +18694,13 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const d0 = /* @__PURE__ */ new Date();
     d0.setHours(0, 0, 0, 0);
     const d1 = d0.getTime() + 24 * 3600 * 1e3;
-    return requests.filter((r) => r.status !== "done" && !r.noShow && !r.infoClosed && r.time >= d0.getTime() && r.time < d1 && urgencyLevel(r) === "critical").length;
+    const vols = /* @__PURE__ */ new Set();
+    requests.forEach((r) => {
+      if (r.status === "done" || r.noShow || r.infoClosed || !(r.time >= d0.getTime() && r.time < d1) || urgencyLevel(r) !== "critical") return;
+      if (currentRole === "agent" && !((flightAgentOverrides || {})[r.flight + "-" + r.kind] || []).includes(currentAgent)) return;
+      vols.add(r.flight + "|" + r.kind);
+    });
+    return vols.size;
   })();
   if (!authenticatedAs) {
     return /* @__PURE__ */ React.createElement(
