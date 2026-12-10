@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.32";
+const AFFICHAGE_VERSION = "2.33";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16321,7 +16321,7 @@ function fusionPlanMois(base, local, remote) {
 function fusionGroupe(base, local, remote) {
   const b = base || {}, l = local || {}, r = remote || {};
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-  const cleItem = (x) => x && typeof x === "object" ? String(x.name || x.nom || x.id || JSON.stringify(x)) : String(x);
+  const cleItem = (x) => x && typeof x === "object" ? x.clockIn && x.user ? "tl|" + x.user + "|" + x.clockIn : String(x.name || x.nom || x.id || JSON.stringify(x)) : String(x);
   const fusChamp = (vb, vl, vr) => {
     if (vl === void 0) return vr;
     if (vr === void 0) return vl;
@@ -17271,14 +17271,45 @@ function PMRAgentApp() {
     Object.keys(plannings || {}).forEach((k) => {
       g["plan|" + k] = plannings[k];
     });
+    const parMois = {};
+    (timeLogs || []).forEach((l) => {
+      if (!l || !l.clockIn) return;
+      const d = new Date(l.clockIn);
+      const k = d.getFullYear() + "-" + d.getMonth();
+      (parMois[k] = parMois[k] || []).push(l);
+    });
+    const nd = /* @__PURE__ */ new Date();
+    const kc = nd.getFullYear() + "-" + nd.getMonth();
+    const kp = nd.getMonth() === 0 ? nd.getFullYear() - 1 + "-11" : nd.getFullYear() + "-" + (nd.getMonth() - 1);
+    [kc, kp].forEach((k) => {
+      if (parMois[k]) g["pointage|" + k] = { timeLogs: parMois[k] };
+    });
     return g;
-  }, [addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal]);
+  }, [addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal, timeLogs]);
   const cfgSetters = { addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations };
   const cfgSynchro = useSyncConfig(roleReel === "rds", cfgGroupes, (k, v) => {
     if (k.startsWith("plan|")) {
       const cle = k.slice(5);
       window.__pmrRemotePlan = { ...window.__pmrRemotePlan || {}, [cle]: JSON.stringify(v) };
       setPlannings((p) => ({ ...p, [cle]: v }));
+      return;
+    }
+    if (k.startsWith("pointage|")) {
+      const rec = v && v.timeLogs || [];
+      setTimeLogs((logs) => {
+        const m = new Map(logs.map((l) => [l.user + "|" + l.clockIn, l]));
+        let ch = false;
+        rec.forEach((l) => {
+          if (!l || !l.clockIn) return;
+          const key = l.user + "|" + l.clockIn;
+          const o = m.get(key);
+          if (!o || JSON.stringify(o) !== JSON.stringify(l)) {
+            m.set(key, l);
+            ch = true;
+          }
+        });
+        return ch ? Array.from(m.values()) : logs;
+      });
       return;
     }
     if (k === "journal") {
