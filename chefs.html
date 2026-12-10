@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.34";
+const AFFICHAGE_VERSION = "2.35";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16915,6 +16915,7 @@ function PMRAgentApp() {
   }, [soundEnabled]);
   const soundType = "cascade";
   const alertedRef = useRef(/* @__PURE__ */ new Set());
+  const alertedVolsRef = useRef(/* @__PURE__ */ new Set());
   const [alertesVol, setAlertesVol] = useState([]);
   useEffect(() => {
     const dem = () => {
@@ -16937,14 +16938,17 @@ function PMRAgentApp() {
         const diff = target - Date.now();
         if (diff > 0 && diff <= 10 * 60 * 1e3 && !alertedRef.current.has(r.id)) {
           alertedRef.current.add(r.id);
-          playAlertBeep(soundType);
           const k = r.flight + "|" + r.kind;
+          const kv = k + "|" + new Date(target).toDateString();
+          if (alertedVolsRef.current.has(kv)) return;
+          alertedVolsRef.current.add(kv);
           if (!nouvelles[k]) nouvelles[k] = { flight: r.flight, kind: r.kind, target, vol: r.time, n: 0 };
           nouvelles[k].n++;
         }
       });
       const liste = Object.values(nouvelles);
       if (liste.length) {
+        playAlertBeep(soundType);
         const hm = (ms) => {
           const d = new Date(ms);
           return String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
