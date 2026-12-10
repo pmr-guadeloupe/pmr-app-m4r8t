@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.43";
+const AFFICHAGE_VERSION = "2.44";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16354,7 +16354,10 @@ const JOURNAL_VU_LS = "pmr_journal_vu";
 function fusionPlanMois(base, local, remote) {
   const b = base || {}, l = local || {}, r = remote || {};
   const out = {};
+  const memeLigne = (x, y) => JSON.stringify(x === void 0 ? null : x) === JSON.stringify(y === void 0 ? null : y);
   (/* @__PURE__ */ new Set([...Object.keys(l), ...Object.keys(r)])).forEach((p) => {
+    if (b[p] !== void 0 && !(p in r) && memeLigne(b[p], l[p])) return;
+    if (b[p] !== void 0 && !(p in l) && memeLigne(b[p], r[p])) return;
     const row = {};
     (/* @__PURE__ */ new Set([...Object.keys(l[p] || {}), ...Object.keys(r[p] || {}), ...Object.keys(b[p] || {})])).forEach((d) => {
       const vb = (b[p] || {})[d], vl = (l[p] || {})[d], vr = (r[p] || {})[d];
@@ -16552,14 +16555,15 @@ function useSyncConfig(estRds, groupes, appliquer) {
   const [etat, setEtat] = useState({ ok: null, quand: null });
   const st = useRef(null);
   if (!st.current) {
-    let sale = {}, m = {};
+    let sale = {}, m = {}, base0 = {};
     try {
       const o = JSON.parse(localStorage.getItem(CFG_LS) || "{}") || {};
       sale = o.sale || {};
       m = o.m || {};
+      base0 = o.base || {};
     } catch (e) {
     }
-    st.current = { sm: 0, busy: false, vu: {}, m, sale, connus: {}, base: {}, reconc: {}, init: false, init2: false, timer: null };
+    st.current = { sm: 0, busy: false, vu: {}, m, sale, connus: {}, base: base0, reconc: {}, init: false, init2: false, timer: null };
   }
   const s = st.current;
   const gRef = useRef(groupes);
@@ -16572,7 +16576,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
   window.__pmrSync = etat;
   const sauve = () => {
     try {
-      localStorage.setItem(CFG_LS, JSON.stringify({ sale: s.sale, m: s.m }));
+      localStorage.setItem(CFG_LS, JSON.stringify({ sale: s.sale, m: s.m, base: s.base }));
     } catch (e) {
     }
   };
@@ -16601,8 +16605,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
       (res.items || []).filter((it) => String(it.k).startsWith(CFG_PREFIX)).forEach((it) => {
         const k = String(it.k).slice(CFG_PREFIX.length);
         s.connus[k] = it.m;
-        if (rdsRef.current && !k.startsWith("plan|") && k !== "journal" && gRef.current[k] && (s.sale[k] || it.m > (s.m[k] || 0) || !s.reconc[k])) {
-          s.reconc[k] = 1;
+        if (rdsRef.current && !k.startsWith("plan|") && k !== "journal" && gRef.current[k] && (s.sale[k] || it.m > (s.m[k] || 0))) {
           try {
             const remote = JSON.parse(it.j);
             const base = s.base[k] ? JSON.parse(s.base[k]) : null;
@@ -16616,26 +16619,6 @@ function useSyncConfig(estRds, groupes, appliquer) {
               fusionne = true;
             } else {
               delete s.sale[k];
-              s.m[k] = it.m;
-            }
-            apRef.current(k, fusion);
-            return;
-          } catch (e) {
-          }
-        }
-        if (rdsRef.current && k.startsWith("plan|") && !s.sale[k] && !s.reconc[k] && gRef.current[k]) {
-          s.reconc[k] = 1;
-          try {
-            const remote = JSON.parse(it.j);
-            const fusion = fusionPlanMois(null, remote, gRef.current[k]);
-            const sf = JSON.stringify(fusion);
-            s.base[k] = it.j;
-            s.vu[k] = sf;
-            if (sf !== JSON.stringify(remote)) {
-              s.sale[k] = 1;
-              s.m[k] = Math.max(Date.now(), it.m + 1);
-              fusionne = true;
-            } else {
               s.m[k] = it.m;
             }
             apRef.current(k, fusion);
@@ -16660,7 +16643,10 @@ function useSyncConfig(estRds, groupes, appliquer) {
           }
           return;
         }
-        if (it.m <= (s.m[k] || 0)) return;
+        if (it.m <= (s.m[k] || 0)) {
+          if (s.base[k] === void 0 && gRef.current[k] !== void 0 && JSON.stringify(gRef.current[k]) === it.j) s.base[k] = it.j;
+          return;
+        }
         let v = null;
         try {
           v = JSON.parse(it.j);
