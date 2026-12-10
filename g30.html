@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.33";
+const AFFICHAGE_VERSION = "2.34";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -8827,7 +8827,7 @@ const COMPANY_NAMES = {
   SS: "Corsair"
 };
 function companyNameFor(flight) {
-  const code = (flight.match(/^[A-Z]+/) || [])[0] || "?";
+  const code = (String(flight || "").match(/^[A-Z]+/) || [])[0] || "?";
   return COMPANY_NAMES[code] || code;
 }
 const CHAIR_TYPE_GROUP = { "WCHC-INT": "WCHC", "WCHC-REG": "WCHC" };
