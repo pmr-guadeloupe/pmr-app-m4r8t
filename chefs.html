@@ -3649,7 +3649,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.30";
+const AFFICHAGE_VERSION = "2.31";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16319,6 +16319,55 @@ function fusionPlanMois(base, local, remote) {
   });
   return out;
 }
+function fusionGroupe(base, local, remote) {
+  const b = base || {}, l = local || {}, r = remote || {};
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const cleItem = (x) => x && typeof x === "object" ? String(x.name || x.nom || x.id || JSON.stringify(x)) : String(x);
+  const fusChamp = (vb, vl, vr) => {
+    if (vl === void 0) return vr;
+    if (vr === void 0) return vl;
+    if (Array.isArray(vl) && Array.isArray(vr)) {
+      const mb = new Map((Array.isArray(vb) ? vb : []).map((x) => [cleItem(x), x]));
+      const ml = new Map(vl.map((x) => [cleItem(x), x]));
+      const out2 = /* @__PURE__ */ new Map();
+      vr.forEach((x) => out2.set(cleItem(x), x));
+      ml.forEach((x, k) => {
+        if (!mb.has(k) || !same(mb.get(k), x)) out2.set(k, x);
+        else if (!out2.has(k) && !Array.isArray(vb)) out2.set(k, x);
+      });
+      if (Array.isArray(vb)) mb.forEach((x, k) => {
+        if (!ml.has(k)) out2.delete(k);
+      });
+      else ml.forEach((x, k) => {
+        if (!out2.has(k)) out2.set(k, x);
+      });
+      return Array.from(out2.values());
+    }
+    if (vl && vr && typeof vl === "object" && typeof vr === "object" && !Array.isArray(vl) && !Array.isArray(vr)) {
+      const ob = vb && typeof vb === "object" && !Array.isArray(vb) ? vb : null;
+      const out2 = {};
+      (/* @__PURE__ */ new Set([...Object.keys(vl), ...Object.keys(vr)])).forEach((k) => {
+        const inL = k in vl, inR = k in vr, inB = ob ? k in ob : false;
+        if (inL && inR) {
+          out2[k] = ob && same(ob[k], vl[k]) ? vr[k] : ob && same(ob[k], vr[k]) ? vl[k] : same(vl[k], vr[k]) ? vl[k] : ob ? vl[k] : vl[k];
+        } else if (inL) {
+          if (!(inB && ob)) out2[k] = vl[k];
+          else if (!same(ob[k], vl[k])) out2[k] = vl[k];
+        } else if (inR) {
+          if (!(inB && ob)) out2[k] = vr[k];
+          else if (!same(ob[k], vr[k])) out2[k] = vr[k];
+        }
+      });
+      return out2;
+    }
+    return vb !== void 0 && same(vb, vl) ? vr : vl;
+  };
+  const out = {};
+  Object.keys(l).concat(Object.keys(r).filter((k) => !(k in l))).forEach((champ) => {
+    out[champ] = fusChamp(b[champ], l[champ], r[champ]);
+  });
+  return out;
+}
 function mergeJournal(a, b) {
   const m = /* @__PURE__ */ new Map();
   [...a || [], ...b || []].forEach((e) => {
@@ -16502,6 +16551,27 @@ function useSyncConfig(estRds, groupes, appliquer) {
       (res.items || []).filter((it) => String(it.k).startsWith(CFG_PREFIX)).forEach((it) => {
         const k = String(it.k).slice(CFG_PREFIX.length);
         s.connus[k] = it.m;
+        if (rdsRef.current && !k.startsWith("plan|") && k !== "journal" && gRef.current[k] && (s.sale[k] || it.m > (s.m[k] || 0))) {
+          try {
+            const remote = JSON.parse(it.j);
+            const base = s.base[k] ? JSON.parse(s.base[k]) : null;
+            const fusion = fusionGroupe(base, gRef.current[k], remote);
+            const sf = JSON.stringify(fusion);
+            s.base[k] = it.j;
+            s.vu[k] = sf;
+            if (sf !== JSON.stringify(remote)) {
+              s.sale[k] = 1;
+              s.m[k] = Math.max(Date.now(), it.m + 1);
+              fusionne = true;
+            } else {
+              delete s.sale[k];
+              s.m[k] = it.m;
+            }
+            apRef.current(k, fusion);
+            return;
+          } catch (e) {
+          }
+        }
         if (s.sale[k]) {
           if (k.startsWith("plan|") && it.m > (s.m[k] || 0)) {
             try {
