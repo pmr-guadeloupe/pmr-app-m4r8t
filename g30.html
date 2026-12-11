@@ -3651,7 +3651,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.56";
+const AFFICHAGE_VERSION = "2.57";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11098,7 +11098,14 @@ function trouverPersonne(nomExcel, candidats) {
   }
   return null;
 }
-function comparerPlanningMail(data, plannings, ignores, moisCourant, extraNoms, vus) {
+function comparerPlanningMail(data, plannings, ignores, moisCourant, extraNoms, vus, journal) {
+  const manuel = {};
+  (journal || []).forEach((e) => {
+    if (e && e.p && e.date && e.src !== "mail" && !e.resume) {
+      const k = e.date + "|" + e.p;
+      if (!manuel[k] || e.t > manuel[k]) manuel[k] = e.t;
+    }
+  });
   const blocs = [];
   Object.keys(data || {}).sort().forEach((mois) => {
     const [y, m] = mois.split("-").map((x) => parseInt(x, 10));
@@ -11119,7 +11126,12 @@ function comparerPlanningMail(data, plannings, ignores, moisCourant, extraNoms, 
       for (let d = 1; d <= nbJours; d++) {
         const apres = String(l.jours[d - 1] || "").trim().toUpperCase();
         const avant = plan && plan[p] && plan[p][d] != null ? String(plan[p][d]).trim().toUpperCase() : "";
-        if (apres !== avant) changes.push({ person: p, day: d, avant, apres });
+        if (apres !== avant) {
+          const tMail = bloc.date ? Date.parse(String(bloc.date).replace(" ", "T")) : 0;
+          const tMan = manuel[y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") + "|" + p];
+          if (tMan && tMan > (tMail || 0)) continue;
+          changes.push({ person: p, day: d, avant, apres });
+        }
       }
     });
     if (plan && vus && vus[cle] !== void 0 && String(vus[cle]) === String(bloc.mail)) {
@@ -17596,8 +17608,8 @@ function PMRAgentApp() {
       auto = JSON.parse(localStorage.getItem("pmr_plan_auto_v1") || "{}") || {};
     } catch (e) {
     }
-    return comparerPlanningMail(planMail.data, plannings, planIgnores, (/* @__PURE__ */ new Date()).getFullYear() * 12 + (/* @__PURE__ */ new Date()).getMonth(), addedPeople.map((x) => x.name), { ...auto, ...planMailVu });
-  }, [planMail.data, plannings, planIgnores, addedPeople, planMailVu]);
+    return comparerPlanningMail(planMail.data, plannings, planIgnores, (/* @__PURE__ */ new Date()).getFullYear() * 12 + (/* @__PURE__ */ new Date()).getMonth(), addedPeople.map((x) => x.name), { ...auto, ...planMailVu }, journal);
+  }, [planMail.data, plannings, planIgnores, addedPeople, planMailVu, journal]);
   useEffect(() => {
     const sy = planBlocs.synchro;
     if (!sy || !sy.length || roleReel !== "rds") return;
@@ -17783,7 +17795,14 @@ function PMRAgentApp() {
       const todayRealForSmooth = /* @__PURE__ */ new Date();
       const isSmoothingRealCurrentMonth = todayRealForSmooth.getFullYear() === selectedMonthInfo.year && todayRealForSmooth.getMonth() === selectedMonthInfo.month;
       const firstEditableDayForSmooth = isSmoothingRealCurrentMonth ? todayRealForSmooth.getDate() + 2 : 1;
-      runPostGenerationPipeline(clone, monthFilteredChefs, monthFilteredAgents, monthDays, agentProfiles, { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, minCodeCounts, firstEditableDayForSmooth);
+      [...monthFilteredChefs, ...monthFilteredAgents].forEach((nom) => {
+        if (!clone[nom]) clone[nom] = {};
+      });
+      try {
+        runPostGenerationPipeline(clone, monthFilteredChefs, monthFilteredAgents, monthDays, agentProfiles, { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, minCodeCounts, firstEditableDayForSmooth);
+      } catch (e) {
+        return p;
+      }
       return { ...p, [selectedMonthKey]: clone };
     });
   };
