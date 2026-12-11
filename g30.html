@@ -3651,7 +3651,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.58";
+const AFFICHAGE_VERSION = "2.59";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16551,16 +16551,30 @@ function PlanningChangesBanner({ journal, nom, role }) {
   const auj = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
   const items = (journal || []).filter((e) => e.t > vu && !e.resume && e.date && e.date >= auj && e.p === nom);
   const resume = [];
-  const nbPrec = useRef(items.length);
+  const idsItems = items.map((e) => e.id).join(",");
   useEffect(() => {
-    if (items.length > nbPrec.current) {
+    try {
+      const cle = "pmr_journal_bip|" + (nom || "");
+      let deja = [];
       try {
-        if (localStorage.getItem("pmr_sound_v1") !== "off") playAlertBeep("cascade");
+        deja = JSON.parse(localStorage.getItem(cle) || "[]") || [];
       } catch (e) {
       }
+      const nouveaux = items.filter((e) => !deja.includes(e.id));
+      if (!nouveaux.length) return;
+      localStorage.setItem(cle, JSON.stringify([...deja, ...nouveaux.map((e) => e.id)].slice(-200)));
+      if (localStorage.getItem("pmr_sound_v1") !== "off") {
+        playAlertBeep("cascade");
+        setTimeout(() => {
+          try {
+            playAlertBeep("cascade");
+          } catch (e) {
+          }
+        }, 900);
+      }
+    } catch (e) {
     }
-    nbPrec.current = items.length;
-  }, [items.length]);
+  }, [idsItems, nom]);
   if (!items.length && !resume.length) return null;
   const ok = () => {
     const n = Date.now();
