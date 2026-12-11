@@ -3651,7 +3651,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.57";
+const AFFICHAGE_VERSION = "2.58";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16530,33 +16530,48 @@ function heureCourte(t) {
   return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
 }
 function PlanningChangesBanner({ journal, nom, role }) {
-  const [vu, setVu] = useState(() => {
+  const cleVu = JOURNAL_VU_LS + "|" + (nom || "");
+  const lireVu = () => {
     try {
-      const v = localStorage.getItem(JOURNAL_VU_LS);
+      const v = localStorage.getItem(cleVu);
       if (v == null) {
-        localStorage.setItem(JOURNAL_VU_LS, String(Date.now()));
+        localStorage.setItem(cleVu, String(Date.now()));
         return Date.now();
       }
       return Number(v) || 0;
     } catch (e) {
       return Date.now();
     }
-  });
+  };
+  const [vu, setVu] = useState(lireVu);
+  useEffect(() => {
+    setVu(lireVu());
+  }, [cleVu]);
   const d0 = /* @__PURE__ */ new Date();
   const auj = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
-  const items = (journal || []).filter((e) => e.t > vu && !e.resume && e.date && e.date >= auj && (role !== "agent" || e.p === nom));
-  const resume = role !== "agent" ? (journal || []).filter((e) => e.t > vu && e.resume) : [];
+  const items = (journal || []).filter((e) => e.t > vu && !e.resume && e.date && e.date >= auj && e.p === nom);
+  const resume = [];
+  const nbPrec = useRef(items.length);
+  useEffect(() => {
+    if (items.length > nbPrec.current) {
+      try {
+        if (localStorage.getItem("pmr_sound_v1") !== "off") playAlertBeep("cascade");
+      } catch (e) {
+      }
+    }
+    nbPrec.current = items.length;
+  }, [items.length]);
   if (!items.length && !resume.length) return null;
   const ok = () => {
     const n = Date.now();
     try {
-      localStorage.setItem(JOURNAL_VU_LS, String(n));
+      localStorage.setItem(cleVu, String(n));
     } catch (e) {
     }
     setVu(n);
   };
   const montrer = items.slice(0, 10);
-  return /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "📅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, role === "agent" ? "Votre planning a été modifié" : "Le planning a été modifié"), resume.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, e.texte, " (", heureCourte(e.t), ")")), montrer.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, role === "agent" ? "" : e.p + " · ", dateCourte(e.date), " : ", e.av || "—", " → ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)" } }, e.ap || "—"))), items.length > montrer.length && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)" } }, "… et ", items.length - montrer.length, " autre(s) — voir l'onglet Planning")), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
+  return /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "📅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Votre planning a été modifié"), resume.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, e.texte, " (", heureCourte(e.t), ")")), montrer.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, dateCourte(e.date), " : ", e.av || "—", " → ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)" } }, e.ap || "—"))), items.length > montrer.length && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)" } }, "… et ", items.length - montrer.length, " autre(s) — voir l'onglet Planning")), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
 const RENF_VUS_LS = "pmr_renf_vus";
 function listeRenforts(ajust) {
