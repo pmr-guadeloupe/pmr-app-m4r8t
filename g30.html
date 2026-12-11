@@ -3651,7 +3651,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.53";
+const AFFICHAGE_VERSION = "2.54";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10290,7 +10290,7 @@ function BarreSections({ items }) {
 function FlightColumn({ secId, debarquables, title, icon, groups, emptyLabel, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateTime, onFinishGroup, onReopenGroup, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, onQuickAddMission, highlightFlight, readOnly, agentOptions, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, canCloseFlights, onViewAgentWorkload }) {
   const sortedGroups = useMemo(() => [...groups].sort((a, b) => sortTimeFor(a[0]) - sortTimeFor(b[0])), [groups]);
   const [showDeb, setShowDeb] = useState(false);
-  return /* @__PURE__ */ React.createElement("div", { style: { flex: "1 1 min(100%, 340px)", minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { id: secId, style: { height: 36, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 } }, icon, title, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", groups.reduce((s, g) => s + g.length, 0), ")"), debarquables && (() => {
+  return /* @__PURE__ */ React.createElement("div", { style: { flex: typeof window !== "undefined" && window.innerWidth < 600 ? "1 1 100%" : "1 1 calc(50% - 6px)", minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { id: secId, style: { height: 36, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 } }, icon, title, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", groups.reduce((s, g) => s + g.length, 0), ")"), debarquables && (() => {
     const w = typeof window !== "undefined" && window.__pmrWho || {};
     return (w.role === "chef" || w.role === "rds") && !readOnly ? /* @__PURE__ */ React.createElement("button", { onClick: () => setShowDeb(true), style: { marginLeft: "auto", background: "none", border: "1px solid #E0252B", color: "#E0252B", borderRadius: 7, padding: "4px 11px", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Vol à débarquer") : null;
   })()), showDeb && /* @__PURE__ */ React.createElement(DebarquerModal, { groups: debarquables, onClose: () => setShowDeb(false) }), sortedGroups.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, emptyLabel) : sortedGroups.map((g) => /* @__PURE__ */ React.createElement(
@@ -11758,34 +11758,6 @@ function SharedDayView({
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "flightBoard", size: 18 }),
     "Vols"
-  ), /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => setActiveTab("embarq"),
-      title: "Embarquement",
-      style: {
-        position: "relative",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 4,
-        width: 76,
-        padding: "10px 4px",
-        background: activeTab === "embarq" ? "#E0546B" : nbAReprendre > 0 ? "#E0546B33" : "var(--bg-surface)",
-        color: activeTab === "embarq" ? "#1B2433" : nbAReprendre > 0 ? "#E0546B" : "var(--text-secondary)",
-        border: `2px solid ${nbAReprendre > 0 || activeTab === "embarq" ? "#E0546B" : "var(--border-color)"}`,
-        borderRadius: 10,
-        fontSize: 11,
-        lineHeight: 1.15,
-        fontWeight: 700,
-        cursor: "pointer",
-        textAlign: "center",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 18 }),
-    "Embarquement",
-    nbAReprendre > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -7, right: -7, background: "#A8283B", color: "#fff", borderRadius: 999, minWidth: 20, height: 20, display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 700, padding: "0 5px" } }, nbAReprendre)
   ), showMineTab && /* @__PURE__ */ React.createElement(
     "button",
     {
