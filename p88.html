@@ -3651,7 +3651,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.69";
+const AFFICHAGE_VERSION = "2.70";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16267,6 +16267,37 @@ function syncAllege(r) {
   });
   return o;
 }
+const SYNC_BASE_KEY = "pmr_sync_base_v1";
+function fusion3(b, l, r) {
+  const same = (x, y) => JSON.stringify(x === void 0 ? null : x) === JSON.stringify(y === void 0 ? null : y);
+  if (same(l, b)) return r === void 0 ? l : r;
+  if (same(r, b)) return l;
+  if (same(l, r)) return l;
+  const isO = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (isO(l) && isO(r)) {
+    const bb = isO(b) ? b : {};
+    const out = {};
+    (/* @__PURE__ */ new Set([...Object.keys(l), ...Object.keys(r)])).forEach((k) => {
+      const v = fusion3(bb[k], l[k], r[k]);
+      if (v !== void 0) out[k] = v;
+    });
+    return out;
+  }
+  if (Array.isArray(l) && Array.isArray(r)) {
+    const bb = Array.isArray(b) ? b : [];
+    const sj = (x) => JSON.stringify(x);
+    const sb = new Set(bb.map(sj)), sl = new Set(l.map(sj)), sr = new Set(r.map(sj));
+    const out = [];
+    r.forEach((x) => {
+      if (!(sb.has(sj(x)) && !sl.has(sj(x)))) out.push(x);
+    });
+    l.forEach((x) => {
+      if (!sr.has(sj(x)) && !sb.has(sj(x))) out.push(x);
+    });
+    return out;
+  }
+  return l;
+}
 function useSyncEtat(requests, setRequests, ov, setOv) {
   const [etat, setEtat] = useState({ ok: null, quand: null });
   const st = useRef(null);
@@ -16280,7 +16311,12 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
       m = JSON.parse(localStorage.getItem(SYNC_M_KEY) || "{}") || {};
     } catch (e) {
     }
-    st.current = { vu: null, sale, m, sm: 0, busy: false, req: requests, timer: null, dvu: null, dsale: false, ov };
+    let base = {};
+    try {
+      base = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || "{}") || {};
+    } catch (e) {
+    }
+    st.current = { vu: null, sale, m, base, sm: 0, busy: false, req: requests, timer: null, dvu: null, dsale: false, ov };
   }
   const s = st.current;
   s.req = requests;
@@ -16289,6 +16325,11 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
     try {
       localStorage.setItem(SYNC_PENDING_KEY, JSON.stringify(s.sale));
       localStorage.setItem(SYNC_M_KEY, JSON.stringify(s.m));
+      const bs = {};
+      Object.keys(s.sale).forEach((k) => {
+        if (s.base[k] !== void 0) bs[k] = s.base[k];
+      });
+      localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(bs));
     } catch (e) {
     }
   };
@@ -16298,10 +16339,49 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
     if (!src || !src.url || !src.token) return;
     s.busy = true;
     try {
+      const fus = {};
+      const sales = Object.keys(s.sale).filter((k) => !k.startsWith("D|"));
+      if (sales.length) {
+        try {
+          const r0 = await fetch(src.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: src.token, action: "etat", since: 0, push: [] }) }).then((r) => r.json());
+          if (r0 && r0.ok) {
+            (r0.items || []).forEach((it) => {
+              const k = String(it.k);
+              if (!s.sale[k]) return;
+              const loc = s.req.find((x) => syncCle(x) === k);
+              if (!loc) return;
+              let remote = null;
+              try {
+                remote = JSON.parse(it.j);
+              } catch (e) {
+                return;
+              }
+              if (!remote) return;
+              const mem = s.base[k] !== void 0 ? (() => {
+                try {
+                  return JSON.parse(s.base[k]);
+                } catch (e) {
+                  return void 0;
+                }
+              })() : void 0;
+              const merged = fusion3(mem, syncAllege(loc), remote);
+              fus[k] = { j: merged, m: Math.max(Date.now(), Number(it.m) + 1, s.m[k] || 0) };
+              const nr = { ...loc, ...merged, id: loc.id };
+              s.vu && (s.vu[k] = JSON.stringify(syncAllege(nr)));
+              setRequests((rs) => rs.map((x) => syncCle(x) === k ? { ...x, ...merged, id: x.id } : x));
+            });
+          }
+        } catch (e) {
+        }
+      }
       const push = Object.keys(s.sale).map((k) => {
+        if (fus[k]) return { k, j: JSON.stringify(fus[k].j), m: fus[k].m };
         const r = s.req.find((x) => syncCle(x) === k);
         return r ? { k, j: JSON.stringify(syncAllege(r)), m: s.m[k] || Date.now() } : null;
       }).filter(Boolean);
+      push.forEach((p) => {
+        if (fus[p.k]) s.m[p.k] = p.m;
+      });
       const keyD = "D|" + todayDateKey();
       let pushD = null;
       if (s.dsale) {
@@ -16315,7 +16395,10 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
       }
       push.forEach((p) => {
         if (p.k === keyD) return;
-        if ((s.m[p.k] || 0) === p.m || !s.m[p.k]) delete s.sale[p.k];
+        if ((s.m[p.k] || 0) === p.m || !s.m[p.k]) {
+          delete s.sale[p.k];
+          s.base[p.k] = p.j;
+        }
       });
       if (pushD && (s.m[keyD] || 0) === pushD.m) s.dsale = false;
       s.sm = res.now;
@@ -16338,7 +16421,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
             j = JSON.parse(it.j);
           } catch (e) {
           }
-          return [it.k, { m: it.m, j }];
+          return [it.k, { m: it.m, j, raw: it.j }];
         }));
         setRequests((rs) => {
           let change = false;
@@ -16351,6 +16434,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
             const fusion = { ...r, ...it.j, id: r.id };
             const sig = JSON.stringify(syncAllege(fusion));
             s.m[k] = it.m;
+            s.base[k] = it.raw;
             if (s.vu) s.vu[k] = sig;
             if (sig === JSON.stringify(syncAllege(r))) return r;
             change = true;
@@ -16362,6 +16446,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
               out.push(it.j);
               change = true;
               s.m[k] = it.m;
+              s.base[k] = it.raw;
               if (s.vu) s.vu[k] = JSON.stringify(syncAllege(it.j));
             }
           });
@@ -16387,7 +16472,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
         s.vu[k] = sig;
         if (!premier && !String(r.id).startsWith("PMR-GOO-") && !String(r.id).startsWith("PMR-IMP-") && !s.sale[k]) {
           s.sale[k] = 1;
-          s.m[k] = Date.now();
+          s.m[k] = Math.max(Date.now(), (s.m[k] || 0) + 1);
           nouveau = true;
         }
         return;
@@ -16411,7 +16496,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
         }
         if (!soloAuto) {
           s.sale[k] = 1;
-          s.m[k] = Date.now();
+          s.m[k] = Math.max(Date.now(), (s.m[k] || 0) + 1);
           nouveau = true;
         }
       }
