@@ -407,7 +407,9 @@ function fusionGoogle(gardees, added) {
 }
 function majHeuresGoogle(rs, added) {
   const parCle = new Map(added.map((x) => [fichKey(x), x]));
-  return rs.filter((r) => !(added.length && String(r.id).startsWith("PMR-GOO-") && r.status === "waiting" && !parCle.has(fichKey(r)))).map((r) => {
+  const debutAuj = /* @__PURE__ */ new Date();
+  debutAuj.setHours(0, 0, 0, 0);
+  return rs.filter((r) => !(added.length && String(r.id).startsWith("PMR-GOO-") && r.status === "waiting" && r.time >= debutAuj.getTime() && !parCle.has(fichKey(r)))).map((r) => {
     if (!String(r.id).startsWith("PMR-GOO-")) return r;
     const n = parCle.get(fichKey(r));
     if (!n) return r;
@@ -3651,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.70";
+const AFFICHAGE_VERSION = "2.71";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
