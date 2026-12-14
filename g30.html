@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.94";
+const AFFICHAGE_VERSION = "2.95";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9221,7 +9221,7 @@ function buildLogEntriesForRequest(r) {
       entries.push({ id: r.id, phase: r.phase, agent: r.cardAgent, label: "Embarquement (carte)", pickup: r.cardAt, end: null, handedOff: true, flight: r.flight, passenger: r.passenger, type: r.type, passageFacilite: r.passageFacilite, noShow: r.noShow, kind: r.kind, time: r.time, notes: r.notes });
     }
     if (r.phase === "boarding" && r.assignedAt != null) {
-      entries.push({ id: r.id, phase: r.phase, agent: r.agent, label: "Embarquement", seatOnly: !!r.seatOnly || r.status === "done" && !!r.assignedAt && !!r.doneAt && Math.abs(r.doneAt - r.assignedAt) < 2e3, pickup: r.assignedAt, end: r.doneAt ?? null, flight: r.flight, passenger: r.passenger, type: r.type, passageFacilite: r.passageFacilite, noShow: r.noShow, kind: r.kind, time: r.time, notes: r.notes });
+      entries.push({ id: r.id, phase: r.phase, agent: r.agent, label: "Embarquement", seatOnly: !!r.seatOnly || r.status === "done" && !!r.assignedAt && !!r.doneAt && Math.abs(r.doneAt - r.assignedAt) < 2e3 || r.status === "done" && r.firstDoneAt != null && r.assignedAt != null && r.assignedAt < r.firstDoneAt, pickup: r.assignedAt, end: r.doneAt ?? null, flight: r.flight, passenger: r.passenger, type: r.type, passageFacilite: r.passageFacilite, noShow: r.noShow, kind: r.kind, time: r.time, notes: r.notes });
     }
   }
   entries.forEach((en) => {
@@ -12806,7 +12806,7 @@ function computeAgentMonthDetail(requests, monthKey) {
     };
     if (r.status === "done" && r.doneAt != null && !r.sautPhase) {
       if (r.kind === "arrival") addMin(r.agent, "arrMin", (r.doneAt - (r.startedAt || r.assignedAt || r.doneAt)) / 6e4);
-      else if (r.phase === "boarding" && r.assignedAt != null && !r.seatOnly && r.doneAt - r.assignedAt >= 2e3) addMin(r.agent, "embMin", (r.doneAt - r.assignedAt) / 6e4);
+      else if (r.phase === "boarding" && r.assignedAt != null && !r.seatOnly && r.doneAt - r.assignedAt >= 2e3 && !(r.firstDoneAt != null && r.assignedAt < r.firstDoneAt)) addMin(r.agent, "embMin", (r.doneAt - r.assignedAt) / 6e4);
     }
     if (r.kind !== "arrival" && r.hallAssignedAt != null && r.firstDoneAt != null) addMin(r.agentPrev || r.agent, "salleMin", (r.firstDoneAt - r.hallAssignedAt) / 6e4);
     if (r.agent) {
