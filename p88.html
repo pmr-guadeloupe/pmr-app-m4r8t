@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.87";
+const AFFICHAGE_VERSION = "2.88";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12968,44 +12968,28 @@ function PonctualiteView({ robotStats, pointage }) {
         if (k.startsWith(prefix)) manual[Number(k.slice(prefix.length))] = v;
       });
       const { rows } = computeIndividualPointageRows(person, monthPlanning, p.timeLogs, byPerson[person] || [], sel.year, sel.month, daysInMonth, p.contractHours, manual);
-      let rj = 0, rh = 0, cpJ = 0, cpH = 0, amJ = 0, amH = 0, auJ = 0, auH = 0, chJ = 0, chH = 0, inJ = 0, inH = 0;
+      let rj = 0, rh = 0, ij = 0, ih = 0;
       rows.forEach((r) => {
-        const ecart = Math.max(0, (r.plannedHours || 0) - (r.workedHours || 0));
-        if (r.isPastOrToday && r.hasAnySession && (r.plannedHours || 0) > 0 && ecart > 0.01 && (r.observation === "RECUP" || r.observation === "" || r.observation === "—" || !r.observation)) {
+        const prevu = r.plannedHours || 0;
+        const ecart = Math.max(0, prevu - (r.workedHours || 0));
+        if (!r.isPastOrToday || prevu <= 0) return;
+        const libre = r.observation === "RECUP" || r.observation === "" || r.observation === "—" || !r.observation;
+        if (r.observation === "INJUSTIFIE") {
+          ij += 1;
+          ih += ecart;
+        } else if (libre && !r.hasAnySession) {
+          ij += 1;
+          ih += prevu;
+        } else if (libre && ecart > 0.01) {
           rj += 1;
           rh += ecart;
         }
-        cpJ += r.cpDays || 0;
-        cpH += r.cp || 0;
-        if ((r.amAtCm || 0) > 0) {
-          amJ += 1;
-          amH += r.amAtCm;
-        }
-        if ((r.autres || 0) > 0) {
-          auJ += 1;
-          auH += r.autres;
-        }
-        if ((r.covid || 0) > 0) {
-          chJ += 1;
-          chH += r.covid;
-        }
-        if ((r.injustifie || 0) > 0) {
-          inJ += 1;
-          inH += r.injustifie;
-        }
       });
-      return {
-        name: person,
-        fonction: chefs.includes(person) ? "Chef d'équipe" : "Agent",
-        retards: fmtJoursHeures(rj, rh),
-        cp: fmtJoursHeures(cpJ, cpH),
-        maladie: fmtJoursHeures(amJ, amH),
-        autres: fmtJoursHeures(auJ, auH),
-        chomage: fmtJoursHeures(chJ, chH),
-        injustifie: fmtJoursHeures(inJ, inH)
-      };
+      return { name: person, fonction: chefs.includes(person) ? "Chef d'équipe" : "Agent", rj, rh, ij, ih, retardsJ: rj ? rj + " j" : "—", retardsH: rj ? fmtHeuresMin(rh) : "—", injJ: ij ? ij + " j" : "—", injH: ij ? fmtHeuresMin(ih) : "—" };
     });
   }, [sel, monthPlanning, p.timeLogs, p.absences, p.activeChefs, p.activeAgents, p.contractHours, p.manualObservations]);
+  const rowsRetards = rowsPresence.filter((x) => x.rj > 0).sort((x, y) => y.rh - x.rh);
+  const rowsInjust = rowsPresence.filter((x) => x.ij > 0).sort((x, y) => y.ih - x.ih);
   const ag = (robotStats.agents[moisRobot] || {}).agents || [];
   let sa = 0, na = 0, ss = 0, ns = 0;
   const rowsTemps = ag.map((a) => {
@@ -13032,15 +13016,16 @@ function PonctualiteView({ robotStats, pointage }) {
     fontWeight: 700,
     cursor: "pointer",
     textTransform: "capitalize"
-  } }, o.label)), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 13px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ces tableaux"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Retards / écarts"), " : jours où l'agent (ou le chef d'équipe) a fait moins d'heures que prévu au planning, sans absence déclarée. Affiché en jours, puis en heures et minutes (heures prévues moins heures pointées)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Absences"), " : congés payés, maladie / accident / maternité, autres absences, chômage technique, absences injustifiées. Chaque case donne les jours puis les heures et minutes équivalentes (valeurs du tableau officiel des codes)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Temps moyen d'une arrivée"), " : de la prise en charge à l'avion jusqu'à la fin de l'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Temps moyen de prise en charge au départ"), " : du moment où l'agent prend le passager jusqu'à son passage en salle d'embarquement.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "ponctualite_" + (sel ? sel.key : ""), title: "Retards et absences — " + (sel ? sel.label : ""), rows: rowsPresence, columns: [
+  } }, o.label)), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 13px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ces tableaux"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Retards"), " : jours où le collègue a pointé mais a fait moins d'heures que prévu au planning (arrivé tard ou parti plus tôt), sans justification. L'équivalent total est la somme des heures manquantes sur le mois."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Absences injustifiées"), " : jours prévus au planning sans aucun pointage et sans justification (ni congé payé, ni maladie, ni autre absence), ou marqués « Injustifiée » par le RDS. Les congés et arrêts maladie ne sont volontairement pas comptés ici."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Temps moyen d'une arrivée"), " : de la prise en charge à l'avion jusqu'à la fin de l'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Temps moyen de prise en charge au départ"), " : du moment où l'agent prend le passager jusqu'à son passage en salle d'embarquement.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "retards_" + (sel ? sel.key : ""), title: "Retards — " + (sel ? sel.label : ""), rows: rowsRetards, columns: [
     { key: "name", label: "Nom" },
     { key: "fonction", label: "Fonction" },
-    { key: "retards", label: "Retards / écarts" },
-    { key: "cp", label: "Congés payés" },
-    { key: "maladie", label: "Maladie / AT / CM" },
-    { key: "autres", label: "Autres absences" },
-    { key: "chomage", label: "Chômage tech." },
-    { key: "injustifie", label: "Injustifiées" }
+    { key: "retardsJ", label: "Jours de retard" },
+    { key: "retardsH", label: "Équivalent total (heures)" }
+  ] }), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "injustifies_" + (sel ? sel.key : ""), title: "Absences injustifiées — " + (sel ? sel.label : ""), rows: rowsInjust, columns: [
+    { key: "name", label: "Nom" },
+    { key: "fonction", label: "Fonction" },
+    { key: "injJ", label: "Jours d'absence" },
+    { key: "injH", label: "Équivalent total (heures)" }
   ] }), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "temps_moyens_" + (moisRobot || ""), title: "Temps moyens de prise en charge — " + (sel ? sel.label : ""), rows: rowsTemps, columns: [
     { key: "name", label: "Agent" },
     { key: "arrN", label: "Arrivées mesurées" },
@@ -13255,7 +13240,7 @@ function StatsView({ pointage, requests, onlyPerson, onlyPlatform }) {
   }, style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 10px", fontSize: 13 } }, agentMonthChoices.map((mo) => {
     const [yy, mm] = mo.split("-").map(Number);
     return /* @__PURE__ */ React.createElement("option", { key: mo, value: mo }, MONTH_LABELS_FULL_FR[mm - 1], " ", yy);
-  })), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "Actualiser"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, robotStats.charge ? "Chargement…" : robotStats.erreur ? "⚠ " + robotStats.erreur : "")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ce tableau"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Total"), " : nombre de passagers que l'agent a réellement pris en charge dans le mois (un passager repris par un collègue compte pour chacun des deux ; les No Show et les fiches supprimées ne comptent pas)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Arrivées / Départs"), " : le sens du vol (Arrivées + Départs = Total)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "STCR, WCHR, WCHS, WCHC"), " : le type d'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Autres"), " = BLND, DEAF, DPNA, MAAS."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "PF"), " (passages facilités) : seulement pour les passagers non conformes (NC)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Retards"), " : passagers affectés à l'agent trop tard (moins de 20 min avant l'heure d'un départ, ou plus de 20 min après l'heure d'une arrivée)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "No Show"), " : passagers affectés à l'agent mais non pris en charge (non comptés dans le Total)."), /* @__PURE__ */ React.createElement("div", null, "Calculé par le robot sur le mois entier, à la date du vol. Mis à jour à chaque ouverture, au plus tard toutes les 5 minutes.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "agents_" + personnelMonth, title: "Prises en charge par agent — " + personnelLabel, rows: agentSimpleRows, columns: [
+  })), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "Actualiser"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, robotStats.charge ? "Chargement…" : robotStats.erreur ? "⚠ " + robotStats.erreur : "")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ce tableau"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Total"), " : nombre de passagers que l'agent a réellement pris en charge dans le mois (un passager repris par un collègue compte pour chacun des deux ; les No Show et les fiches supprimées ne comptent pas)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Arrivées / Départs"), " : le sens du vol (Arrivées + Départs = Total)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "STCR, WCHR, WCHS, WCHC"), " : le type d'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Autres"), " = BLND, DEAF, DPNA, MAAS."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "PF"), " (passages facilités) : seulement pour les passagers non conformes (NC)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "No Show"), " : passagers affectés à l'agent mais non pris en charge (non comptés dans le Total)."), /* @__PURE__ */ React.createElement("div", null, "Calculé par le robot sur le mois entier, à la date du vol. Mis à jour à chaque ouverture, au plus tard toutes les 5 minutes.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "agents_" + personnelMonth, title: "Prises en charge par agent — " + personnelLabel, rows: agentSimpleRows, columns: [
     { key: "name", label: "Agent" },
     { key: "total", label: "Total" },
     { key: "arrivees", label: "Arrivées" },
@@ -13266,7 +13251,6 @@ function StatsView({ pointage, requests, onlyPerson, onlyPlatform }) {
     { key: "wchc", label: "WCHC" },
     { key: "autres", label: "Autres" },
     { key: "pf", label: "PF (NC)" },
-    { key: "retards", label: "Retards" },
     { key: "noShow", label: "No Show" }
   ] })), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "block" : "none" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 16 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 } }, "Mois :"), /* @__PURE__ */ React.createElement("select", { value: personnelMonth, onChange: (e) => {
     setPersonnelMonth(e.target.value);
