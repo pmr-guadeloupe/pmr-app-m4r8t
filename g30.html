@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.82";
+const AFFICHAGE_VERSION = "2.83";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -8828,6 +8828,9 @@ const COMPANY_NAMES = {
   LE: "St Barth Executive",
   S6: "Sunrise Airways",
   TS: "Air Transat",
+  AC: "Air Canada",
+  AA: "American Airlines",
+  BW: "Caribbean Airlines",
   SS: "Corsair"
 };
 function companyNameFor(flight) {
@@ -12833,6 +12836,95 @@ function computeAgentMonthDetail(requests, monthKey) {
   });
   return { rows, dayRows, dayCount };
 }
+const STATS_MOIS_DEPART = "2026-12";
+function nomCompagnie(code) {
+  return COMPANY_NAMES[code] || companyNameFor(code);
+}
+function useStatsRobot() {
+  const [data, setData] = useState({});
+  const [erreur, setErreur] = useState("");
+  const [charge, setCharge] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let vivant = true;
+    const lire = () => {
+      const s = sourceGoogle();
+      const mois = [];
+      const d = /* @__PURE__ */ new Date();
+      const fin = d.getFullYear() * 12 + d.getMonth();
+      const [y0, m0] = STATS_MOIS_DEPART.split("-").map(Number);
+      for (let k = y0 * 12 + (m0 - 1); k <= fin; k++) mois.push(Math.floor(k / 12) + "-" + ("0" + (k % 12 + 1)).slice(-2));
+      setCharge(true);
+      Promise.all(mois.map((mo) => fetch(`${s.url}?token=${encodeURIComponent(s.token)}${cleParam()}&action=stats&mois=${mo}`).then((r) => r.json()).then((x) => [mo, x]))).then((rs) => {
+        if (!vivant) return;
+        const o = {};
+        let err = "";
+        rs.forEach(([mo, x]) => {
+          if (x && x.erreur) err = String(x.erreur);
+          else if (x) o[mo] = x;
+        });
+        setData(o);
+        setErreur(err);
+      }).catch(() => {
+        if (vivant) setErreur("Connexion impossible");
+      }).then(() => {
+        if (vivant) setCharge(false);
+      });
+    };
+    lire();
+    const t = setInterval(lire, 5 * 60 * 1e3);
+    return () => {
+      vivant = false;
+      clearInterval(t);
+    };
+  }, [tick]);
+  return { data, erreur, charge, recharger: () => setTick((x) => x + 1) };
+}
+function platformFromRobot(s) {
+  const out = { byCompany: {}, byType: {}, byChairCategory: {}, totalC: 0, totalNC: 0, total: 0, noShowC: 0, noShowNC: 0 };
+  if (!s) return out;
+  out.total = s.total;
+  out.totalC = s.confTraites + s.confNoShow;
+  out.totalNC = s.ncTraites + s.ncNoShow;
+  out.noShowC = s.confNoShow;
+  out.noShowNC = s.ncNoShow;
+  Object.entries(s.byCompany || {}).forEach(([code, b]) => {
+    const nom = nomCompagnie(code);
+    const o = out.byCompany[nom] = out.byCompany[nom] || { total: 0, done: 0, conforme: 0, nonConforme: 0, arrival: 0, departure: 0 };
+    o.total += b.total;
+    o.done += b.confTraites + b.ncTraites;
+    o.conforme += b.confTraites + b.confNoShow;
+    o.nonConforme += b.ncTraites + b.ncNoShow;
+    o.arrival += b.arrivees;
+    o.departure += b.departs;
+  });
+  Object.entries(s.byChair || {}).forEach(([t, b]) => {
+    const o = { total: b.total, conforme: b.confTraites + b.confNoShow, nonConforme: b.ncTraites + b.ncNoShow };
+    out.byChairCategory[t] = o;
+    out.byType[t] = { ...o };
+  });
+  return out;
+}
+function rollupFromRobot(data) {
+  return Object.keys(data).sort().filter((mo) => data[mo] && data[mo].total > 0).map((mo) => {
+    const s = data[mo];
+    const byCompany = {};
+    Object.entries(s.byCompany || {}).forEach(([code, b]) => {
+      const nom = nomCompagnie(code);
+      const t = byCompany[nom] = byCompany[nom] || { total: 0, confTraites: 0, confNoShow: 0, ncTraites: 0, ncNoShow: 0 };
+      t.total += b.total;
+      t.confTraites += b.confTraites;
+      t.confNoShow += b.confNoShow;
+      t.ncTraites += b.ncTraites;
+      t.ncNoShow += b.ncNoShow;
+    });
+    const byChairCategory = {};
+    Object.entries(s.byChair || {}).forEach(([k, b]) => {
+      byChairCategory[k] = { total: b.total, confTraites: b.confTraites, confNoShow: b.confNoShow, ncTraites: b.ncTraites, ncNoShow: b.ncNoShow };
+    });
+    return { month: mo, total: s.total, confTraites: s.confTraites, confNoShow: s.confNoShow, ncTraites: s.ncTraites, ncNoShow: s.ncNoShow, byCompany, byChairCategory };
+  });
+}
 function StatsView({ requests, onlyPerson }) {
   const [statsGroup, setStatsGroup] = useState(onlyPerson ? "personnel" : "exploitation");
   const [personnelMonth, setPersonnelMonth] = useState(() => monthKeyOf(Date.now()));
@@ -12840,12 +12932,14 @@ function StatsView({ requests, onlyPerson }) {
   const [ficheAgent, setFicheAgent] = useState(null);
   const [statsTab, setStatsTab] = useState(onlyPerson ? "agents" : "plateforme");
   const { byAgent, byChef } = useMemo(() => computeAgentStats(requests), [requests]);
-  const { byCompany, byType, byChairCategory, totalC, totalNC, total, noShowC, noShowNC } = useMemo(() => computePlatformStats(requests), [requests]);
-  const pfTotal = requests.filter((r) => r.pfAgent && r.conformity !== "C").length;
-  const ncDepart = requests.filter((r) => r.kind !== "arrival" && r.conformity === "NC").length;
+  const robotStats = useStatsRobot();
+  const [moisPlat, setMoisPlat] = useState(() => monthKeyOf(Date.now()));
+  const statsM = robotStats.data[moisPlat] || null;
+  const { byCompany, byType, byChairCategory, totalC, totalNC, total, noShowC, noShowNC } = useMemo(() => platformFromRobot(statsM), [statsM]);
+  const pfTotal = statsM ? statsM.pf || 0 : 0;
+  const ncDepart = statsM ? statsM.ncDepart || 0 : 0;
   const pfPct = ncDepart > 0 ? Math.round(pfTotal / ncDepart * 100) + " %" : "—";
-  const statsHistory = useMemo(() => loadStatsHistory(), [requests]);
-  const monthlyRollup = useMemo(() => computeMonthlyRollup(statsHistory), [statsHistory]);
+  const monthlyRollup = useMemo(() => rollupFromRobot(robotStats.data), [robotStats.data]);
   const yearlyReport = useMemo(() => computeYearlyReportRows(monthlyRollup), [monthlyRollup]);
   const [reportYear, setReportYear] = useState(() => String((/* @__PURE__ */ new Date()).getFullYear()));
   const availableReportYears = yearlyReport.years.length > 0 ? yearlyReport.years : [reportYear];
@@ -13044,7 +13138,10 @@ function StatsView({ requests, onlyPerson }) {
     { key: "name", label: "Chef d'équipe" },
     { key: "total", label: "Attribuées" },
     { key: "done", label: "Terminées" }
-  ] })), statsTab === "plateforme" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 18 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Total passagers PMR", value: total }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Conformes", value: totalC, color: "#2BA84A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes", value: totalNC, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Taux de conformité", value: `${pctConforme}%` }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Passages facilités (PF)", value: pfTotal, color: "#9B7FE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes au départ en PF", value: pfPct, color: "#9B7FE0" })), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Nombre de demandes d'assistance par compagnie"), companyDonutData.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune donnée pour le moment.") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement(DonutChart, { data: companyDonutData }), /* @__PURE__ */ React.createElement(DonutLegend, { data: companyDonutData, total }))), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "exploitation_compagnies", title: "% PHMR conforme / non conforme par compagnie", rows: companyRows, columns: [
+  ] })), statsTab === "plateforme" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 } }, "Mois :"), /* @__PURE__ */ React.createElement("select", { value: moisPlat, onChange: (e) => setMoisPlat(e.target.value), style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 10px", fontSize: 13 } }, [.../* @__PURE__ */ new Set([moisPlat, ...Object.keys(robotStats.data)])].sort().reverse().map((mo) => {
+    const [yy, mm] = mo.split("-").map(Number);
+    return /* @__PURE__ */ React.createElement("option", { key: mo, value: mo }, MONTH_LABELS_FULL_FR[mm - 1], " ", yy);
+  })), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "Actualiser"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, robotStats.charge ? "Chargement…" : robotStats.erreur ? "⚠ " + robotStats.erreur : statsM ? "Archive : " + statsM.lignes + " fiches, du " + (statsM.premierJour || "—") + " au " + (statsM.dernierJour || "—") : "Aucune donnée pour ce mois")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)", marginBottom: 14 } }, "Chaque fiche est comptée une seule fois, à sa date de vol (un transit ou un passager débarqué = 2 fiches : arrivée + départ). Civières (STCR) et fiches supprimées exclues. No Show = passager non pris en charge dans l'appli (ou annulé). Mois complet, du 1er au dernier jour, vols à venir compris."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 18 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Total passagers PMR", value: total }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Conformes", value: totalC, color: "#2BA84A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes", value: totalNC, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Taux de conformité", value: `${pctConforme}%` }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Passages facilités (PF)", value: pfTotal, color: "#9B7FE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes au départ en PF", value: pfPct, color: "#9B7FE0" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "No Show", value: noShowC + noShowNC, color: "#E0A53A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Arrivées", value: statsM ? statsM.arrivees : 0 }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Départs", value: statsM ? statsM.departs : 0 })), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Nombre de demandes d'assistance par compagnie"), companyDonutData.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune donnée pour le moment.") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement(DonutChart, { data: companyDonutData }), /* @__PURE__ */ React.createElement(DonutLegend, { data: companyDonutData, total }))), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "exploitation_compagnies", title: "% PHMR conforme / non conforme par compagnie", rows: companyRows, columns: [
     { key: "name", label: "Compagnie" },
     { key: "total", label: "Passagers" },
     { key: "conforme", label: "Conformes" },
@@ -13059,35 +13156,7 @@ function StatsView({ requests, onlyPerson }) {
     { key: "conforme", label: "Conformes" },
     { key: "nonConforme", label: "Non conformes" },
     { key: "pctConforme", label: "% conforme" }
-  ] }), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "No Show (conforme / non conforme)"), noShowC + noShowNC === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucun No Show enregistré pour le moment.") : /* @__PURE__ */ React.createElement(SimpleBarPair, { a: { label: "Conforme", value: noShowC, color: "#2BA84A" }, b: { label: "Non conforme", value: noShowNC, color: "#E0546B" } }))), statsTab === "historique" && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 16, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: {
-    background: "var(--bg-surface)",
-    color: "var(--text-secondary)",
-    border: "1px solid var(--border-color)",
-    borderRadius: 8,
-    padding: "8px 14px",
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Importer un historique (JSON)", /* @__PURE__ */ React.createElement("input", { type: "file", accept: ".json,application/json", style: { display: "none" }, onChange: (e) => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const imported = JSON.parse(String(reader.result));
-        if (!Array.isArray(imported)) throw new Error("format");
-        const { merged, added, kept } = mergeImportedHistory(loadStatsHistory(), imported);
-        saveStatsHistory(merged);
-        alert(`Historique importé : ${added} jour(s) ajouté(s), ${kept} jour(s) déjà présent(s) conservé(s).`);
-        window.location.reload();
-      } catch (err) {
-        alert("Fichier d'historique invalide. Attendu : une liste de journées au format de l'application.");
-      }
-    };
-    reader.readAsText(f);
-    e.target.value = "";
-  } }))), statsTab === "historique" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginBottom: 16 } }, "Historique cumulé automatiquement au fil des jours, enregistré directement dans ce navigateur (aucun export/import nécessaire). Cet historique est propre à cet ordinateur : si l'appli est ouverte sur un autre poste, l'historique n'y est pas partagé."), monthlyRollup.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Pas encore d'historique — la journée d'aujourd'hui vient d'être enregistrée automatiquement, revenez demain pour voir apparaître une première évolution.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Évolution du nombre de PHMR par mois"), /* @__PURE__ */ React.createElement(MonthlyTrendBars, { rollup: monthlyRollup })), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Statistiques PHMR mensuelles"), /* @__PURE__ */ React.createElement(MonthlyRollupTable, { rollup: monthlyRollup })))), statsTab === "rapport" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginBottom: 16 } }, "Reprend la mise en page du compte-rendu mensuel envoyé à l'aéroport de Guadeloupe. Conforme (C) = demande faite 35h ou plus avant le vol. Non conforme (NC) = demande faite moins de 35h avant. Basé sur l'historique cumulé automatiquement dans ce navigateur."), yearlyReport.years.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Pas encore d'historique — revenez dans quelques jours pour voir apparaître les premières données du rapport.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 } }, "Statistiques PHMR mensuelles — comparaison annuelle"), /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 12 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: { textAlign: "left", padding: "0 8px 8px 0", color: "var(--text-muted)", fontSize: 10.5, textTransform: "uppercase", borderBottom: "1px solid var(--border-color)" } }), MONTH_LABELS_FULL_FR.map((m) => /* @__PURE__ */ React.createElement("th", { key: m, style: { textAlign: "right", padding: "0 8px 8px 0", color: "var(--text-muted)", fontSize: 10.5, textTransform: "uppercase", borderBottom: "1px solid var(--border-color)" } }, m)), /* @__PURE__ */ React.createElement("th", { style: { textAlign: "right", padding: "0 0 8px 8px", color: "var(--text-primary)", fontSize: 10.5, textTransform: "uppercase", borderBottom: "1px solid var(--border-color)" } }, "Annuel"))), /* @__PURE__ */ React.createElement("tbody", null, yearlyReport.years.map((year) => {
+  ] }), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "No Show (conforme / non conforme)"), noShowC + noShowNC === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucun No Show enregistré pour le moment.") : /* @__PURE__ */ React.createElement(SimpleBarPair, { a: { label: "Conforme", value: noShowC, color: "#2BA84A" }, b: { label: "Non conforme", value: noShowNC, color: "#E0546B" } }))), false, statsTab === "historique" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginBottom: 16 } }, "Cumul mensuel calculé par le robot depuis l'archive partagée (une fiche = une ligne, comptée une seule fois, à sa date de vol). Identique sur toutes les tablettes. Premier mois : décembre 2026."), monthlyRollup.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Pas encore d'historique — la journée d'aujourd'hui vient d'être enregistrée automatiquement, revenez demain pour voir apparaître une première évolution.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Évolution du nombre de PHMR par mois"), /* @__PURE__ */ React.createElement(MonthlyTrendBars, { rollup: monthlyRollup })), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Statistiques PHMR mensuelles"), /* @__PURE__ */ React.createElement(MonthlyRollupTable, { rollup: monthlyRollup })))), statsTab === "rapport" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginBottom: 16 } }, "Reprend la mise en page du compte-rendu mensuel envoyé à l'aéroport de Guadeloupe. Conforme (C) = demande faite 35h ou plus avant le vol. Non conforme (NC) = demande faite moins de 35h avant. Calculé par le robot depuis l'archive partagée (une fiche comptée une seule fois, à sa date de vol). Premier mois : décembre 2026."), yearlyReport.years.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Pas encore d'historique — revenez dans quelques jours pour voir apparaître les premières données du rapport.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 12 } }, "Statistiques PHMR mensuelles — comparaison annuelle"), /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 12 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: { textAlign: "left", padding: "0 8px 8px 0", color: "var(--text-muted)", fontSize: 10.5, textTransform: "uppercase", borderBottom: "1px solid var(--border-color)" } }), MONTH_LABELS_FULL_FR.map((m) => /* @__PURE__ */ React.createElement("th", { key: m, style: { textAlign: "right", padding: "0 8px 8px 0", color: "var(--text-muted)", fontSize: 10.5, textTransform: "uppercase", borderBottom: "1px solid var(--border-color)" } }, m)), /* @__PURE__ */ React.createElement("th", { style: { textAlign: "right", padding: "0 0 8px 8px", color: "var(--text-primary)", fontSize: 10.5, textTransform: "uppercase", borderBottom: "1px solid var(--border-color)" } }, "Annuel"))), /* @__PURE__ */ React.createElement("tbody", null, yearlyReport.years.map((year) => {
     const y = yearlyReport.byYear[year];
     const subRows = [
       { label: `PHMR ${year}`, values: y.total, annual: y.annualTotal, bold: true },
