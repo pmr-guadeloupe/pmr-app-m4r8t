@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.92";
+const AFFICHAGE_VERSION = "2.93";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -13537,6 +13537,31 @@ function MyPickupsTab({ requests, name, onUndo }) {
   const nbD = entries.filter((e) => e.kind === "departure").length;
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 } }, "Mes prises en charge du jour"), /* @__PURE__ */ React.createElement(Chip, { color: "#4FC7B0" }, nbA, " arrivée", nbA > 1 ? "s" : ""), /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, nbD, " départ", nbD > 1 ? "s" : "")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement(RecapTable, { requests: todayReqs, onUndo, filterAgent: name })));
 }
+function TeamPickupsTab({ requests, onUndo }) {
+  const [off, setOff] = useState(0);
+  const reqsJour = useMemo(() => {
+    const a = startOfDayPlus(off).getTime();
+    const b = startOfDayPlus(off + 1).getTime();
+    return requests.filter((r) => r.time >= a && r.time < b);
+  }, [requests, off]);
+  const groupes = useMemo(() => {
+    const m = {};
+    reqsJour.forEach((r) => {
+      const k = (r.flight || "?") + "|" + (r.kind || "");
+      (m[k] = m[k] || { flight: r.flight || "?", kind: r.kind, time: r.time, reqs: [] }).reqs.push(r);
+      if (r.time < m[k].time) m[k].time = r.time;
+    });
+    return Object.values(m).map((g) => ({ ...g, entries: buildFullLog(g.reqs) })).filter((g) => g.entries.length > 0).sort((x, y) => x.time - y.time);
+  }, [reqsJour]);
+  const nbA = groupes.filter((g) => g.kind === "arrival").reduce((s, g) => s + g.entries.length, 0);
+  const nbD = groupes.filter((g) => g.kind !== "arrival").reduce((s, g) => s + g.entries.length, 0);
+  const jourLabel = startOfDayPlus(off).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 } }, "Prises en charge de l'équipe — ", jourLabel), /* @__PURE__ */ React.createElement(Chip, { color: "#4FC7B0" }, nbA, " arrivée", nbA > 1 ? "s" : ""), /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, nbD, " départ", nbD > 1 ? "s" : ""), [-1, 0].map((o) => /* @__PURE__ */ React.createElement("button", { key: o, onClick: () => setOff(o), style: { background: off === o ? "#4FA3D1" : "var(--bg-surface)", color: off === o ? "var(--bg-page)" : "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "5px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, o === 0 ? "Aujourd'hui" : "Hier"))), groupes.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, "Aucune prise en charge enregistrée pour le moment.") : groupes.map((g) => {
+    const dep = g.kind === "departure";
+    const couleur = dep ? "#2E90FA" : "#9BD14B";
+    return /* @__PURE__ */ React.createElement("div", { key: g.flight + g.kind, style: { background: "var(--bg-surface)", border: "2px solid " + couleur, borderRadius: 12, padding: 14, marginBottom: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement(Icon, { name: dep ? "planeTakeoff" : "planeLanding", size: 22, color: couleur }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 22, color: "var(--text-primary)" } }, g.flight), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13.5, fontWeight: 700, color: "var(--text-secondary)" } }, companyNameFor(g.flight)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-muted)" } }, dep ? "Départ" : "Arrivée", " · ", new Date(g.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })), /* @__PURE__ */ React.createElement(Chip, { color: couleur }, g.entries.length, " prise", g.entries.length > 1 ? "s" : "", " en charge")), /* @__PURE__ */ React.createElement(RecapSubTable, { title: dep ? "Départs" : "Arrivées", icon: /* @__PURE__ */ React.createElement(Icon, { name: dep ? "planeTakeoff" : "planeLanding", size: 15, color: couleur }), entries: g.entries, onUndo }));
+  }));
+}
 function PickupLogView({ requests }) {
   const byAgent = useMemo(() => computeAgentActivityLog(requests), [requests]);
   const agentNames = Object.keys(byAgent).sort((a, b) => byAgent[b].length - byAgent[a].length);
@@ -19661,6 +19686,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     { key: "summary", label: "Résumé par vol", icon: "fileText" },
     { key: "vols", label: "Vols (arrivées et départs)", icon: "flightBoard" },
     { key: "mine", label: "Mes prises en charge", icon: "user" },
+    { key: "team", label: "Prises en charge équipe", icon: "users" },
     { key: "presence", label: "Heures du mois", icon: "clock" }
   ].map((t) => /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRdsTab(t.key), title: t.label, "aria-label": t.label, style: {
     display: "flex",
@@ -19788,7 +19814,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       onChangeNumbered: handleNumberedCodeTimeChange,
       onAddFixed: handleAddFixedCode
     }
-  ), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "embarq") && /* @__PURE__ */ React.createElement(
+  ), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), rdsTab === "team" && /* @__PURE__ */ React.createElement(TeamPickupsTab, { requests, onUndo: handleSmartUndo }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "embarq") && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       externalTab: rdsTab === "summary" ? "summary" : rdsTab === "embarq" ? "embarq" : "day",
