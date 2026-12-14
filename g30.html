@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.86";
+const AFFICHAGE_VERSION = "2.87";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12930,7 +12930,126 @@ function rollupFromRobot(data) {
     return { month: mo, total: s.total, confTraites: s.confTraites, confNoShow: s.confNoShow, ncTraites: s.ncTraites, ncNoShow: s.ncNoShow, byCompany, byChairCategory };
   });
 }
-function StatsView({ requests, onlyPerson }) {
+function fmtHeuresMin(h) {
+  const m = Math.round((h || 0) * 60);
+  return Math.floor(m / 60) + " h " + ("0" + m % 60).slice(-2) + " min";
+}
+function fmtJoursHeures(j, h) {
+  if (!j && (h || 0) < 0.01) return "—";
+  return j + " j · " + fmtHeuresMin(h);
+}
+function fmtDuree(m) {
+  if (m == null || !isFinite(m)) return "—";
+  const r = Math.round(m);
+  return r >= 60 ? r + " min (" + Math.floor(r / 60) + " h " + ("0" + r % 60).slice(-2) + ")" : r + " min";
+}
+function PonctualiteView({ robotStats, pointage }) {
+  const p = pointage || {};
+  const plannings = p.plannings || {};
+  const options = Object.keys(plannings).map((k) => {
+    const [y, m] = k.split("-").map(Number);
+    return { key: k, year: y, month: m };
+  }).sort((a, b) => a.year - b.year || a.month - b.month).map((o) => ({ ...o, label: new Date(o.year, o.month, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) }));
+  const now2 = /* @__PURE__ */ new Date();
+  const [selKey, setSelKey] = useState(now2.getFullYear() + "-" + now2.getMonth());
+  const sel = options.find((o) => o.key === selKey) || options[options.length - 1];
+  const moisRobot = sel ? sel.year + "-" + ("0" + (sel.month + 1)).slice(-2) : null;
+  const monthPlanning = sel ? plannings[sel.key] : null;
+  const rowsPresence = useMemo(() => {
+    if (!sel || !monthPlanning) return [];
+    const daysInMonth = new Date(sel.year, sel.month + 1, 0).getDate();
+    const byPerson = computeAbsencesByPersonForMonth(p.absences, sel.year, sel.month);
+    const chefs = p.activeChefs || [];
+    const people = [...chefs, ...p.activeAgents || []];
+    return people.map((person) => {
+      const prefix = person + "|" + sel.key + "|";
+      const manual = {};
+      Object.entries(p.manualObservations || {}).forEach(([k, v]) => {
+        if (k.startsWith(prefix)) manual[Number(k.slice(prefix.length))] = v;
+      });
+      const { rows } = computeIndividualPointageRows(person, monthPlanning, p.timeLogs, byPerson[person] || [], sel.year, sel.month, daysInMonth, p.contractHours, manual);
+      let rj = 0, rh = 0, cpJ = 0, cpH = 0, amJ = 0, amH = 0, auJ = 0, auH = 0, chJ = 0, chH = 0, inJ = 0, inH = 0;
+      rows.forEach((r) => {
+        const ecart = Math.max(0, (r.plannedHours || 0) - (r.workedHours || 0));
+        if (r.isPastOrToday && r.hasAnySession && (r.plannedHours || 0) > 0 && ecart > 0.01 && (r.observation === "RECUP" || r.observation === "" || r.observation === "—" || !r.observation)) {
+          rj += 1;
+          rh += ecart;
+        }
+        cpJ += r.cpDays || 0;
+        cpH += r.cp || 0;
+        if ((r.amAtCm || 0) > 0) {
+          amJ += 1;
+          amH += r.amAtCm;
+        }
+        if ((r.autres || 0) > 0) {
+          auJ += 1;
+          auH += r.autres;
+        }
+        if ((r.covid || 0) > 0) {
+          chJ += 1;
+          chH += r.covid;
+        }
+        if ((r.injustifie || 0) > 0) {
+          inJ += 1;
+          inH += r.injustifie;
+        }
+      });
+      return {
+        name: person,
+        fonction: chefs.includes(person) ? "Chef d'équipe" : "Agent",
+        retards: fmtJoursHeures(rj, rh),
+        cp: fmtJoursHeures(cpJ, cpH),
+        maladie: fmtJoursHeures(amJ, amH),
+        autres: fmtJoursHeures(auJ, auH),
+        chomage: fmtJoursHeures(chJ, chH),
+        injustifie: fmtJoursHeures(inJ, inH)
+      };
+    });
+  }, [sel, monthPlanning, p.timeLogs, p.absences, p.activeChefs, p.activeAgents, p.contractHours, p.manualObservations]);
+  const ag = (robotStats.agents[moisRobot] || {}).agents || [];
+  let sa = 0, na = 0, ss = 0, ns = 0;
+  const rowsTemps = ag.map((a) => {
+    sa += a.arrS || 0;
+    na += a.arrN || 0;
+    ss += a.salS || 0;
+    ns += a.salN || 0;
+    return {
+      name: a.name,
+      arrN: a.arrN || 0,
+      arrMoy: a.arrN ? fmtDuree(a.arrS / a.arrN) : "—",
+      salN: a.salN || 0,
+      salMoy: a.salN ? fmtDuree(a.salS / a.salN) : "—"
+    };
+  });
+  if (rowsTemps.length > 0) rowsTemps.push({ name: "MOYENNE GÉNÉRALE", arrN: na, arrMoy: na ? fmtDuree(sa / na) : "—", salN: ns, salMoy: ns ? fmtDuree(ss / ns) : "—" });
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 } }, options.map((o) => /* @__PURE__ */ React.createElement("button", { key: o.key, onClick: () => setSelKey(o.key), style: {
+    background: sel && o.key === sel.key ? "#4FA3D1" : "var(--bg-surface)",
+    color: sel && o.key === sel.key ? "var(--bg-page)" : "var(--text-secondary)",
+    border: "1px solid var(--border-color)",
+    borderRadius: 8,
+    padding: "7px 13px",
+    fontSize: 12.5,
+    fontWeight: 700,
+    cursor: "pointer",
+    textTransform: "capitalize"
+  } }, o.label)), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 13px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ces tableaux"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Retards / écarts"), " : jours où l'agent (ou le chef d'équipe) a fait moins d'heures que prévu au planning, sans absence déclarée. Affiché en jours, puis en heures et minutes (heures prévues moins heures pointées)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Absences"), " : congés payés, maladie / accident / maternité, autres absences, chômage technique, absences injustifiées. Chaque case donne les jours puis les heures et minutes équivalentes (valeurs du tableau officiel des codes)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Temps moyen d'une arrivée"), " : de la prise en charge à l'avion jusqu'à la fin de l'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Temps moyen de prise en charge au départ"), " : du moment où l'agent prend le passager jusqu'à son passage en salle d'embarquement.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "ponctualite_" + (sel ? sel.key : ""), title: "Retards et absences — " + (sel ? sel.label : ""), rows: rowsPresence, columns: [
+    { key: "name", label: "Nom" },
+    { key: "fonction", label: "Fonction" },
+    { key: "retards", label: "Retards / écarts" },
+    { key: "cp", label: "Congés payés" },
+    { key: "maladie", label: "Maladie / AT / CM" },
+    { key: "autres", label: "Autres absences" },
+    { key: "chomage", label: "Chômage tech." },
+    { key: "injustifie", label: "Injustifiées" }
+  ] }), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "temps_moyens_" + (moisRobot || ""), title: "Temps moyens de prise en charge — " + (sel ? sel.label : ""), rows: rowsTemps, columns: [
+    { key: "name", label: "Agent" },
+    { key: "arrN", label: "Arrivées mesurées" },
+    { key: "arrMoy", label: "Temps moyen arrivée" },
+    { key: "salN", label: "Départs mesurés" },
+    { key: "salMoy", label: "Temps moyen départ (jusqu'à la salle d'embarquement)" }
+  ] }));
+}
+function StatsView({ pointage, requests, onlyPerson }) {
   const [statsGroup, setStatsGroup] = useState(onlyPerson ? "personnel" : "exploitation");
   const [personnelMonth, setPersonnelMonth] = useState(() => monthKeyOf(Date.now()));
   const [personnelSelection, setPersonnelSelection] = useState(null);
@@ -13116,7 +13235,7 @@ function StatsView({ requests, onlyPerson }) {
     fontWeight: 800,
     cursor: "pointer",
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, g.label))), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson || statsGroup === "personnel" ? "none" : "flex", gap: 8, marginBottom: 18 } }, (statsGroup === "personnel" ? [{ key: "agents", label: "Statistiques agents" }] : [
+  } }, g.label))), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "flex", gap: 8, marginBottom: 18 } }, (statsGroup === "personnel" ? [{ key: "agents", label: "Statistiques agents" }, { key: "ponctualite", label: "Retards, absences et temps moyens" }] : [
     { key: "plateforme", label: "Statistiques plateforme / compagnies" },
     { key: "historique", label: "Historique mensuel" },
     { key: "rapport", label: "Rapport mensuel officiel" }
@@ -13196,7 +13315,7 @@ function StatsView({ requests, onlyPerson }) {
     { key: "name", label: "Chef d'équipe" },
     { key: "total", label: "Attribuées" },
     { key: "done", label: "Terminées" }
-  ] }))), statsTab === "plateforme" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 } }, "Mois :"), /* @__PURE__ */ React.createElement("select", { value: moisPlat, onChange: (e) => setMoisPlat(e.target.value), style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 10px", fontSize: 13 } }, [.../* @__PURE__ */ new Set([moisPlat, ...Object.keys(robotStats.data)])].sort().reverse().map((mo) => {
+  ] }))), statsTab === "ponctualite" && !onlyPerson && /* @__PURE__ */ React.createElement(PonctualiteView, { robotStats, pointage }), statsTab === "plateforme" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 } }, "Mois :"), /* @__PURE__ */ React.createElement("select", { value: moisPlat, onChange: (e) => setMoisPlat(e.target.value), style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 10px", fontSize: 13 } }, [.../* @__PURE__ */ new Set([moisPlat, ...Object.keys(robotStats.data)])].sort().reverse().map((mo) => {
     const [yy, mm] = mo.split("-").map(Number);
     return /* @__PURE__ */ React.createElement("option", { key: mo, value: mo }, MONTH_LABELS_FULL_FR[mm - 1], " ", yy);
   })), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "Actualiser"), !sansExport() && statsM && /* @__PURE__ */ React.createElement("button", { onClick: exporterToutSAGPC, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "Exporter tout (Excel)"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, robotStats.charge ? "Chargement…" : robotStats.erreur ? "⚠ " + robotStats.erreur : statsM ? "Archive : " + statsM.lignes + " fiches, du " + (statsM.premierJour || "—") + " au " + (statsM.dernierJour || "—") : "Aucune donnée pour ce mois")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)", marginBottom: 14 } }, "Chaque fiche est comptée une seule fois, à sa date de vol (un transit ou un passager débarqué = 2 fiches : arrivée + départ). Civières (STCR) et fiches supprimées exclues. No Show = passager non pris en charge dans l'appli (ou annulé). Mois complet, du 1er au dernier jour, vols à venir compris."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 18 } }, /* @__PURE__ */ React.createElement(KpiCard, { label: "Total passagers PMR", value: total }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Conformes", value: totalC, color: "#2BA84A" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Non conformes", value: totalNC, color: "#E0546B" }), /* @__PURE__ */ React.createElement(KpiCard, { label: "Taux de conformité", value: `${pctConforme}%` }), /* @__PURE__ */ React.createElement(KpiCard, { label: "No Show", value: noShowC + noShowNC, color: "#E0A53A" })), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, marginBottom: 18 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 14 } }, "Nombre de demandes d'assistance par compagnie"), companyDonutData.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucune donnée pour le moment.") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement(DonutChart, { data: companyDonutData }), /* @__PURE__ */ React.createElement(DonutLegend, { data: companyDonutData, total }))), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "exploitation_compagnies", title: "% PHMR conforme / non conforme par compagnie", rows: companyRows, columns: [
@@ -19594,7 +19713,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     borderRadius: 9,
     cursor: "pointer",
     position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Mois"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
+  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, pointage: { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations } }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Mois"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
