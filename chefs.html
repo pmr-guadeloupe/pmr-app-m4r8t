@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.88";
+const AFFICHAGE_VERSION = "2.89";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12969,23 +12969,31 @@ function PonctualiteView({ robotStats, pointage }) {
       });
       const { rows } = computeIndividualPointageRows(person, monthPlanning, p.timeLogs, byPerson[person] || [], sel.year, sel.month, daysInMonth, p.contractHours, manual);
       let rj = 0, rh = 0, ij = 0, ih = 0;
+      const auj = /* @__PURE__ */ new Date();
+      auj.setHours(0, 0, 0, 0);
       rows.forEach((r) => {
         const prevu = r.plannedHours || 0;
-        const ecart = Math.max(0, prevu - (r.workedHours || 0));
+        const ps = r.code && r.code !== "—" ? parseShiftCode(r.code) : null;
+        if (ps && ps.start && r.debutRaw && prevu > 0) {
+          const [hh, mm] = ps.start.split(":").map(Number);
+          const prevuMs = new Date(sel.year, sel.month, r.day, hh, mm, 0, 0).getTime();
+          const tard = Math.floor((r.debutRaw - prevuMs) / 6e4);
+          if (tard >= 1 && tard < 600) {
+            rj += 1;
+            rh += tard / 60;
+          }
+        }
         if (!r.isPastOrToday || prevu <= 0) return;
         const libre = r.observation === "RECUP" || r.observation === "" || r.observation === "—" || !r.observation;
         if (r.observation === "INJUSTIFIE") {
           ij += 1;
-          ih += ecart;
+          ih += Math.max(0, prevu - (r.workedHours || 0));
         } else if (libre && !r.hasAnySession) {
           ij += 1;
           ih += prevu;
-        } else if (libre && ecart > 0.01) {
-          rj += 1;
-          rh += ecart;
         }
       });
-      return { name: person, fonction: chefs.includes(person) ? "Chef d'équipe" : "Agent", rj, rh, ij, ih, retardsJ: rj ? rj + " j" : "—", retardsH: rj ? fmtHeuresMin(rh) : "—", injJ: ij ? ij + " j" : "—", injH: ij ? fmtHeuresMin(ih) : "—" };
+      return { name: person, fonction: chefs.includes(person) ? "Chef d'équipe" : "Agent", rj, rh, ij, ih, retardsJ: rj ? rj + " j" : "—", retardsH: rj ? fmtHeuresMin(rh) : "—", retardsMoy: rj ? Math.round(rh * 60 / rj) + " min" : "—", injJ: ij ? ij + " j" : "—", injH: ij ? fmtHeuresMin(ih) : "—" };
     });
   }, [sel, monthPlanning, p.timeLogs, p.absences, p.activeChefs, p.activeAgents, p.contractHours, p.manualObservations]);
   const rowsRetards = rowsPresence.filter((x) => x.rj > 0).sort((x, y) => y.rh - x.rh);
@@ -13016,11 +13024,12 @@ function PonctualiteView({ robotStats, pointage }) {
     fontWeight: 700,
     cursor: "pointer",
     textTransform: "capitalize"
-  } }, o.label)), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 13px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ces tableaux"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Retards"), " : jours où le collègue a pointé mais a fait moins d'heures que prévu au planning (arrivé tard ou parti plus tôt), sans justification. L'équivalent total est la somme des heures manquantes sur le mois."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Absences injustifiées"), " : jours prévus au planning sans aucun pointage et sans justification (ni congé payé, ni maladie, ni autre absence), ou marqués « Injustifiée » par le RDS. Les congés et arrêts maladie ne sont volontairement pas comptés ici."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Temps moyen d'une arrivée"), " : de la prise en charge à l'avion jusqu'à la fin de l'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Temps moyen de prise en charge au départ"), " : du moment où l'agent prend le passager jusqu'à son passage en salle d'embarquement.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "retards_" + (sel ? sel.key : ""), title: "Retards — " + (sel ? sel.label : ""), rows: rowsRetards, columns: [
+  } }, o.label)), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 13px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ces tableaux"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Retards"), " : le collègue a allumé sa tablette (connexion) après l'heure de début prévue au planning. Exemple : prévu à 13 h, connecté à 13 h 05 = 5 min de retard. Un retard compte même s'il rattrape ensuite. Le total est la somme des minutes de retard du mois."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Absences injustifiées"), " : jours prévus au planning sans aucun pointage et sans justification (ni congé payé, ni maladie, ni autre absence), ou marqués « Injustifiée » par le RDS. Les congés et arrêts maladie ne sont volontairement pas comptés ici."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Temps moyen d'une arrivée"), " : de la prise en charge à l'avion jusqu'à la fin de l'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Temps moyen de prise en charge au départ"), " : du moment où l'agent prend le passager jusqu'à son passage en salle d'embarquement.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "retards_" + (sel ? sel.key : ""), title: "Retards — " + (sel ? sel.label : ""), rows: rowsRetards, columns: [
     { key: "name", label: "Nom" },
     { key: "fonction", label: "Fonction" },
-    { key: "retardsJ", label: "Jours de retard" },
-    { key: "retardsH", label: "Équivalent total (heures)" }
+    { key: "retardsJ", label: "Nombre de retards" },
+    { key: "retardsH", label: "Total des retards (heures)" },
+    { key: "retardsMoy", label: "Retard moyen" }
   ] }), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "injustifies_" + (sel ? sel.key : ""), title: "Absences injustifiées — " + (sel ? sel.label : ""), rows: rowsInjust, columns: [
     { key: "name", label: "Nom" },
     { key: "fonction", label: "Fonction" },
