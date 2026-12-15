@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.03";
+const AFFICHAGE_VERSION = "3.04";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -13675,7 +13675,6 @@ function StatsView({ pointage, requests, onlyPerson, onlyPlatform }) {
     { key: "dpna", label: "DPNA" },
     { key: "maas", label: "MAAS" },
     { key: "autres", label: "Autres" },
-    { key: "noShow", label: "No show" },
     { key: "pf", label: "PF" },
     { key: "conformes", label: "Conformes" },
     { key: "nonConformes", label: "Non conformes" },
@@ -13718,7 +13717,6 @@ function StatsView({ pointage, requests, onlyPerson, onlyPlatform }) {
     fontFamily: "'Space Grotesk', sans-serif"
   } }, g.label))), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "none" : "flex", gap: 8, marginBottom: 18 } }, (statsGroup === "personnel" ? [{ key: "agents", label: "Statistiques agents" }, { key: "ponctualite", label: "Retards, absences, temps moyens et renforts" }] : [
     { key: "plateforme", label: "Statistiques plateforme / compagnies" },
-    { key: "historique", label: "Historique mensuel" },
     { key: "rapport", label: "Rapport mensuel officiel" }
   ]).map((t) => /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setStatsTab(t.key), style: {
     background: statsTab === t.key ? "#4FA3D1" : "var(--bg-surface)",
@@ -13736,7 +13734,7 @@ function StatsView({ pointage, requests, onlyPerson, onlyPlatform }) {
   }, style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 10px", fontSize: 13 } }, agentMonthChoices.map((mo) => {
     const [yy, mm] = mo.split("-").map(Number);
     return /* @__PURE__ */ React.createElement("option", { key: mo, value: mo }, MONTH_LABELS_FULL_FR[mm - 1], " ", yy);
-  })), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "Actualiser"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, robotStats.charge ? "Chargement…" : robotStats.erreur ? "⚠ " + robotStats.erreur : "")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ce tableau"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Total"), " : nombre de passagers que l'agent a réellement pris en charge dans le mois (un passager repris par un collègue compte pour chacun des deux ; les No Show et les fiches supprimées ne comptent pas)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Arrivées / Départs"), " : le sens du vol (Arrivées + Départs = Total)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "STCR, WCHR, WCHS, WCHC"), " : le type d'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Autres"), " = BLND, DEAF, DPNA, MAAS."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "PF"), " (passages facilités) : seulement pour les passagers non conformes (NC)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "No Show"), " : passagers affectés à l'agent mais non pris en charge (non comptés dans le Total)."), /* @__PURE__ */ React.createElement("div", null, "Calculé par le robot sur le mois entier, à la date du vol. Mis à jour à chaque ouverture, au plus tard toutes les 5 minutes.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "agents_" + personnelMonth, title: "Prises en charge par agent — " + personnelLabel, rows: agentSimpleRows, columns: [
+  })), /* @__PURE__ */ React.createElement("button", { onClick: robotStats.recharger, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" } }, "Actualiser"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, robotStats.charge ? "Chargement…" : robotStats.erreur ? "⚠ " + robotStats.erreur : "")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 } }, "Comment lire ce tableau"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Total"), " : nombre de passagers que l'agent a réellement pris en charge dans le mois (un passager repris par un collègue compte pour chacun des deux ; les No Show et les fiches supprimées ne comptent pas)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "Arrivées / Départs"), " : le sens du vol (Arrivées + Départs = Total)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "STCR, WCHR, WCHS, WCHC"), " : le type d'assistance. ", /* @__PURE__ */ React.createElement("b", null, "Autres"), " = BLND, DEAF, DPNA, MAAS."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, "PF"), " (passages facilités) : seulement pour les passagers non conformes (NC)."), /* @__PURE__ */ React.createElement("div", null, "Calculé par le robot sur le mois entier, à la date du vol. Mis à jour à chaque ouverture, au plus tard toutes les 5 minutes.")), /* @__PURE__ */ React.createElement(StatsTable, { exportBase: "agents_" + personnelMonth, title: "Prises en charge par agent — " + personnelLabel, rows: agentSimpleRows, columns: [
     { key: "name", label: "Agent" },
     { key: "total", label: "Total" },
     { key: "arrivees", label: "Arrivées" },
@@ -13746,8 +13744,7 @@ function StatsView({ pointage, requests, onlyPerson, onlyPlatform }) {
     { key: "wchs", label: "WCHS" },
     { key: "wchc", label: "WCHC" },
     { key: "autres", label: "Autres" },
-    { key: "pf", label: "PF (NC)" },
-    { key: "noShow", label: "No Show" }
+    { key: "pf", label: "PF (NC)" }
   ] })), /* @__PURE__ */ React.createElement("div", { style: { display: onlyPerson ? "block" : "none" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 16 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "var(--text-secondary)", fontWeight: 600 } }, "Mois :"), /* @__PURE__ */ React.createElement("select", { value: personnelMonth, onChange: (e) => {
     setPersonnelMonth(e.target.value);
     setPersonnelSelection(null);
