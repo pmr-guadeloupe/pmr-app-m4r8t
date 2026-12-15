@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.01";
+const AFFICHAGE_VERSION = "3.02";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -8716,45 +8716,41 @@ function phmrLigne(r, plannings, chefs) {
     return { type: p[0].trim().replace(/^WCHC-(REG|INT)$/i, "WCHC"), extra: p.slice(1).map((x) => x.trim()).filter(Boolean) };
   };
   const dec = tp(r.typeDeclared || r.type), reel = tp(r.type);
-  const ag = (n, n2) => [n, n2].filter(Boolean).map(phmrNomAgent).filter((x, i, a) => a.indexOf(x) === i).join(" / ");
-  let t1 = null, a1 = "", t2 = null, a2 = "";
+  const ag = (...ns) => ns.filter(Boolean).map(phmrNomAgent).filter((x, i, a) => a.indexOf(x) === i).join(" / ");
+  let c1 = "", a1 = "", c2 = "", a2 = "", tRef = null;
   const fait = r.status === "done";
+  const deux = (x, y) => [x, y].filter(Boolean).map(hh).join(" - ");
   if (r.type === "STCR") {
-    t1 = r.assignedAt;
+    c1 = deux(r.assignedAt);
     a1 = ag(r.agent, r.agent2);
-    t2 = fait ? r.doneAt : null;
+    c2 = deux(fait ? r.doneAt : null);
     a2 = fait ? a1 : "";
+    tRef = r.assignedAt;
   } else if (r.kind === "arrival") {
-    if (r.hallAssignedAt != null) {
-      t1 = r.hallAssignedAt;
-      a1 = ag(r.agentPrev || r.agent);
-      t2 = fait ? r.doneAt : r.assignedAt;
-      a2 = ag(r.agent, r.agent2);
-    } else {
-      t1 = r.assignedAt;
-      a1 = ag(r.agent, r.agent2);
-      t2 = fait ? r.doneAt : null;
-      a2 = fait ? a1 : "";
-    }
+    const prise = r.hallAssignedAt != null ? r.hallAssignedAt : r.assignedAt;
+    c1 = deux(prise);
+    a1 = ag(r.hallAssignedAt != null ? r.agentPrev || r.agent : r.agent, r.hallAssignedAt != null ? null : r.agent2);
+    c2 = deux(fait ? r.doneAt : null);
+    a2 = fait ? ag(r.agent, r.agent2) : "";
+    tRef = prise;
   } else {
+    const horsSalle = r.hallAssignedAt == null && r.phase === "boarding";
     if (r.hallAssignedAt != null) {
-      t1 = r.hallAssignedAt;
+      c1 = deux(r.hallAssignedAt, r.firstDoneAt);
       a1 = ag(r.agentPrev || r.agent);
-      t2 = fait ? r.doneAt : r.assignedAt;
-      a2 = ag(r.agent, r.agent2);
-    } else if (r.phase === "boarding" || r.seatOnly) {
-      t1 = null;
-      a1 = "";
-      t2 = fait ? r.doneAt : r.assignedAt;
-      a2 = ag(r.agent, r.agent2);
-    } else {
-      t1 = r.assignedAt;
+    } else if (!horsSalle && r.assignedAt != null) {
+      c1 = deux(r.assignedAt);
       a1 = ag(r.agent, r.agent2);
-      t2 = fait ? r.doneAt : null;
-      a2 = fait ? a1 : "";
     }
+    const seatOnly = !!r.seatOnly || fait && !!r.assignedAt && !!r.doneAt && Math.abs(r.doneAt - r.assignedAt) < 2e3 || fait && r.firstDoneAt != null && r.assignedAt != null && r.assignedAt < r.firstDoneAt;
+    if (r.phase === "boarding") {
+      const carte = r.cardAt != null ? r.cardAt : seatOnly ? null : r.assignedAt;
+      c2 = deux(carte, fait ? r.doneAt : null);
+      a2 = ag(r.cardAgent && r.cardAgent !== r.agent ? r.cardAgent : null, r.agent, r.agent2);
+    }
+    tRef = r.hallAssignedAt != null ? r.hallAssignedAt : r.assignedAt != null ? r.assignedAt : r.doneAt;
   }
-  const chef = r.assignedByChef || phmrChefPlanning(r, plannings, chefs, t1 || t2 || r.time);
+  const chef = r.assignedByChef || phmrChefPlanning(r, plannings, chefs, tRef || r.time);
   const code = (String(r.flight || "").match(/^[A-Z0-9]{2}/) || [""])[0];
   const comp = companyNameFor(r.flight).toUpperCase().replace(/Ï/g, "I").replace(/É/g, "E");
   const obs = [r.observation, ...dec.extra, ...reel.extra].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" ; ");
@@ -8772,9 +8768,9 @@ function phmrLigne(r, plannings, chefs) {
       dec.type,
       reel.type,
       r.conformity === "C" ? "C" : "NC",
-      hh(t1),
+      c1,
       a1,
-      hh(t2),
+      c2,
       a2,
       r.noShow ? "X" : "",
       chef,
