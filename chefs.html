@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.98";
+const AFFICHAGE_VERSION = "2.99";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -8632,6 +8632,54 @@ function StcrRecapTab({ requests }) {
     return /* @__PURE__ */ React.createElement("tr", { key: r.id }, colonnes.map((c) => /* @__PURE__ */ React.createElement("td", { key: c.key, style: { textAlign: "center", padding: "6px 8px", borderBottom: "1px solid var(--border-color)" } }, c.key === "sign" ? r.stcrSign && r.stcrSign.trace ? /* @__PURE__ */ React.createElement(DechargeVue, { d: r.stcrSign, taille: 0.4 }) : /* @__PURE__ */ React.createElement("span", { style: { color: "#D6334A", fontWeight: 700 } }, "Non signé") : f[c.key])));
   })))))));
 }
+const volsStore = { data: null, ts: 0, ecoute: /* @__PURE__ */ new Set(), enCours: false };
+function volsCharger() {
+  if (volsStore.enCours || Date.now() - volsStore.ts < 12e4) return;
+  let s = null;
+  try {
+    s = sourceGoogle();
+  } catch (e) {
+  }
+  if (!s || !s.url) return;
+  volsStore.enCours = true;
+  fetch(`${s.url}?token=${encodeURIComponent(s.token)}${cleParam()}&action=vols`).then((r) => r.json()).then((d) => {
+    if (d && d.vols) {
+      volsStore.data = d.vols;
+      volsStore.ts = Date.now();
+      volsStore.ecoute.forEach((f) => f());
+    }
+  }).catch(() => {
+  }).then(() => {
+    volsStore.enCours = false;
+  });
+}
+function useVolsAero() {
+  const [, setN] = useState(0);
+  useEffect(() => {
+    const f = () => setN((n) => n + 1);
+    volsStore.ecoute.add(f);
+    volsCharger();
+    const id = setInterval(volsCharger, 6e4);
+    return () => {
+      volsStore.ecoute.delete(f);
+      clearInterval(id);
+    };
+  }, []);
+  return volsStore.data;
+}
+function AtterriBadge({ flight, kind }) {
+  const vols = useVolsAero();
+  if (kind !== "arrival" || !vols) return null;
+  const n = String(flight || "").replace(/\s+/g, "").toUpperCase();
+  const v = vols.find((x) => x.sens === "Arrivée" && String(x.vol).replace(/\s+/g, "").toUpperCase() === n);
+  if (!v) return null;
+  const st = { order: 4, fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 13, borderRadius: 7, padding: "2px 8px", whiteSpace: "nowrap" };
+  const m = String(v.etat || "").match(/ARRIV\w*\s*(\d{1,2})\s*[Hh:]\s*(\d{2})/i);
+  if (m) return /* @__PURE__ */ React.createElement("span", { title: "Heure réelle d'atterrissage (site de l'aéroport)", style: { ...st, color: "#fff", background: "#1E9E57" } }, "Atterri à ", String(m[1]).padStart(2, "0"), ":", m[2]);
+  if (/ARRIV/i.test(v.etat || "")) return /* @__PURE__ */ React.createElement("span", { style: { ...st, color: "#fff", background: "#1E9E57" } }, "Atterri");
+  if (v.estimee) return /* @__PURE__ */ React.createElement("span", { title: "Heure estimée (site de l'aéroport)", style: { ...st, color: "var(--text-secondary)", background: "var(--bg-surface-dim)" } }, "Estimé ", v.estimee);
+  return null;
+}
 const REQUIRES_TWO_AGENTS = ["WCHC-INT", "WCHC-REG", "STCR"];
 const BOARDING_TIME_OFFSET_MINUTES = { grosPorteur: 60, atr: 20, regional: 30 };
 const BOARDING_ALERT_MINUTES = { grosPorteur: 70, atr: 30, regional: 40 };
@@ -10285,7 +10333,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
         style: { order: 3, background: "none", border: "1px solid transparent", borderRadius: 6, padding: "3px 6px", cursor: readOnly ? "default" : "pointer", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 14, color: "var(--text-secondary)", display: "flex", alignItems: "baseline", gap: 5 }
       },
       formatTime(first.time)
-    )),
+    ), /* @__PURE__ */ React.createElement(AtterriBadge, { flight, kind: first.kind })),
     (flightAgents.length > 0 || canEditFlightAgents) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", fontSize: 11, color: "var(--text-secondary)", marginBottom: 8 } }, /* @__PURE__ */ React.createElement(Icon, { name: "users", size: 11 }), /* @__PURE__ */ React.createElement("span", null, "Agents programmés :"), flightAgents.map((a) => /* @__PURE__ */ React.createElement("span", { key: a, style: { display: "flex", alignItems: "center", gap: 3, background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 5, padding: "1px 4px 1px 7px", fontWeight: 600 } }, /* @__PURE__ */ React.createElement(
       "span",
       {
@@ -10494,7 +10542,7 @@ function VueDuVol({ flight, missions, isDeparture, boardingTime, porte, toutEmba
   const lieu = (missions.find((m) => m.lieu) || {}).lieu;
   const first = missions[0] || {};
   const kp = (k, n, label, col) => /* @__PURE__ */ React.createElement("div", { onClick: () => setFiltre(k), style: { cursor: "pointer", background: "var(--bg-surface)", border: "2px solid " + (filtre === k ? "var(--accent-vue, #B0126E)" : "var(--border-color)"), borderRadius: 12, padding: "8px 4px", textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 24, fontWeight: 900, color: col, lineHeight: 1.05 } }, n), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, label));
-  return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: 0, bottom: 0, right: 0, left, zIndex: 80, ...fond, overflowY: "auto", padding: "0 12px 40px" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 3, ...fond, paddingTop: 10, paddingBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: "8px solid " + (isDeparture ? toutEmbarq ? "#E0546B" : "var(--c-dep)" : "var(--c-arr)"), borderRadius: 10, padding: "10px 14px", display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 10, rowGap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "var(--bg-surface-dim)", border: "1px solid var(--border-color)", color: "var(--text-primary)", borderRadius: 8, padding: "6px 11px", fontWeight: 800, cursor: "pointer" } }, "← Retour"), isDeparture ? /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 18, color: toutEmbarq ? "#E0546B" : "var(--c-dep)" }) : /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 18, color: "var(--c-arr)" }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", letterSpacing: 0.3 } }, flight), lieu && /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: 700, color: "var(--text-secondary)" } }, isDeparture ? "→" : "←", " ", lieu), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 16, color: "var(--text-secondary)" } }, formatTime(first.time)), porte && /* @__PURE__ */ React.createElement("span", { style: { background: "#0F766E", color: "#fff", borderRadius: 8, padding: "2px 10px", fontSize: 16, fontWeight: 800, whiteSpace: "nowrap" } }, /^porte/i.test(porte) ? porte : "Porte " + porte), isDeparture && boardingTime && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 16, fontWeight: 800, color: "#fff", background: "#6D28D9", borderRadius: 8, padding: "2px 10px", whiteSpace: "nowrap" } }, "Embarquement ", formatTime(boardingTime)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, fontWeight: 700, color: "var(--text-secondary)" } }, (() => {
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: 0, bottom: 0, right: 0, left, zIndex: 80, ...fond, overflowY: "auto", padding: "0 12px 40px" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 3, ...fond, paddingTop: 10, paddingBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: "8px solid " + (isDeparture ? toutEmbarq ? "#E0546B" : "var(--c-dep)" : "var(--c-arr)"), borderRadius: 10, padding: "10px 14px", display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 10, rowGap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "var(--bg-surface-dim)", border: "1px solid var(--border-color)", color: "var(--text-primary)", borderRadius: 8, padding: "6px 11px", fontWeight: 800, cursor: "pointer" } }, "← Retour"), isDeparture ? /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 18, color: toutEmbarq ? "#E0546B" : "var(--c-dep)" }) : /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 18, color: "var(--c-arr)" }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 22, color: "var(--text-primary)", letterSpacing: 0.3 } }, flight), lieu && /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: 700, color: "var(--text-secondary)" } }, isDeparture ? "→" : "←", " ", lieu), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 16, color: "var(--text-secondary)" } }, formatTime(first.time)), /* @__PURE__ */ React.createElement(AtterriBadge, { flight, kind: first.kind }), porte && /* @__PURE__ */ React.createElement("span", { style: { background: "#0F766E", color: "#fff", borderRadius: 8, padding: "2px 10px", fontSize: 16, fontWeight: 800, whiteSpace: "nowrap" } }, /^porte/i.test(porte) ? porte : "Porte " + porte), isDeparture && boardingTime && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 16, fontWeight: 800, color: "#fff", background: "#6D28D9", borderRadius: 8, padding: "2px 10px", whiteSpace: "nowrap" } }, "Embarquement ", formatTime(boardingTime)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, fontWeight: 700, color: "var(--text-secondary)" } }, (() => {
     const c = {};
     missions.forEach((m) => {
       const k = typeCourt(m.type) || "?";
