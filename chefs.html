@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "2.97";
+const AFFICHAGE_VERSION = "2.98";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -8583,7 +8583,7 @@ function StcrRecapTab({ requests }) {
     const p = (x) => x === "Air Caraïbes" ? 0 : x === "Air France" ? 1 : 2;
     return p(a) - p(b) || a.localeCompare(b);
   });
-  const flat = (r) => ({ date: jj(r.time), vol: r.flight, sens: r.kind === "departure" ? "Départ" : "Arrivée", passager: avecNom ? r.passenger : "", amb: hhmmDe(r.assignedAt), porte: hhmmDe(r.planeContactAt), fin: hhmmDe(r.doneAt), chef: r.stcrSign && r.stcrSign.nom || "", sign: r.stcrSign && r.stcrSign.trace ? "Signé" : "Non signé" });
+  const flat = (r) => ({ date: jj(r.time), vol: r.flight, sens: r.kind === "departure" ? "Départ" : "Arrivée", passager: avecNom ? r.passenger : "", amb: hhmmDe(r.assignedAt), porte: hhmmDe(r.planeContactAt), fin: hhmmDe(r.doneAt), agents: [r.agentPrev, r.cardAgent, r.agent, r.agent2].filter((x, i, a) => x && a.indexOf(x) === i).join(" / "), chef: r.stcrSign && r.stcrSign.nom || "", sign: r.stcrSign && r.stcrSign.trace ? "Signé" : "Non signé" });
   const colonnes = [
     { key: "date", label: "Date" },
     { key: "vol", label: "Vol" },
@@ -8592,6 +8592,7 @@ function StcrRecapTab({ requests }) {
     { key: "amb", label: "Prise en charge ambulanciers" },
     { key: "porte", label: "Ouverture porte avion" },
     { key: "fin", label: "Fin de prise en charge" },
+    { key: "agents", label: "Agents" },
     { key: "chef", label: "Chef avion" },
     { key: "sign", label: "Signature" }
   ];
