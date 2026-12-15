@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.00";
+const AFFICHAGE_VERSION = "3.01";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -8680,6 +8680,175 @@ function AtterriBadge({ flight, kind, time }) {
   if (/ARRIV/i.test(v.etat || "")) return /* @__PURE__ */ React.createElement("span", { style: { ...st, color: "#fff", background: "#1E9E57" } }, "Atterri");
   if (v.estimee) return /* @__PURE__ */ React.createElement("span", { title: "Heure estimée (site de l'aéroport)", style: { ...st, color: "var(--text-secondary)", background: "var(--bg-surface-dim)" } }, "Estimé ", v.estimee);
   return null;
+}
+const PHMR_COLONNES = ["Mois", "Date", "A/D", "Compagnies", "N° de vol", "H. du vol", "Nom PHMR", "Chaise déclarée", "Chaise réelle", "C/NC", "H. prise en charge 1", "Agent 1", "H. prise en charge 2", "Agent 2", "No Show", "Chef d'équipe", "Observations"];
+function phmrNomAgent(n) {
+  return /do brito/i.test(n || "") ? "JP" : n || "";
+}
+function phmrChefPlanning(r, plannings, chefs, tsRef) {
+  try {
+    const d = new Date(tsRef || r.time);
+    const pl = plannings && plannings[d.getFullYear() + "-" + d.getMonth()];
+    if (!pl) return "";
+    const mn = d.getHours() * 60 + d.getMinutes();
+    const trouves = [];
+    (chefs || []).forEach((c) => {
+      const ps = pl[c] && parseShiftCode(pl[c][d.getDate()]);
+      if (!ps || !ps.start || !ps.end) return;
+      const [h1, m1] = ps.start.split(":").map(Number);
+      const [h2, m2] = ps.end.split(":").map(Number);
+      const a = h1 * 60 + m1;
+      let b = h2 * 60 + m2;
+      if (b <= a) b += 1440;
+      if (mn >= a - 30 && mn <= b + 30) trouves.push(c);
+    });
+    return trouves.length ? trouves[0] : "";
+  } catch (e) {
+    return "";
+  }
+}
+function phmrLigne(r, plannings, chefs) {
+  const hh = (t) => t ? hhmmDe(t) : "";
+  const d = new Date(r.time);
+  const brut = (s) => String(s || "").trim();
+  const tp = (s) => {
+    const p = brut(s).split("+");
+    return { type: p[0].trim().replace(/^WCHC-(REG|INT)$/i, "WCHC"), extra: p.slice(1).map((x) => x.trim()).filter(Boolean) };
+  };
+  const dec = tp(r.typeDeclared || r.type), reel = tp(r.type);
+  const ag = (n, n2) => [n, n2].filter(Boolean).map(phmrNomAgent).filter((x, i, a) => a.indexOf(x) === i).join(" / ");
+  let t1 = null, a1 = "", t2 = null, a2 = "";
+  const fait = r.status === "done";
+  if (r.type === "STCR") {
+    t1 = r.assignedAt;
+    a1 = ag(r.agent, r.agent2);
+    t2 = fait ? r.doneAt : null;
+    a2 = fait ? a1 : "";
+  } else if (r.kind === "arrival") {
+    if (r.hallAssignedAt != null) {
+      t1 = r.hallAssignedAt;
+      a1 = ag(r.agentPrev || r.agent);
+      t2 = fait ? r.doneAt : r.assignedAt;
+      a2 = ag(r.agent, r.agent2);
+    } else {
+      t1 = r.assignedAt;
+      a1 = ag(r.agent, r.agent2);
+      t2 = fait ? r.doneAt : null;
+      a2 = fait ? a1 : "";
+    }
+  } else {
+    if (r.hallAssignedAt != null) {
+      t1 = r.hallAssignedAt;
+      a1 = ag(r.agentPrev || r.agent);
+      t2 = fait ? r.doneAt : r.assignedAt;
+      a2 = ag(r.agent, r.agent2);
+    } else if (r.phase === "boarding" || r.seatOnly) {
+      t1 = null;
+      a1 = "";
+      t2 = fait ? r.doneAt : r.assignedAt;
+      a2 = ag(r.agent, r.agent2);
+    } else {
+      t1 = r.assignedAt;
+      a1 = ag(r.agent, r.agent2);
+      t2 = fait ? r.doneAt : null;
+      a2 = fait ? a1 : "";
+    }
+  }
+  const chef = r.assignedByChef || phmrChefPlanning(r, plannings, chefs, t1 || t2 || r.time);
+  const code = (String(r.flight || "").match(/^[A-Z0-9]{2}/) || [""])[0];
+  const comp = companyNameFor(r.flight).toUpperCase().replace(/Ï/g, "I").replace(/É/g, "E");
+  const obs = [r.observation, ...dec.extra, ...reel.extra].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" ; ");
+  return {
+    ts: r.time,
+    chefManquant: !chef,
+    v: [
+      d.toLocaleDateString("fr-FR", { month: "long" }).toUpperCase(),
+      String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(),
+      r.transit ? "TR" : r.kind === "arrival" ? "A" : "D",
+      comp,
+      String(r.flight || "").replace(/^([A-Z0-9]{2})\s*/, "$1 "),
+      hhmmDe(r.time),
+      String(r.passenger || "").toUpperCase(),
+      dec.type,
+      reel.type,
+      r.conformity === "C" ? "C" : "NC",
+      hh(t1),
+      a1,
+      hh(t2),
+      a2,
+      r.noShow ? "X" : "",
+      chef,
+      obs
+    ]
+  };
+}
+function PhmrExportTab({ requests, pointage }) {
+  const auj = /* @__PURE__ */ new Date();
+  const [mois, setMois] = useState(auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0"));
+  const [brut, setBrut] = useState([]);
+  const [err, setErr] = useState("");
+  const [charge, setCharge] = useState(false);
+  const charger = () => {
+    const s = sourceGoogle();
+    const [y, m] = mois.split("-").map(Number);
+    const du = mois + "-01", au = mois + "-" + String(new Date(y, m, 0).getDate()).padStart(2, "0");
+    setCharge(true);
+    setErr("");
+    fetch(`${s.url}?token=${encodeURIComponent(s.token)}${cleParam()}&action=historique&du=${du}&au=${au}&q=`).then((r) => r.json()).then((x) => {
+      if (x.erreur) {
+        setErr(String(x.erreur));
+        return;
+      }
+      const liste = [];
+      [x.prises, x.demandes].forEach((b) => {
+        if (!b || !b.entetes) return;
+        const ci = b.entetes.findIndex((h) => /d[ée]tail/i.test(String(h)));
+        if (ci < 0) return;
+        (b.lignes || []).forEach((l) => {
+          try {
+            const j = JSON.parse(l[ci]);
+            if (j && j.id != null) liste.push(j);
+          } catch (e) {
+          }
+        });
+      });
+      setBrut(liste);
+    }).catch(() => setErr("Connexion impossible")).then(() => setCharge(false));
+  };
+  useEffect(() => {
+    charger();
+  }, [mois]);
+  const par = {};
+  brut.forEach((r) => {
+    par[r.id] = r;
+  });
+  (requests || []).forEach((r) => {
+    par[r.id] = r;
+  });
+  const p = pointage || {};
+  const chefs = p.activeChefs || [];
+  const dansMois = (r) => {
+    const d = new Date(r.time);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") === mois;
+  };
+  const tous = Object.values(par).filter((r) => r.time && dansMois(r) && !r.removed).map((r) => ({ r, l: phmrLigne(r, p.plannings, chefs) })).sort((a, b) => a.l.ts - b.l.ts || String(a.r.flight).localeCompare(String(b.r.flight)) || String(a.r.passenger).localeCompare(String(b.r.passenger)));
+  const principal = tous.filter((x) => x.r.type !== "STCR");
+  const civieres = tous.filter((x) => x.r.type === "STCR");
+  const manquants = tous.filter((x) => x.l.chefManquant).length;
+  const nomMois = (/* @__PURE__ */ new Date(mois + "-01T12:00:00")).toLocaleDateString("fr-FR", { month: "long" }).toUpperCase();
+  const exporter = () => {
+    const wb = XLSX.utils.book_new();
+    const feuille = (nom, lignes) => {
+      const ws = XLSX.utils.aoa_to_sheet([PHMR_COLONNES, ...lignes.map((x) => x.l.v)]);
+      ws["!cols"] = [10, 11, 6, 18, 10, 9, 28, 12, 12, 7, 12, 22, 12, 22, 9, 22, 30].map((w) => ({ wch: w }));
+      XLSX.utils.book_append_sheet(wb, ws, nom);
+    };
+    feuille("PHMR", principal);
+    feuille("STCR", civieres);
+    XLSX.writeFile(wb, "PHMR_" + nomMois.normalize("NFD").replace(/[̀-ͯ]/g, "") + "_" + mois.slice(0, 4) + ".xlsx");
+  };
+  const champ = { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "8px 10px", fontSize: 14 };
+  return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 800, marginBottom: 4 } }, "Export PHMR (matrice mensuelle)"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 12 } }, "Les 17 colonnes de ton fichier « PHMR ", nomMois, " ", mois.slice(0, 4), " », prêtes à copier ou à envoyer. Les civières sont sur une feuille « STCR » à part."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 12 } }, /* @__PURE__ */ React.createElement("input", { type: "month", value: mois, onChange: (e) => e.target.value && setMois(e.target.value), style: champ }), /* @__PURE__ */ React.createElement("button", { onClick: exporter, disabled: !tous.length, style: { background: tous.length ? "#2BA84A" : "#4a5568", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 14, fontWeight: 800, cursor: tous.length ? "pointer" : "not-allowed" } }, "Télécharger l'Excel"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, charge ? "Chargement…" : principal.length + " ligne(s) + " + civieres.length + " civière(s)")), err && /* @__PURE__ */ React.createElement("div", { style: { color: "#D6334A", fontSize: 13, marginBottom: 8 } }, err), manquants > 0 && /* @__PURE__ */ React.createElement("div", { style: { color: "#D6334A", fontSize: 13, fontWeight: 700, marginBottom: 8 } }, manquants, " ligne(s) sans chef d'équipe (le planning ne permet pas de le trouver) : à compléter à la main dans l'Excel."), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto", border: "1px solid var(--border-color)", borderRadius: 10 } }, /* @__PURE__ */ React.createElement("table", { style: { borderCollapse: "collapse", fontSize: 12, whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, PHMR_COLONNES.map((c) => /* @__PURE__ */ React.createElement("th", { key: c, style: { padding: "6px 8px", borderBottom: "1px solid var(--border-color)", color: "var(--text-secondary)", background: "var(--bg-surface-dim)", position: "sticky", top: 0 } }, c)))), /* @__PURE__ */ React.createElement("tbody", null, tous.slice(0, 300).map((x) => /* @__PURE__ */ React.createElement("tr", { key: x.r.id, style: x.r.type === "STCR" ? { background: "#7C5CC414" } : void 0 }, x.l.v.map((c, i) => /* @__PURE__ */ React.createElement("td", { key: i, style: { padding: "4px 8px", borderBottom: "1px solid var(--border-color)", textAlign: "center", color: i === 15 && !c ? "#D6334A" : "var(--text-primary)" } }, i === 15 && !c ? "?" : c))))))), tous.length > 300 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginTop: 6 } }, "Aperçu limité à 300 lignes : l'Excel contient tout."));
 }
 const REQUIRES_TWO_AGENTS = ["WCHC-INT", "WCHC-REG", "STCR"];
 const BOARDING_TIME_OFFSET_MINUTES = { grosPorteur: 60, atr: 20, regional: 30 };
@@ -20009,6 +20178,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     { key: "mine", label: "Mes prises en charge", icon: "user" },
     { key: "team", label: "Prises en charge équipe", icon: "users" },
     { key: "stcr", label: "Récap STCR", icon: "fileText" },
+    { key: "phmr", label: "Export PHMR", icon: "fileText" },
     { key: "presence", label: "Heures du mois", icon: "clock" }
   ].map((t) => /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRdsTab(t.key), title: t.label, "aria-label": t.label, style: {
     display: "flex",
@@ -20136,7 +20306,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       onChangeNumbered: handleNumberedCodeTimeChange,
       onAddFixed: handleAddFixedCode
     }
-  ), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), rdsTab === "team" && /* @__PURE__ */ React.createElement(TeamPickupsTab, { requests, onUndo: handleSmartUndo }), rdsTab === "stcr" && /* @__PURE__ */ React.createElement(StcrRecapTab, { requests }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "embarq") && /* @__PURE__ */ React.createElement(
+  ), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), rdsTab === "team" && /* @__PURE__ */ React.createElement(TeamPickupsTab, { requests, onUndo: handleSmartUndo }), rdsTab === "stcr" && /* @__PURE__ */ React.createElement(StcrRecapTab, { requests }), rdsTab === "phmr" && /* @__PURE__ */ React.createElement(PhmrExportTab, { requests, pointage: { plannings, activeChefs } }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "embarq") && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       externalTab: rdsTab === "summary" ? "summary" : rdsTab === "embarq" ? "embarq" : "day",
