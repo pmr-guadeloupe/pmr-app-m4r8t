@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.06";
+const AFFICHAGE_VERSION = "3.07";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -17780,7 +17780,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
     let cpt = 0;
     const t = setInterval(() => {
       cpt++;
-      if (document.visibilityState !== "hidden" && (rdsRef.current || cpt % 2 === 0)) tick();
+      if (document.visibilityState !== "hidden" && (rdsRef.current ? cpt % 3 === 0 : cpt % 6 === 0)) tick();
     }, 5e3);
     const t2 = setInterval(() => {
       if (document.visibilityState === "hidden") tick();
