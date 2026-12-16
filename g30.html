@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.17";
+const AFFICHAGE_VERSION = "3.18";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -19541,17 +19541,25 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     );
   };
   const handleReopenGroup = (flight, kind) => {
-    setRequests(
-      (rs) => rs.map((r) => {
+    setRequests((rs) => {
+      const reset = (r) => {
+        const initialPhase = kind === "departure" ? "hall" : "planeExit";
+        return { ...r, phase: initialPhase, status: "waiting", assignedAt: null, startedAt: null, doneAt: null, hallAssignedAt: null, firstDoneAt: null, passageFacilite: false, pfAgent: null, seatOnly: false, finPorteAvion: false, decharge: null };
+      };
+      let out = rs.map((r) => {
         if (r.flight !== flight || r.kind !== kind) return r;
-        if (r.infoClosed) return { ...r, infoClosed: false, ...r.noShowAuto ? { noShow: false, noShowAuto: false } : {} };
-        if (r.status === "done") {
-          const initialPhase = kind === "departure" ? "hall" : "planeExit";
-          return { ...r, phase: initialPhase, status: "waiting", assignedAt: null, doneAt: null, hallAssignedAt: null, firstDoneAt: null };
-        }
-        return r;
-      })
-    );
+        let x = r;
+        if (x.infoClosed) x = { ...x, infoClosed: false };
+        if (x.noShow && (x.noShowAuto || x.noShowAutoVu)) x = { ...x, noShow: false, noShowAuto: false, noShowAutoVu: true };
+        if (x.status === "done") x = reset(x);
+        return x;
+      });
+      const du = out.filter((r) => r.flight === flight && r.kind === kind);
+      if (du.length && du.every((r) => r.status === "done" || r.noShow || r.infoClosed)) {
+        out = out.map((r) => r.flight === flight && r.kind === kind && r.noShow ? { ...r, noShow: false, noShowAuto: false, noShowAutoVu: true, annuleVu: true } : r);
+      }
+      return out;
+    });
   };
   const handleInfoCloseGroup = (flight, kind) => {
     setRequests(
