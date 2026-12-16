@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.08";
+const AFFICHAGE_VERSION = "3.09";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -20043,16 +20043,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       if (roleReel === "rds") setRdsTab("mail");
       else setRoleTab("mail");
     }, style: { background: "#fff", color: "#B02A2A", border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: 800, fontSize: 14, cursor: "pointer" } }, "Ouvrir la Boîte mail"));
-  })(), /* @__PURE__ */ React.createElement("div", { onClick: basculerEntete, role: "button", title: enteteReduit ? "Agrandir l'en-tête" : "Réduire l'en-tête", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "7px 10px", cursor: "pointer", background: "var(--bg-surface)", borderBottom: "1px solid var(--border-color)", color: "var(--text-secondary)", fontSize: 13.5, fontWeight: 800, userSelect: "none" } }, enteteReduit ? "▾ Agrandir l'en-tête" : "▴ Réduire l'en-tête (plus de place pour les PEC)"), /* @__PURE__ */ React.createElement("div", { style: { padding: enteteReduit ? "0 18px" : "20px 18px 14px", borderBottom: enteteReduit ? "0 solid transparent" : "1px solid var(--border-color)", maxHeight: enteteReduit ? 0 : 1200, overflow: enteteReduit ? "hidden" : "visible", opacity: enteteReduit ? 0 : 1, transition: "max-height 0.3s ease, opacity 0.2s ease, padding 0.3s ease" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12 } }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles", style: { height: 40, objectFit: "contain", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20 } }, "Assistance PHMR"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 } }, "Aéroport international Maryse Condé (PTP) · ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)", fontSize: 14 } }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), " · ", /* @__PURE__ */ React.createElement(HeureCourte, null))))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: {
-    background: "var(--bg-surface)",
-    color: "var(--text-primary)",
-    border: "1px solid var(--border-color)",
-    borderRadius: 9,
-    padding: "9px 12px",
-    fontSize: 13,
-    fontWeight: 600,
-    fontFamily: "'Space Grotesk', sans-serif"
-  } }, authenticatedAs)), /* @__PURE__ */ React.createElement(Chip, { color: currentRole === "rds" ? "#E0546B" : currentRole === "chef" ? "#C7A24F" : "#4FA3D1" }, currentRole === "rds" ? "Responsable de site" : currentRole === "chef" ? "Chef d'équipe" : "Agent"), activeSessionStart && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 600, color: "var(--text-muted)" }, title: "Prise de service = heure de connexion sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "clock", size: 12 }), "Connecté à ", formatTime(activeSessionStart)), session && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowChangePassword(true), style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 7, padding: "4px 10px", fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Mon mot de passe"), /* @__PURE__ */ React.createElement("button", { onClick: deconnexion, style: { background: "#C41230", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 700, color: "#fff", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Se déconnecter")))), showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 10 } }, /* @__PURE__ */ React.createElement(ThemeMenu, { theme, setTheme }), /* @__PURE__ */ React.createElement(
+  })(), /* @__PURE__ */ React.createElement("div", { onClick: basculerEntete, role: "button", title: enteteReduit ? "Agrandir l'en-tête" : "Réduire l'en-tête", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "7px 10px", cursor: "pointer", background: "var(--bg-surface)", borderBottom: "1px solid var(--border-color)", color: "var(--text-secondary)", fontSize: 13.5, fontWeight: 800, userSelect: "none" } }, enteteReduit ? "▾ Agrandir l'en-tête" : "▴ Réduire l'en-tête (plus de place pour les PEC)"), /* @__PURE__ */ React.createElement("div", { style: { padding: 0, borderBottom: enteteReduit ? "0 solid transparent" : "1px solid var(--border-color)", maxHeight: enteteReduit ? 0 : 1200, overflow: enteteReduit ? "hidden" : "visible", opacity: enteteReduit ? 0 : 1, transition: "max-height 0.3s ease, opacity 0.2s ease, padding 0.3s ease" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 16, padding: "16px 18px", background: "#1B2A4A", color: "#fff" } }, /* @__PURE__ */ React.createElement("div", { style: { background: "#fff", borderRadius: 8, padding: "5px 9px", display: "flex", alignItems: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles", style: { height: 38, objectFit: "contain", display: "block" } })), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 26, lineHeight: 1.1, color: "#fff" } }, "Assistance PHMR"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13.5, color: "#C9D2E6", marginTop: 3 } }, "Aéroport international Maryse Condé (PTP)")), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", padding: "0 20px", borderLeft: "1px solid #3A4A6E", borderRight: "1px solid #3A4A6E" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#C9D2E6", textTransform: "uppercase", letterSpacing: "0.08em" } }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 32, lineHeight: 1.15, color: "#fff" } }, /* @__PURE__ */ React.createElement(HeureCourte, null))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", gap: 10 } }, /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15, fontFamily: "'Space Grotesk', sans-serif" } }, authenticatedAs), /* @__PURE__ */ React.createElement("span", { style: { padding: "5px 12px", borderRadius: 999, background: "#fff", color: currentRole === "rds" ? "#A3152A" : currentRole === "chef" ? "#7A5600" : "#14587F", fontSize: 13, fontWeight: 700 } }, currentRole === "rds" ? "Responsable de site" : currentRole === "chef" ? "Chef d'équipe" : "Agent")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", gap: 10 } }, activeSessionStart && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: "#C9D2E6" }, title: "Prise de service = heure de connexion sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "clock", size: 13 }), "Connecté à ", formatTime(activeSessionStart)), session && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowChangePassword(true), style: { background: "transparent", border: "1px solid #5C6C92", borderRadius: 9, minHeight: 38, padding: "0 14px", fontSize: 13, fontWeight: 600, color: "#fff", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Mon mot de passe"), /* @__PURE__ */ React.createElement("button", { onClick: deconnexion, style: { background: "#C8102E", border: "none", borderRadius: 9, minHeight: 38, padding: "0 14px", fontSize: 13, fontWeight: 700, color: "#fff", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Se déconnecter"))))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px" } }, showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "flex-end", flexWrap: "wrap", gap: 22, padding: "14px 18px", background: "var(--bg-surface)", borderBottom: "1px solid var(--border-color)" } }, estMilena && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" } }, "Vue"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 } }, estMilena && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4, background: "var(--bg-surface)", border: "1px solid #9B7FE0", borderRadius: 9, padding: "3px 6px" }, title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, fontWeight: 800, color: "#9B7FE0", padding: "0 4px" } }, "👁 Vue"), [["rds", "RDS"], ["chef", "Chef d'équipe"], ["agent", "Agent"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setVueRole(k), style: { background: currentRole === k ? "#9B7FE0" : "none", color: currentRole === k ? "#fff" : "var(--text-secondary)", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, l))))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" } }, "Affichage"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 } }, /* @__PURE__ */ React.createElement(ThemeMenu, { theme, setTheme }), /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => setSoundEnabled((v) => !v),
@@ -20061,8 +20052,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        width: 34,
-        height: 34,
+        width: 44,
+        height: 44,
         background: soundEnabled ? "#4FA3D122" : "var(--bg-surface)",
         border: `1px solid ${soundEnabled ? "#4FA3D1" : "var(--border-color)"}`,
         borderRadius: 8,
@@ -20077,7 +20068,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const k = a.key + "|" + a.quand;
     if (!mm) return /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, "Mail non retrouvé dans la boîte (trop ancien ou pas encore chargé).");
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setMailOuvert(mailOuvert === k ? null : k), style: { marginTop: 2, background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 7, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, mailOuvert === k ? "Fermer le mail" : "Lire le mail"), mailOuvert === k && /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 280, overflow: "auto", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 12, marginTop: 6 } }, (mm.sujet ? mm.sujet + "\n\n" : "") + (mm.texte || "(mail sans texte : voir la pièce jointe dans l'onglet Boîte mail)")));
-  })()))))), estMilena && /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4, background: "var(--bg-surface)", border: "1px solid #9B7FE0", borderRadius: 9, padding: "3px 6px" }, title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, fontWeight: 800, color: "#9B7FE0", padding: "0 4px" } }, "👁 Vue"), [["rds", "RDS"], ["chef", "Chef d'équipe"], ["agent", "Agent"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setVueRole(k), style: { background: currentRole === k ? "#9B7FE0" : "none", color: currentRole === k ? "#fff" : "var(--text-secondary)", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, l)))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 8 } }, currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
+  })()))))))), currentRole === "rds" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" } }, "Fiches"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 } }, currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
     const el = document.getElementById("import-fiches-pmr");
     if (el) el.click();
   }, style: {
@@ -20088,8 +20079,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     color: "var(--text-secondary)",
     border: "1px solid var(--border-color)",
     borderRadius: 9,
-    padding: "9px 14px",
-    fontSize: 13,
+    minHeight: 44,
+    padding: "0 16px",
+    fontSize: 14,
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "'Space Grotesk', sans-serif"
@@ -20140,12 +20132,13 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     color: "var(--text-secondary)",
     border: "1px solid var(--border-color)",
     borderRadius: 9,
-    padding: "9px 14px",
-    fontSize: 13,
+    minHeight: 44,
+    padding: "0 16px",
+    fontSize: 14,
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "'Space Grotesk', sans-serif"
-  } }, "Charger les fiches Google")), currentRole === "rds" && /* @__PURE__ */ React.createElement(
+  } }, "Charger les fiches Google")))), currentRole === "rds" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" } }, "Sauvegarde"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 } }, currentRole === "rds" && /* @__PURE__ */ React.createElement(
     "label",
     {
       title: "Recharge un fichier de sauvegarde JSON précédemment exporté (et éventuellement corrigé) — remplace tous les réglages actuels de l'app par ceux du fichier",
@@ -20155,9 +20148,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         gap: 5,
         background: "none",
         border: "1px solid var(--border-color)",
-        borderRadius: 7,
-        padding: "4px 10px",
-        fontSize: 11.5,
+        borderRadius: 10,
+        minHeight: 44,
+        padding: "0 14px",
+        fontSize: 13.5,
         fontWeight: 600,
         color: "var(--text-secondary)",
         cursor: "pointer",
@@ -20216,9 +20210,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         gap: 5,
         background: "none",
         border: "1px solid var(--border-color)",
-        borderRadius: 7,
-        padding: "4px 10px",
-        fontSize: 11.5,
+        borderRadius: 10,
+        minHeight: 44,
+        padding: "0 14px",
+        fontSize: 13.5,
         fontWeight: 600,
         color: "var(--text-secondary)",
         cursor: "pointer",
@@ -20227,10 +20222,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 12 }),
     "Exporter la sauvegarde complète"
-  ), etatSynchro.ok !== null && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, fontWeight: 600, color: etatSynchro.ok ? "#2BA84A" : "#E0A030" }, title: "Partage des prises en charge avec les autres appareils (toutes les 30 secondes)" }, etatSynchro.ok ? "Partagé à " + formatTime(etatSynchro.quand) : "Partage en attente"), lastBackupAt && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 600, color: "#2BA84A" }, title: "Sauvegarde automatique locale : votre travail est régulièrement enregistré sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 12 }), "Sauvegardé à ", formatTime(lastBackupAt)), /* @__PURE__ */ React.createElement(
+  )))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 20, padding: "8px 18px" } }, etatSynchro.ok !== null && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, fontWeight: 600, color: etatSynchro.ok ? "#2BA84A" : "#E0A030" }, title: "Partage des prises en charge avec les autres appareils (toutes les 30 secondes)" }, etatSynchro.ok ? "Partagé à " + formatTime(etatSynchro.quand) : "Partage en attente"), lastBackupAt && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 600, color: "#2BA84A" }, title: "Sauvegarde automatique locale : votre travail est régulièrement enregistré sur cet appareil" }, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 12 }), "Sauvegardé à ", formatTime(lastBackupAt)), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), /* @__PURE__ */ React.createElement(
     "span",
     {
-      style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", letterSpacing: 0.3, marginLeft: 6 },
+      style: { fontSize: 13.5, fontWeight: 800, color: "var(--text-secondary)", letterSpacing: 0.3 },
       title: "Version du fichier chargé dans cet onglet — si un nouveau fichier a été téléchargé, il faut FERMER cet onglet et OUVRIR le nouveau fichier pour que ce numéro change (recharger la page ne suffit pas si le fichier n'a pas été remplacé)."
     },
     "Version ",
