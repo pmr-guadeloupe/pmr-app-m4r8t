@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.16";
+const AFFICHAGE_VERSION = "3.17";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10697,7 +10697,9 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
   };
   let retour = null;
   if (!m.noShow) {
-    if (m.status === "in_progress" && hall) retour = () => rp.onCancel(m.id);
+    if (m.passageFacilite && !dep) retour = () => rp.onConfirmPF(m.id);
+    else if (m.passageFacilite && dep && m.phase === "boarding" && wait) retour = () => rp.onEditMission(m.id, { passageFacilite: false, pfAgent: null, phase: "hall", status: m.hallAssignedAt ? "in_progress" : "waiting", assignedAt: m.hallAssignedAt || null, hallAssignedAt: null, firstDoneAt: null, doneAt: null, startedAt: null });
+    else if (m.status === "in_progress" && hall) retour = () => rp.onCancel(m.id);
     else if (dep && !stcr && m.phase === "boarding" && wait && m.hallAssignedAt) retour = () => rp.onEditMission(m.id, { phase: "hall", status: "in_progress", assignedAt: m.hallAssignedAt, hallAssignedAt: null, firstDoneAt: null, doneAt: null, startedAt: null });
     else if (m.status === "in_progress") retour = () => dep && m.phase === "boarding" ? rp.onEditMission(m.id, { status: "waiting", assignedAt: null, startedAt: null }) : rp.onCancel(m.id);
     else if (m.status === "done") retour = () => rp.onEditMission(m.id, { status: "in_progress", doneAt: null, seatOnly: false, finPorteAvion: false, decharge: null });
@@ -10728,7 +10730,10 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
       fn();
     }, style: { display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: "pointer", color: rouge ? "#D6334A" : "var(--text-primary)", borderTop: rouge ? "1px solid var(--border-color)" : "none", marginTop: rouge ? 4 : 0, whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 22, textAlign: "center" } }, ico), txt);
     const ouvrir = (a) => () => setDetail({ a, k: Date.now() });
-    return /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 96, minWidth: 290, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 10px 28px rgba(0,0,0,0.35)", padding: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", padding: "4px 12px" } }, m.passenger), !ro && it("✎", "Modifier le nom", ouvrir("nom")), !ro && it("♿", "Modifier la chaise", ouvrir("chaise")), !ro && pfOk && it("PF", "Passage facilité", ouvrir("pf")), !ro && it("⇄", m.transit ? "Transit : modifier le vol de correspondance" : "Transit : vol de correspondance", () => {
+    return /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 96, minWidth: 290, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 10px 28px rgba(0,0,0,0.35)", padding: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", padding: "4px 12px" } }, m.passenger), !ro && it("✎", "Modifier le nom", ouvrir("nom")), !ro && it("♿", "Modifier la chaise", ouvrir("chaise")), !ro && m.passageFacilite && !m.noShow && it("↶", "Annuler le PF (erreur)", () => {
+      if (dep && m.phase === "boarding") rp.onEditMission(m.id, { passageFacilite: false, pfAgent: null, phase: "hall", status: m.hallAssignedAt ? "in_progress" : "waiting", assignedAt: m.hallAssignedAt || null, hallAssignedAt: null, firstDoneAt: null, doneAt: null, startedAt: null });
+      else rp.onConfirmPF(m.id);
+    }), !ro && pfOk && !m.passageFacilite && it("PF", "Passage facilité", ouvrir("pf")), !ro && it("⇄", m.transit ? "Transit : modifier le vol de correspondance" : "Transit : vol de correspondance", () => {
       const v = window.prompt("Vol de correspondance (ex. repart sur TX301 10:45). Laisser vide pour retirer le transit.", typeof m.transit === "string" ? m.transit : "");
       if (v !== null && rp.onEditMission) rp.onEditMission(m.id, { transit: v.trim() || null });
     }), !ro && it("📝", "Observation", ouvrir("obs")), it("📷", "Photo et détails", ouvrir("detail")), !ro && quiPeut && it("🗑", "Supprimer le PMR", ouvrir("supprimer"), true));
