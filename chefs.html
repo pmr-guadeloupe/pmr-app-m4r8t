@@ -3653,7 +3653,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.20";
+const AFFICHAGE_VERSION = "3.21";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12095,10 +12095,8 @@ function SharedDayView({
     const done = [];
     groups.forEach((g) => {
       const activeSub = g.filter((m) => !isMissionDone(m));
-      const noShowsRestants = activeSub.length ? g.filter((m) => m.noShow && m.status !== "done" && !m.infoClosed) : [];
-      const doneSub = g.filter((m) => isMissionDone(m) && !noShowsRestants.includes(m));
-      if (activeSub.length) active.push([...activeSub, ...noShowsRestants]);
-      if (doneSub.length) done.push(doneSub);
+      if (activeSub.length) active.push([...activeSub, ...g.filter((m) => isMissionDone(m))]);
+      else if (g.length) done.push(g);
     });
     return { active, done };
   };
