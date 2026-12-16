@@ -3654,7 +3654,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.25";
+const AFFICHAGE_VERSION = "3.26";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16955,7 +16955,8 @@ function PresenceAjustPanel({ outils }) {
 function BarreOutils() {
   const c = React.useContext(BarreCtx);
   if (!c) return null;
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, c.criticalCount > 0 && /* @__PURE__ */ React.createElement("div", { role: "button", title: "Voir les vols urgents", onClick: c.onUrgent, style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 7, background: "#E0546B", color: "#fff", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 800, fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "alertTriangle", size: 15, color: "#fff" }), c.criticalCount, " urgent", c.criticalCount > 1 ? "s" : ""), c.presence && /* @__PURE__ */ React.createElement(RenfortPill, { outils: c.presence.outils }), c.onCreer && /* @__PURE__ */ React.createElement("button", { onClick: c.onCreer, title: "Créer une mission", style: { display: "flex", alignItems: "center", gap: 6, background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "plus", size: 15 }), "Mission"));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, c.criticalCount > 0 && /* @__PURE__ */ React.createElement("div", { role: "button", title: "Voir les vols urgents", onClick: c.onUrgent, style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 7, background: "#E0546B", color: "#fff", borderRadius: 9, padding: "9px 14px", fontSize: 13.5, fontWeight: 800, fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "alertTriangle", size: 15, color: "#fff" }), c.criticalCount, " urgent", c.criticalCount > 1 ? "s" : ""), c.presence && /* @__PURE__ */ React.createElement(PresencePill, { online: c.presence.online, retards: c.presence.retards, info: { peutDiscret: false, discret: false }, onToggleDiscret: () => {
+  }, outils: c.presence.outils }), c.presence && /* @__PURE__ */ React.createElement(RenfortPill, { outils: c.presence.outils }), c.onCreer && /* @__PURE__ */ React.createElement("button", { onClick: c.onCreer, title: "Créer une mission", style: { display: "flex", alignItems: "center", gap: 6, background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "plus", size: 15 }), "Mission"));
 }
 function FirstPasswordScreen({ nom, onSave, onLogout }) {
   const [ancien, setAncien] = useState("");
