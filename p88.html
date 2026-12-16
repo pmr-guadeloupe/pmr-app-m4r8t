@@ -3654,7 +3654,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.27";
+const AFFICHAGE_VERSION = "3.28";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9723,7 +9723,7 @@ function buildFullLog(requests) {
 function typeCourt(t) {
   return /^WCHC/.test(String(t || "")) ? "WCHC" : t;
 }
-const TESTEURS_SANS_VERROU = ["@@N4@@"];
+const TESTEURS_SANS_VERROU = [];
 function estPrisEnCharge(r) {
   return !r.noShow && (r.status === "in_progress" || r.status === "done" || r.phase === "boarding" || !!r.firstDoneAt || !!r.hallAssignedAt);
 }
