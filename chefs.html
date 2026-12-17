@@ -3693,7 +3693,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.50";
+const AFFICHAGE_VERSION = "3.51";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11539,7 +11539,7 @@ function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, a
   const [expanded, setExpanded] = useState(true);
   const [selectedAgent, setSelectedAgent] = useState(null);
   const totalFlights = Object.keys(flightAutoAgents || {}).length;
-  const remaining = totalFlights - Object.keys(flightAgentOverrides || {}).filter((k) => !k.startsWith("PORTE|")).length;
+  const remaining = totalFlights - Object.keys(flightAgentOverrides || {}).filter((k) => !k.startsWith("PORTE|") && !k.startsWith("QUI|")).length;
   const counts = useMemo(() => {
     const tally = {};
     (agentsPresentToday || []).forEach((a) => {
@@ -18314,6 +18314,24 @@ function PMRAgentApp() {
     return b?.flightAgentOverridesJour && b.flightAgentOverridesJour !== todayDateKey() ? {} : ov;
   });
   const etatSynchro = useSyncEtat(requestsAll, setRequests, flightAgentOverrides, setFlightAgentOverrides);
+  const ovRef = useRef({});
+  ovRef.current = flightAgentOverrides;
+  const majOv = (updater) => setFlightAgentOverrides((prev) => {
+    const next = typeof updater === "function" ? updater(prev) : updater;
+    if (next === prev) return next;
+    const w = typeof window !== "undefined" && window.__pmrWho || {};
+    const code = w.role === "rds" ? "R" : w.role === "chef" ? "C" : null;
+    if (!code) return next;
+    let out = next;
+    Object.keys(next).forEach((k) => {
+      if (k.indexOf("PORTE|") === 0 || k.indexOf("QUI|") === 0) return;
+      if (((prev || {})[k] || []).join("|") !== (next[k] || []).join("|")) {
+        if (out === next) out = { ...next };
+        out["QUI|" + k] = [code];
+      }
+    });
+    return out;
+  });
   useEffect(() => {
     const snapshot = computeDailySnapshot(requests);
     const history = loadStatsHistory();
@@ -18428,29 +18446,34 @@ function PMRAgentApp() {
     const neufs = cles.filter((k) => !prec.has(k));
     const retires = Array.from(prec).filter((k) => !cles.includes(k));
     if (!neufs.length && !retires.length) return;
-    const nouvRet = retires.map((k, i) => {
-      const p = k.lastIndexOf("-");
-      return { id: Date.now() + "-rt-" + i + "-" + k, t: Date.now(), kind: k.slice(p + 1), flight: k.slice(0, p), titre: "Vol " + k.slice(0, p) + " retiré de votre programmation", detail: "Retiré par le RDS ou le chef" };
-    });
-    const nouv = nouvRet.concat(neufs.map((k, i) => {
-      const p = k.lastIndexOf("-");
-      return { id: Date.now() + "-aj-" + i + "-" + k, t: Date.now(), kind: k.slice(p + 1), flight: k.slice(0, p), titre: "Vol " + k.slice(0, p) + " ajouté à votre programmation", detail: "Ajouté par le RDS ou le chef" };
-    }));
-    setAlertesVol((p) => [...p, ...nouv].slice(-8));
-    try {
-      playAlertBeep(soundType);
-    } catch (e) {
-    }
-    nouv.forEach((a) => {
+    setTimeout(() => {
+      const ov = ovRef && ovRef.current || {};
+      const qui = (k) => {
+        const c = (ov["QUI|" + k] || [])[0];
+        return c === "R" ? "le RDS" : c === "C" ? "le chef d'équipe" : "";
+      };
+      const mk = (k, i, ajout) => {
+        const p = k.lastIndexOf("-");
+        const q = qui(k);
+        return { id: Date.now() + (ajout ? "-aj-" : "-rt-") + i + "-" + k, t: Date.now(), kind: k.slice(p + 1), flight: k.slice(0, p), titre: "Vol " + k.slice(0, p) + (ajout ? " ajouté à votre programmation" : " retiré de votre programmation"), detail: q ? (ajout ? "Ajouté par " : "Retiré par ") + q : "Programmation modifiée" };
+      };
+      const nouv = retires.map((k, i) => mk(k, i, false)).concat(neufs.map((k, i) => mk(k, i, true)));
+      setAlertesVol((p) => [...p, ...nouv].slice(-8));
       try {
-        if (window.Notification && Notification.permission === "granted") new Notification(a.titre, { body: a.detail, tag: a.id });
+        playAlertBeep(soundType);
       } catch (e) {
       }
-    });
-    try {
-      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
-    } catch (e) {
-    }
+      nouv.forEach((a) => {
+        try {
+          if (window.Notification && Notification.permission === "granted") new Notification(a.titre, { body: a.detail, tag: a.id });
+        } catch (e) {
+        }
+      });
+      try {
+        if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+      } catch (e) {
+      }
+    }, 2e3);
   }, [flightAgentOverrides]);
   const [agentProfiles, setAgentProfiles] = useState(() => {
     const defaults = defaultAgentProfiles();
@@ -19872,7 +19895,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (!confirmerContreIndication(agentName, typesDuVol(flightKey))) return;
     ajouterAgentVol(flightKey, agentName, baseList);
   };
-  const ajouterAgentVol = (flightKey, agentName, baseList) => setFlightAgentOverrides((prev) => {
+  const ajouterAgentVol = (flightKey, agentName, baseList) => majOv((prev) => {
     const current = prev[flightKey] || baseList;
     if (current.includes(agentName)) return prev;
     return { ...prev, [flightKey]: [...current, agentName] };
@@ -19882,7 +19905,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const ok = agentNames.filter((a) => confirmerContreIndication(a, tv));
     if (ok.length) ajouterPlusieursVol(flightKey, ok, baseList);
   };
-  const ajouterPlusieursVol = (flightKey, agentNames, baseList) => setFlightAgentOverrides((prev) => {
+  const ajouterPlusieursVol = (flightKey, agentNames, baseList) => majOv((prev) => {
     const current = prev[flightKey] || baseList;
     const merged = [...current];
     agentNames.forEach((a) => {
@@ -19890,12 +19913,12 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     });
     return { ...prev, [flightKey]: merged };
   });
-  const handleRemoveFlightAgent = (flightKey, agentName, baseList) => setFlightAgentOverrides((prev) => {
+  const handleRemoveFlightAgent = (flightKey, agentName, baseList) => majOv((prev) => {
     const current = prev[flightKey] || baseList;
     return { ...prev, [flightKey]: current.filter((a) => a !== agentName) };
   });
-  const handleAutoDispatchFlight = (flightKey, autoList) => setFlightAgentOverrides((prev) => ({ ...prev, [flightKey]: autoList }));
-  const handleAutoDispatchAllDay = (autoAgentsMap) => setFlightAgentOverrides((prev) => {
+  const handleAutoDispatchFlight = (flightKey, autoList) => majOv((prev) => ({ ...prev, [flightKey]: autoList }));
+  const handleAutoDispatchAllDay = (autoAgentsMap) => majOv((prev) => {
     const next = { ...prev };
     Object.keys(autoAgentsMap).forEach((flightKey) => {
       next[flightKey] = autoAgentsMap[flightKey];
@@ -20292,6 +20315,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       const next = {};
       Object.keys(prev).forEach((k) => {
         const l = prev[k] || [];
+        if (k.indexOf("QUI|") === 0) {
+          next[k] = l;
+          return;
+        }
         const f = l.filter((a) => presents.has(a));
         if (f.length !== l.length) change = true;
         next[k] = f;
