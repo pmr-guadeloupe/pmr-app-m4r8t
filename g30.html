@@ -179,6 +179,8 @@ function Icon({ name, size = 16, style }) {
       return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M12 21s7-7.5 7-12a7 7 0 1 0-14 0c0 4.5 7 12 7 12z" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "9", r: "2.3" }));
     case "alertTriangle":
       return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M12 3 2 20h20L12 3z" }), /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "10", x2: "12", y2: "14" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "17", r: "0.15", fill: "currentColor" }));
+    case "bell":
+      return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" }), /* @__PURE__ */ React.createElement("path", { d: "M13.7 21a2 2 0 0 1-3.4 0" }));
     case "check":
       return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("polyline", { points: "4 12 9 17 20 6" }));
     case "flightBoard":
@@ -3691,7 +3693,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.48";
+const AFFICHAGE_VERSION = "3.49";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10874,7 +10876,7 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
     const peutModif = !(ro || !rp.onUpdateBaggage);
     const bt = (txt, d, dis) => /* @__PURE__ */ React.createElement("button", { onClick: () => rp.onUpdateBaggage(m.id, d), disabled: dis, "aria-label": d > 0 ? "Un bagage de plus" : "Un bagage de moins", style: { width: 34, height: 34, background: "none", border: "none", color: "var(--text-primary)", fontSize: 20, fontWeight: 700, cursor: dis ? "default" : "pointer", opacity: dis ? 0.35 : 1, padding: 0, lineHeight: 1 } }, txt);
     return /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", alignItems: "center", border: "1.5px solid " + (peutModif ? "var(--text-secondary)" : "var(--border-color)"), borderRadius: 9, overflow: "hidden", height: 34, background: "var(--bg-surface)" } }, peutModif && bt("−", -1, n <= 0), /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 5, padding: "0 9px", height: "100%", ...peutModif ? { borderLeft: "1px solid var(--border-color)", borderRight: "1px solid var(--border-color)" } : {}, fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: 800, color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement(Icon, { name: "baggage", size: 15, color: "var(--text-secondary)" }), n), peutModif && bt("+", 1, false));
-  })()), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: etroit ? "flex-start" : "center", gap: 6, flexWrap: "wrap", minWidth: 0, ...etroit ? { flex: "1 1 100%", order: 9 } : {}, ...!etroit && compact ? { order: 10, gridColumn: "1 / -1", justifyContent: "flex-start", padding: "0 0 4px" } : {} } }, pastille, actions, stcr && !m.noShow && !wait && !ro && /* @__PURE__ */ React.createElement("button", { onClick: () => setShowStcr(true), title: "Heures de prise en charge et signature du chef avion", style: { background: m.stcrSign ? "#2BA84A" : "#7C5CC4", color: "#fff", border: "none", borderRadius: 9, padding: "9px 10px", fontWeight: 800, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" } }, m.stcrSign ? "✍ Fiche signée" : "✍ Signature / heures")), m.noShow || !pris ? /* @__PURE__ */ React.createElement("button", { disabled: ro, onClick: () => rp.onToggleNoShow(m.id), title: "No Show", style: { width: 40, height: 32, justifySelf: "center", order: etroit ? 6 : void 0, background: m.noShow ? "#D6334A" : "none", border: "1px solid var(--border-color)", borderRadius: 8, color: m.noShow ? "#fff" : "#D6334A", fontWeight: 800, fontSize: 11, cursor: ro ? "default" : "pointer" } }, "NS") : /* @__PURE__ */ React.createElement("span", null), retour && !ro ? /* @__PURE__ */ React.createElement("button", { onClick: retour, title: "Annuler la dernière action", style: { width: 36, height: 32, borderRadius: 8, border: "1px solid #E0546B66", background: "var(--bg-surface)", color: "#E0546B", fontSize: 17, fontWeight: 800, cursor: "pointer", justifySelf: "center", order: etroit ? 7 : void 0 } }, "↶") : /* @__PURE__ */ React.createElement("span", null), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", justifySelf: "center", order: etroit ? 8 : void 0 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  })()), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: etroit ? "flex-start" : "center", gap: 6, flexWrap: "wrap", minWidth: 0, ...etroit ? { flex: "1 1 100%", order: 9 } : {}, ...!etroit && compact ? { order: 10, gridColumn: "1 / -1", justifyContent: "flex-start", padding: "0 0 4px" } : {} } }, pastille, actions, stcr && !m.noShow && !wait && !ro && /* @__PURE__ */ React.createElement("button", { onClick: () => setShowStcr(true), title: "Heures de prise en charge et signature du chef avion", style: { background: m.stcrSign ? "#2BA84A" : "#7C5CC4", color: "#fff", border: "none", borderRadius: 9, padding: "9px 10px", fontWeight: 800, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" } }, m.stcrSign ? "✍ Fiche signée" : "✍ Signature / heures")), m.noShow || !(m.status === "in_progress" || m.status === "done" || dep && m.phase === "boarding" || !dep && m.phase === "baggageHall") ? /* @__PURE__ */ React.createElement("button", { disabled: ro, onClick: () => rp.onToggleNoShow(m.id), title: "No Show", style: { width: 40, height: 32, justifySelf: "center", order: etroit ? 6 : void 0, background: m.noShow ? "#D6334A" : "none", border: "1px solid var(--border-color)", borderRadius: 8, color: m.noShow ? "#fff" : "#D6334A", fontWeight: 800, fontSize: 11, cursor: ro ? "default" : "pointer" } }, "NS") : /* @__PURE__ */ React.createElement("span", null), retour && !ro ? /* @__PURE__ */ React.createElement("button", { onClick: retour, title: "Annuler la dernière action", style: { width: 36, height: 32, borderRadius: 8, border: "1px solid #E0546B66", background: "var(--bg-surface)", color: "#E0546B", fontSize: 17, fontWeight: 800, cursor: "pointer", justifySelf: "center", order: etroit ? 7 : void 0 } }, "↶") : /* @__PURE__ */ React.createElement("span", null), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", justifySelf: "center", order: etroit ? 8 : void 0 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     if (detail) {
       setDetail(null);
       setMenu(false);
@@ -12473,12 +12475,13 @@ function SharedDayView({
       setDayOffset(o.offset);
       setCalOpen(false);
     }, style: { display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 8, cursor: "pointer", fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)", background: o.offset === dayOffset ? "var(--bg-highlight)" : "none" } }, /* @__PURE__ */ React.createElement("b", { style: { width: 28 } }, lib(o)), /* @__PURE__ */ React.createElement("span", { style: { textTransform: "capitalize" } }, formatDayLabel(o.date)), o.offset > 0 && /* @__PURE__ */ React.createElement(Icon, { name: "clock", size: 11 }))))));
-  })(), /* @__PURE__ */ React.createElement(AjusterEffectif, null)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "rgba(79,163,209,0.10)", borderRadius: 12, padding: 6 } }, /* @__PURE__ */ React.createElement(BarreActions, { loupe })), (() => {
+  })(), /* @__PURE__ */ React.createElement(AjusterEffectif, null)), !soloJour && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "rgba(79,163,209,0.10)", borderRadius: 12, padding: 6 } }, /* @__PURE__ */ React.createElement(BarreActions, { loupe })), (() => {
     const nbArr = dayFilteredRequests.filter((r) => r.kind === "arrival").length;
     const nbDep = dayFilteredRequests.filter((r) => r.kind === "departure").length;
     const nbPris = dayFilteredRequests.filter((r) => r.noShow || estPrisEnCharge(r)).length;
     const nbTot = dayFilteredRequests.length;
     const nsActif = quickFilter === "noShow";
+    if (soloJour) return /* @__PURE__ */ React.createElement("div", { style: { flexBasis: "100%", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, background: "rgba(79,163,209,0.10)", borderRadius: 12, padding: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 12, whiteSpace: "nowrap", padding: "0 6px", color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'Space Grotesk', sans-serif", fontSize: 22 } }, nbPris), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, color: "var(--text-secondary)" } }, " / ", nbTot, /* @__PURE__ */ React.createElement("span", { className: "pmr-long" }, " pris en charge"))), /* @__PURE__ */ React.createElement("span", { style: { color: "#2F9E6B", fontWeight: 800, fontSize: 14 } }, "↘ ", nbArr), /* @__PURE__ */ React.createElement("span", { style: { color: "#5C9EE0", fontWeight: 800, fontSize: 14 } }, "↗ ", nbDep)), /* @__PURE__ */ React.createElement("div", { onClick: () => toggleQuickFilter("noShow"), title: "Filtrer les No Show", style: { cursor: "pointer", display: "flex", alignItems: "baseline", gap: 6, background: nsActif ? "var(--bg-highlight)" : "var(--bg-surface)", border: nsActif ? "1px solid #E0546B" : "1px solid var(--border-color)", borderRadius: 10, padding: "6px 14px" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 17, color: "#E0546B" } }, stats.noShowCount), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" } }, "No Show")), /* @__PURE__ */ React.createElement(NotifAgent, null), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), /* @__PURE__ */ React.createElement(BarreActions, { loupe }));
     return /* @__PURE__ */ React.createElement("div", { style: { flexBasis: "100%", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: "rgba(224,84,107,0.09)", borderRadius: 12, padding: 6 } }, /* @__PURE__ */ React.createElement("div", { onClick: () => toggleQuickFilter("noShow"), title: "Filtrer les No Show", style: { cursor: "pointer", display: "flex", alignItems: "baseline", gap: 6, background: nsActif ? "var(--bg-highlight)" : "var(--bg-surface)", border: nsActif ? "1px solid #E0546B" : "1px solid var(--border-color)", borderRadius: 10, padding: "6px 14px" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 17, color: "#E0546B" } }, stats.noShowCount), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" } }, "No Show")), /* @__PURE__ */ React.createElement(BarreAlertes, null), sansAgent.length > 0 && /* @__PURE__ */ React.createElement("div", { role: "button", onClick: () => setSansAgentOuvert((v) => !v), title: "Voir les vols sans agent", style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 6, background: sansAgentOuvert ? "#F5A62333" : "#F5A6231E", border: "1px solid #F5A62388", color: "#C77700", borderRadius: 10, padding: "9px 14px", fontSize: 13.5, fontWeight: 800, fontFamily: "'Space Grotesk', sans-serif" } }, "⚠ ", sansAgent.length, " vol", sansAgent.length > 1 ? "s" : "", " sans agent")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 12, whiteSpace: "nowrap", padding: "0 6px", color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'Space Grotesk', sans-serif", fontSize: 22 } }, nbPris), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, color: "var(--text-secondary)" } }, " / ", nbTot, /* @__PURE__ */ React.createElement("span", { className: "pmr-long" }, " pris en charge"))), /* @__PURE__ */ React.createElement("span", { style: { color: "#2F9E6B", fontWeight: 800, fontSize: 14 } }, "↘ ", nbArr), /* @__PURE__ */ React.createElement("span", { style: { color: "#5C9EE0", fontWeight: 800, fontSize: 14 } }, "↗ ", nbDep)));
   })()), bloqueJ && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "12px 14px", marginBottom: 14, fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } }, "🔒 Tu es de repos aujourd'hui : le détail du jour est masqué."), dayOffset !== 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 13 }), dayOffset < 0 ? "Journée passée — lecture seule, consultation uniquement." : "Aperçu en lecture seule — vous ne pouvez pas agir sur cette journée avant qu'elle n'arrive."), false, sansAgentOuvert && sansAgent.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231E", border: "1px solid #F5A62366", borderRadius: 10, padding: "10px 12px", marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: "#C77700", marginBottom: 6 } }, "⚠ ", sansAgent.length, " vol", sansAgent.length > 1 ? "s" : "", " sans agent — touchez un vol pour y aller"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, sansAgent.map((fm) => /* @__PURE__ */ React.createElement("button", { key: fm.flightKey, onClick: () => handleGoToFlight(fm.flight, fm.kind), style: { background: "var(--bg-surface)", border: "1px solid #F5A62388", borderRadius: 999, padding: "5px 11px", fontSize: 12.5, fontWeight: 700, color: "var(--text-primary)", cursor: "pointer", fontFamily: "'JetBrains Mono', monospace" } }, fm.kind === "departure" ? "↗" : "↘", " ", fm.flight, " · ", new Date(fm.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))))), quickFilter && /* @__PURE__ */ React.createElement("div", { id: "pmr-quick-panel" }, /* @__PURE__ */ React.createElement(QuickRecapPanel, { requests: dayFilteredRequests, filterKey: quickFilter, onClose: () => setQuickFilter(null), onSelectFlight: handleGoToFlight, agentNom: soloJour ? window.__pmrMe : null, overrides: flightAgentOverrides })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start" } }, !hideTabBar && /* @__PURE__ */ React.createElement(FollowRail, { width: 76 }, /* @__PURE__ */ React.createElement(
     "button",
@@ -17126,6 +17129,26 @@ function PresenceAjustPanel({ outils }) {
     lancer("renfort", nomR, heureR);
   }, style: bt }, "Ajouter")), renforts.map(ligneRenfort)), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: msg === "Enregistré." ? "#22A05B" : "#E0546B" } }, msg));
 }
+function NotifAgent() {
+  const c = React.useContext(BarreCtx);
+  const [open, setOpen] = useState(false);
+  const liste = c && c.notifs || [];
+  if (!liste.length) return null;
+  const n = liste.length;
+  const hm = (ms) => {
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  };
+  const aller = (a) => {
+    setOpen(false);
+    c.onNotifClose(a.id);
+    try {
+      window.dispatchEvent(new CustomEvent("pmr-goto-flight", { detail: { flight: a.flight, kind: a.kind } }));
+    } catch (e) {
+    }
+  };
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "relative" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setOpen((o) => !o), title: "Voir les notifications", style: { display: "flex", alignItems: "center", gap: 6, background: "#F5A6231E", color: "#C77700", border: "1px solid #F5A62388", borderRadius: 999, padding: "8px 12px", fontSize: 13, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 15 }), n, " Notification", n > 1 ? "s" : ""), open && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { onClick: () => setOpen(false), style: { position: "fixed", inset: 0, zIndex: 150 } }), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", left: 0, top: "calc(100% + 4px)", zIndex: 151, width: 330, maxWidth: "92vw", maxHeight: "60vh", overflowY: "auto", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 8px 22px rgba(0,0,0,0.3)" } }, liste.slice().reverse().map((a) => /* @__PURE__ */ React.createElement("div", { key: a.id, onClick: () => aller(a), style: { padding: "10px 12px", cursor: "pointer", borderBottom: "1px solid var(--border-color)", display: "flex", gap: 8, alignItems: "flex-start", justifyContent: "space-between" } }, /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13.5, fontWeight: 800, color: "var(--text-primary)" } }, a.titre), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, a.detail)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" } }, hm(a.t)))))));
+}
 function BarreAlertes() {
   const c = React.useContext(BarreCtx);
   if (!c) return null;
@@ -18337,11 +18360,14 @@ function PMRAgentApp() {
     return () => window.removeEventListener("pointerdown", dem);
   }, []);
   useEffect(() => {
-    if (!soundEnabled) return;
+    const whoA = () => typeof window !== "undefined" && window.__pmrWho || {};
+    if (!soundEnabled && whoA().role !== "agent") return;
     const check = () => {
       const nouvelles = {};
+      const moi = whoA();
       requests.forEach((r) => {
         if (r.status === "done" || r.noShow || r.infoClosed) return;
+        if (moi.role === "agent" && !(flightAgentOverrides && flightAgentOverrides[r.flight + "-" + r.kind] || []).includes(moi.nom)) return;
         const target = r.kind === "departure" ? computeBoardingTimeForRequest(r) : r.time;
         if (!target) return;
         const diff = target - Date.now();
@@ -18357,7 +18383,7 @@ function PMRAgentApp() {
       });
       const liste = Object.values(nouvelles);
       if (liste.length) {
-        playAlertBeep(soundType);
+        if (soundEnabled) playAlertBeep(soundType);
         const hm = (ms) => {
           const d = new Date(ms);
           return String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
@@ -18366,6 +18392,7 @@ function PMRAgentApp() {
           id: Date.now() + "-" + i + "-" + x.flight,
           t: Date.now(),
           kind: x.kind,
+          flight: x.flight,
           titre: x.kind === "departure" ? "Embarquement du vol " + x.flight + " à " + hm(x.target) : "Arrivée du vol " + x.flight + " à " + hm(x.target),
           detail: (x.kind === "departure" ? "Décollage prévu " + hm(x.vol) + " · " : "") + "dans moins de 10 min"
         }));
@@ -18385,7 +18412,38 @@ function PMRAgentApp() {
     check();
     const t = setInterval(check, 15e3);
     return () => clearInterval(t);
-  }, [requests, soundEnabled, soundType]);
+  }, [requests, soundEnabled, soundType, flightAgentOverrides]);
+  const progPrecRef = useRef(null);
+  const debutRef = useRef(Date.now());
+  useEffect(() => {
+    const moi = typeof window !== "undefined" && window.__pmrWho || {};
+    if (moi.role !== "agent") return;
+    const cles = Object.keys(flightAgentOverrides || {}).filter((k) => k.indexOf("PORTE|") !== 0 && (flightAgentOverrides[k] || []).includes(moi.nom));
+    const prec = progPrecRef.current;
+    progPrecRef.current = new Set(cles);
+    if (!prec || Date.now() - debutRef.current < 3e4) return;
+    const neufs = cles.filter((k) => !prec.has(k));
+    if (!neufs.length) return;
+    const nouv = neufs.map((k, i) => {
+      const p = k.lastIndexOf("-");
+      return { id: Date.now() + "-aj-" + i + "-" + k, t: Date.now(), kind: k.slice(p + 1), flight: k.slice(0, p), titre: "Vol " + k.slice(0, p) + " ajouté à votre programmation", detail: "Ajouté par le RDS ou le chef" };
+    });
+    setAlertesVol((p) => [...p, ...nouv].slice(-8));
+    try {
+      playAlertBeep(soundType);
+    } catch (e) {
+    }
+    nouv.forEach((a) => {
+      try {
+        if (window.Notification && Notification.permission === "granted") new Notification(a.titre, { body: a.detail, tag: a.id });
+      } catch (e) {
+      }
+    });
+    try {
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    } catch (e) {
+    }
+  }, [flightAgentOverrides]);
   const [agentProfiles, setAgentProfiles] = useState(() => {
     const defaults = defaultAgentProfiles();
     const saved = loadPersistentBackup()?.agentProfiles || {};
@@ -20275,6 +20333,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   })());
   const barreVal = {
     criticalCount,
+    notifs: currentRole === "agent" ? alertesVol : null,
+    onNotifClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)),
     onCreer: lectureSeule ? null : () => setShowCreate(true),
     apresMission,
     onUrgent: () => {
