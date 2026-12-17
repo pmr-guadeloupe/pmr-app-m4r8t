@@ -241,7 +241,7 @@ const ASSISTANCE_TYPES = {
 const OWN_CHAIR_TYPES = {
   WCMP: { label: "WCMP", desc: "Fauteuil personnel manuel/pliable", color: "#7FA85C" },
   WCBD: { label: "WCBD", desc: "Fauteuil personnel électrique, batterie sèche", color: "#5C8FA8" },
-  WDMP: { label: "WDMP", desc: "Fauteuil personnel (WDMP)", color: "#B07FD0" }
+  WDMP: { label: "WDMP", desc: "Fauteuil personnel, variante de WCMP", color: "#B07FD0" }
 };
 const STATUSES = {
   waiting: { label: "En attente", color: "var(--text-secondary)" },
@@ -3685,7 +3685,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.39";
+const AFFICHAGE_VERSION = "3.40";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9968,7 +9968,7 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
   const pfFait = isDeparture && mission.phase === "boarding" && mission.status === "waiting" && !!mission.passageFacilite && !mission.noShow && !mission.infoClosed;
   const aReprendre = !mission.passageFacilite && isDeparture && mission.phase === "boarding" && mission.status === "waiting" && !mission.noShow && !mission.infoClosed;
   const attenteMin = aReprendre && mission.firstDoneAt ? Math.max(0, Math.round((Date.now() - mission.firstDoneAt) / 6e4)) : null;
-  const displayNotes = (mission.notes || "").split(/;|\s—\s/).map((s) => s.trim()).filter((s) => s && !/^(Statut|Mail)\s*:/i.test(s) && !/chaise personnelle|chaise électrique|WCMP|WCBD|CLB|^Transit /i.test(s)).concat(mission.autreVol ? ["⚠ À vérifier : ce passager est aussi sur " + mission.autreVol + " (changement de vol ?)"] : []).join(" ; ");
+  const displayNotes = (mission.notes || "").split(/;|\s—\s/).map((s) => s.trim()).filter((s) => s && !/^(Statut|Mail)\s*:/i.test(s) && !/chaise personnelle|chaise électrique|WCMP|WDMP|WCBD|CLB|^Transit /i.test(s)).concat(mission.autreVol ? ["⚠ À vérifier : ce passager est aussi sur " + mission.autreVol + " (changement de vol ?)"] : []).join(" ; ");
   const noShowBtn = /* @__PURE__ */ React.createElement(
     "button",
     {
