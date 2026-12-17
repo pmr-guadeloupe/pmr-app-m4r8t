@@ -3691,7 +3691,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.46";
+const AFFICHAGE_VERSION = "3.47";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10701,7 +10701,10 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
       setVueOuverte(false);
       setSelectedToAdd([]);
       setShowAddAgent(true);
-    } : null, onRemoveAgent: canEditFlightAgents ? (a) => onRemoveFlightAgent(flightKey, a, flightAgents) : null, rowProps: { onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, readOnly, agentOptions } }),
+    } : null, onRemoveAgent: canEditFlightAgents ? (a) => onRemoveFlightAgent(flightKey, a, flightAgents) : null, rowProps: { onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, readOnly, agentOptions, nonProg: (() => {
+      const w = typeof window !== "undefined" && window.__pmrWho || {};
+      return w.role === "agent" && !flightAgents.includes(w.nom);
+    })() } }),
     [...missions].sort((x, y) => {
       const rg = (m) => m.status === "done" || m.noShow || m.infoClosed || m.passageFacilite && m.phase === "boarding" && m.status === "waiting" ? 2 : m.status === "assigned" ? 1 : 0;
       return rg(x) - rg(y) || (x.noShow ? 1 : 0) - (y.noShow ? 1 : 0) || String(x.passenger || "").localeCompare(String(y.passenger || ""), "fr", { sensitivity: "base" });
@@ -10803,7 +10806,10 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
   const chip = (txt, col, bg) => /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, fontWeight: 800, color: col, background: bg, borderRadius: 7, padding: "3px 7px", whiteSpace: "nowrap" } }, txt);
   const stcr = m.type === "STCR";
   const hall = dep && m.phase !== "boarding" && !stcr;
-  const bouton = (txt, col, fn, title, contour) => /* @__PURE__ */ React.createElement("button", { disabled: ro, title, onClick: fn, style: contour ? { background: "var(--bg-surface)", color: ro ? "var(--text-muted)" : col, border: "1.5px solid " + (ro ? "var(--border-color)" : col), borderRadius: 9, padding: "5px 10px", fontWeight: 700, fontSize: 12.5, cursor: ro ? "default" : "pointer", whiteSpace: "nowrap" } : { background: ro ? "var(--border-color)" : col, color: "#fff", border: "none", borderRadius: 9, padding: "6px 10px", fontWeight: 800, fontSize: 12.5, cursor: ro ? "default" : "pointer", whiteSpace: "nowrap" } }, txt);
+  const who = typeof window !== "undefined" && window.__pmrWho || {};
+  const verrou = !!rp.nonProg && !(m.kind === "arrival" && who.nom && m.agent === who.nom);
+  const MSG_NP = "Vous n'êtes pas programmé sur ce vol";
+  const bouton = (txt, col, fn, title, contour, offP) => /* @__PURE__ */ React.createElement("button", { disabled: ro || !!offP, title: offP ? MSG_NP : title, onClick: fn, style: contour ? { background: "var(--bg-surface)", color: ro || offP ? "var(--text-muted)" : col, border: "1.5px solid " + (ro || offP ? "var(--border-color)" : col), borderRadius: 9, padding: "5px 10px", fontWeight: 700, fontSize: 12.5, cursor: ro || offP ? "default" : "pointer", whiteSpace: "nowrap" } : { background: ro || offP ? "var(--border-color)" : col, color: "#fff", border: "none", borderRadius: 9, padding: "6px 10px", fontWeight: 800, fontSize: 12.5, cursor: ro || offP ? "default" : "pointer", whiteSpace: "nowrap" } }, txt);
   const salleSalon = (salon) => {
     if (!!m.salon !== salon && rp.onToggleSalon) rp.onToggleSalon(m.id);
     rp.onFinish(m.id);
@@ -10823,13 +10829,16 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
   else if (m.status === "done") actions = stcr ? /* @__PURE__ */ React.createElement("span", { style: { color: "#2BA84A", fontWeight: 800, fontSize: 13 } }, "✔ Fin de prise en charge") : null;
   else if (dep && !stcr && m.phase === "boarding" && (wait || m.status === "in_progress")) {
     const debut = m.status === "in_progress";
-    const bt = (txt, col, fn, title, off, contour) => /* @__PURE__ */ React.createElement("button", { disabled: ro || off, title, onClick: fn, style: { background: ro || off ? "var(--border-color)" : contour ? "var(--bg-surface)" : col, color: ro || off ? "var(--text-muted)" : contour ? col : "#fff", border: contour && !(ro || off) ? "1.5px solid " + col : "none", borderRadius: 9, padding: "6px 10px", fontWeight: contour ? 700 : 800, fontSize: 12.5, cursor: ro || off ? "default" : "pointer", whiteSpace: "nowrap", opacity: off && !ro ? 0.55 : 1 } }, txt);
+    const bt = (txt, col, fn, title, off0, contour) => {
+      const off = off0 || verrou;
+      return /* @__PURE__ */ React.createElement("button", { disabled: ro || off, title: verrou ? MSG_NP : title, onClick: fn, style: { background: ro || off ? "var(--border-color)" : contour ? "var(--bg-surface)" : col, color: ro || off ? "var(--text-muted)" : contour ? col : "#fff", border: contour && !(ro || off) ? "1.5px solid " + col : "none", borderRadius: 9, padding: "6px 10px", fontWeight: contour ? 700 : 800, fontSize: 12.5, cursor: ro || off ? "default" : "pointer", whiteSpace: "nowrap", opacity: off && !ro ? 0.55 : 1 } }, txt);
+    };
     actions = /* @__PURE__ */ React.createElement(React.Fragment, null, !debut && bt("Début d'embarquement", "#6D28D9", () => rp.onPickup(m.id), "Passage de la carte d'embarquement", false), bt("Fin au siège", "#2BA84A", () => rp.onFinish(m.id), debut ? "Passager installé à son siège" : "Fin directe, sans début d'embarquement (une seule heure)", false, !debut), bt("Fin en porte avion", "#C7A24F", () => setShowDecharge(true), "Le passager termine à la porte de l'avion : décharge signée", false, true));
-  } else if (wait) actions = /* @__PURE__ */ React.createElement(React.Fragment, null, hall && wait && !ro && /* @__PURE__ */ React.createElement("button", { onClick: () => window.dispatchEvent(new CustomEvent("pmr-toggle-accueil", { detail: { id: m.id } })), title: "Signaler qu'un PMR est présent à l'accueil (visible sur toutes les tablettes)", style: { background: m.accueil ? "#D6409F" : "var(--bg-surface)", color: m.accueil ? "#fff" : "#D6409F", border: "2px solid #D6409F", borderRadius: 9, padding: "7px 8px", fontWeight: 800, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap", animation: m.accueil ? "accueilBlink 1.1s ease-in-out infinite" : "none" } }, "PMR accueil"), bouton(dep && m.phase === "boarding" && !stcr ? "Début d'embarquement" : dep ? "Prendre en charge" : "Prise en charge avion", dep && m.phase === "boarding" && !stcr ? "#6D28D9" : "var(--accent-vue, #B0126E)", () => rp.onPickup(m.id)), !stcr && rp.onSkipPhase && (dep ? m.phase === "hall" : m.phase === "planeExit") && bouton(dep ? "En salle d'embarq." : m.transit ? "En salle d'embarquement" : "Sortie bagages", dep ? "#6D28D9" : "#2BA84A", () => rp.onSkipPhase(m.id), dep ? "Le passager est déjà en salle d'embarquement : passer directement à l'embarquement" : "Passager sorti seul (personne ne l'a pris à l'avion) : une seule heure, la sortie salle bagages", dep));
+  } else if (wait) actions = /* @__PURE__ */ React.createElement(React.Fragment, null, hall && wait && !ro && /* @__PURE__ */ React.createElement("button", { onClick: () => window.dispatchEvent(new CustomEvent("pmr-toggle-accueil", { detail: { id: m.id } })), title: "Signaler qu'un PMR est présent à l'accueil (visible sur toutes les tablettes)", style: { background: m.accueil ? "#D6409F" : "var(--bg-surface)", color: m.accueil ? "#fff" : "#D6409F", border: "2px solid #D6409F", borderRadius: 9, padding: "7px 8px", fontWeight: 800, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap", animation: m.accueil ? "accueilBlink 1.1s ease-in-out infinite" : "none" } }, "PMR accueil"), bouton(dep && m.phase === "boarding" && !stcr ? "Début d'embarquement" : dep ? "Prendre en charge" : "Prise en charge avion", dep && m.phase === "boarding" && !stcr ? "#6D28D9" : "var(--accent-vue, #B0126E)", () => rp.onPickup(m.id), void 0, void 0, verrou && (!dep || m.phase === "boarding")), !stcr && rp.onSkipPhase && (dep ? m.phase === "hall" : m.phase === "planeExit") && bouton(dep ? "En salle d'embarq." : m.transit ? "En salle d'embarquement" : "Sortie bagages", dep ? "#6D28D9" : "#2BA84A", () => rp.onSkipPhase(m.id), dep ? "Le passager est déjà en salle d'embarquement : passer directement à l'embarquement" : "Passager sorti seul (personne ne l'a pris à l'avion) : une seule heure, la sortie salle bagages", dep, verrou && !dep));
   else if (hall) actions = /* @__PURE__ */ React.createElement(React.Fragment, null, bouton("En salle", "#7C3AED", () => salleSalon(false), "Passager amené en salle d'embarquement"), bouton("Au salon", "#7C3AED", () => salleSalon(true), "Passager amené au salon", true));
   else if (stcr && !m.planeContactAt && rp.onPlaneContact) actions = bouton("→ Ouverture porte avion", "#F5A623", () => rp.onPlaneContact(m.id));
   else if (dep) actions = /* @__PURE__ */ React.createElement(React.Fragment, null, bouton(stcr ? "Fin de prise en charge" : "Fin au siège", "#2BA84A", () => rp.onFinish(m.id)), !stcr && bouton("Fin en porte avion", "#C7A24F", () => setShowDecharge(true), "Le passager termine à la porte de l'avion : décharge signée"));
-  else actions = bouton(stcr ? "Fin de prise en charge" : m.transit ? "Fin en salle d'embarquement" : "Sortie bagages", "#2BA84A", () => rp.onFinish(m.id), m.transit ? "Transit : le passager termine en salle d'embarquement" : "Sortie de la salle bagages : fin de l'assistance");
+  else actions = bouton(stcr ? "Fin de prise en charge" : m.transit ? "Fin en salle d'embarquement" : "Sortie bagages", "#2BA84A", () => rp.onFinish(m.id), m.transit ? "Transit : le passager termine en salle d'embarquement" : "Sortie de la salle bagages : fin de l'assistance", void 0, verrou);
   const libelleStatut = m.noShow ? "No Show" : dep ? m.status === "done" ? "Terminé" : m.status === "in_progress" ? m.phase === "boarding" ? "Embarquement" : "Pris en charge" : m.phase === "boarding" ? m.salon ? "Au salon" : "En salle" : m.accueil ? "À l'accueil" : "" : wait ? "" : st.label;
   const pris = m.status === "in_progress" || m.status === "done" || !!m.hallAssignedAt;
   let trAll = [];
@@ -19594,10 +19603,18 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     }
     return { ...r, passageFacilite: false, pfAgent: null };
   }));
-  const handlePickup = (id) => setRequests((rs) => rs.map((r) => r.id === id ? { ...r, status: "in_progress", agent: currentAgent, assignedAt: Date.now() } : r));
+  const bloqueAgent = (r, etape) => {
+    if (currentRole !== "agent") return false;
+    const prog = (flightAgentOverrides && flightAgentOverrides[`${r.flight}-${r.kind}`] || []).includes(currentAgent);
+    if (prog) return false;
+    if (r.kind === "arrival") return r.agent !== currentAgent;
+    return etape === "embarq";
+  };
+  const handlePickup = (id) => setRequests((rs) => rs.map((r) => r.id === id && !bloqueAgent(r, r.phase === "boarding" ? "embarq" : "hall") ? { ...r, status: "in_progress", agent: currentAgent, assignedAt: Date.now() } : r));
   const handleFinish = (id) => setRequests(
     (rs) => rs.map((r) => {
       if (r.id !== id) return r;
+      if (bloqueAgent(r, r.phase === "boarding" ? "embarq" : "hall")) return r;
       if (r.kind === "departure" && r.phase === "hall" && r.type !== "STCR") {
         return { ...r, phase: "boarding", status: "waiting", agentPrev: r.agent, hallAssignedAt: r.assignedAt, firstDoneAt: Date.now(), assignedAt: null, doneAt: null };
       }
@@ -19625,6 +19642,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const handleSkipPhase = (id) => setRequests(
     (rs) => rs.map((r) => {
       if (r.id !== id) return r;
+      if (bloqueAgent(r, "hall")) return r;
       if (r.kind === "departure" && r.phase === "hall") {
         return { ...r, phase: "boarding", status: "waiting", assignedAt: null, doneAt: null, salleAt: Date.now() };
       }
