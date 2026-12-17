@@ -3691,7 +3691,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.45";
+const AFFICHAGE_VERSION = "3.46";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10271,7 +10271,7 @@ function ThemeMenu({ theme, setTheme }) {
     {
       onClick: () => setOuvert((o) => !o),
       title: "Choisir le thème",
-      style: { background: ouvert ? "var(--bg-hover)" : "none", border: "1px solid " + (ouvert ? "#4FA3D1" : "var(--border-color)"), borderRadius: 7, padding: "4px 10px", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", fontSize: 11.5, fontWeight: 700, color: "var(--text-secondary)" }
+      style: { background: ouvert ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.16)", border: "1px solid " + (ouvert ? "#fff" : "rgba(255,255,255,0.55)"), borderRadius: 7, padding: "5px 11px", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", fontSize: 12.5, fontWeight: 700, color: "#fff" }
     },
     "🎨 Thème ",
     ouvert ? "▴" : "▾"
@@ -10291,15 +10291,15 @@ function ThemeMenu({ theme, setTheme }) {
         display: "flex",
         alignItems: "center",
         gap: 6,
-        background: theme === t.key ? "var(--bg-hover)" : "none",
-        border: `1px solid ${theme === t.key ? "#4FA3D1" : "var(--border-color)"}`,
+        background: theme === t.key ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.14)",
+        border: `1px solid ${theme === t.key ? "#fff" : "rgba(255,255,255,0.45)"}`,
         borderRadius: 7,
         padding: "4px 9px 4px 4px",
         cursor: "pointer",
         fontFamily: "'Space Grotesk', sans-serif",
-        fontSize: 11.5,
+        fontSize: 12,
         fontWeight: 600,
-        color: "var(--text-secondary)"
+        color: "#fff"
       }
     },
     /* @__PURE__ */ React.createElement(
@@ -14271,9 +14271,9 @@ function ClockControl({ timeLogs, user, role, onClockIn, onClockOut }) {
       display: "flex",
       alignItems: "center",
       gap: 6,
-      background: "#2BA84A1E",
-      color: "#2BA84A",
-      border: "1px solid #2BA84A40",
+      background: "#fff",
+      color: "#14532D",
+      border: "1px solid #fff",
       borderRadius: 9,
       padding: "8px 12px",
       fontSize: 12.5,
@@ -20412,14 +20412,14 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         display: "flex",
         alignItems: "center",
         gap: 5,
-        background: "none",
-        border: "1px solid var(--border-color)",
+        background: "rgba(255,255,255,0.16)",
+        border: "1px solid rgba(255,255,255,0.5)",
         borderRadius: 10,
         minHeight: 40,
         padding: "0 12px",
         fontSize: 13,
         fontWeight: 600,
-        color: "var(--text-secondary)",
+        color: "#fff",
         cursor: "pointer",
         fontFamily: "'Space Grotesk', sans-serif"
       }
@@ -20474,14 +20474,14 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         display: "flex",
         alignItems: "center",
         gap: 5,
-        background: "none",
-        border: "1px solid var(--border-color)",
+        background: "rgba(255,255,255,0.16)",
+        border: "1px solid rgba(255,255,255,0.5)",
         borderRadius: 10,
         minHeight: 40,
         padding: "0 12px",
         fontSize: 13,
         fontWeight: 600,
-        color: "var(--text-secondary)",
+        color: "#fff",
         cursor: "pointer",
         fontFamily: "'Space Grotesk', sans-serif"
       }
