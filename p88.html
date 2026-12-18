@@ -3838,7 +3838,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.63";
+const AFFICHAGE_VERSION = "3.64";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12163,7 +12163,7 @@ const TITRES_PAGES = {
   vols: ["flightBoard", "Vols du jour : arrivées et départs"],
   embarq: ["planeTakeoff", "Embarquement : passagers à reprendre"],
   mine: ["user", "Mes prises en charge"],
-  recap: ["fileText", "Récapitulatif"],
+  recap: ["fileText", "Mes prises en charge"],
   presence: ["clock", "Heures du mois"],
   planning: ["calendar", "Planning"],
   workload: ["barChart", "Charge de travail"],
@@ -12179,8 +12179,12 @@ const TITRES_PAGES = {
   pickuplog: ["clock", "Journal des prises en charge"]
 };
 function TitrePage({ cle }) {
-  const t = TITRES_PAGES[cle];
+  let t = TITRES_PAGES[cle];
   if (!t) return null;
+  if (cle === "mine") {
+    const roleT = typeof window !== "undefined" && window.__pmrWho && window.__pmrWho.role || "";
+    if (roleT === "agent" || roleT === "chef") t = ["user", "Ma programmation"];
+  }
   return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, minHeight: 48, padding: "8px 16px", marginBottom: 12, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: "6px solid #E0546B", borderRadius: 8, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24, lineHeight: 1.15, fontWeight: 700, color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement(Icon, { name: t[0], size: 26 }), t[1]);
 }
 function Repliable({ id, titre, couleur, children }) {
@@ -20601,6 +20605,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     }, style: { background: "#fff", color: "#B35F00", border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: 800, fontSize: 14, cursor: "pointer" } }, "J'ai vu")) : null;
   })(), (() => {
     if (roleReel !== "rds" && roleReel !== "chef") return null;
+    if (currentRole === "agent") return null;
     const aVer = (boiteMail.mails || []).filter((m) => m.statut === "verifier" || m.statut === "sansnom");
     if (!aVer.length) return null;
     return /* @__PURE__ */ React.createElement("div", { style: { background: "#D64545", color: "#fff", padding: "10px 14px", fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1, minWidth: 220 } }, "📩 ", aVer.length, " mail", aVer.length > 1 ? "s" : "", " non compris par le robot : à lire et à saisir à la main. ", aVer.slice(0, 3).map((m) => m.sujet).join(" | "), aVer.length > 3 ? " …" : ""), /* @__PURE__ */ React.createElement("button", { onClick: () => {
@@ -20978,7 +20983,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     { key: "today", label: "Feuille du jour", icon: "grid" },
     { key: "summary", label: "Résumé par vol", icon: "fileText" },
     { key: "vols", label: "Vols", icon: "flightBoard" },
-    { key: "mine", label: "Mes vols", icon: "user" },
+    { key: "mine", label: "Ma programmation", icon: "user" },
     { key: "recap", label: "Mes prises en charge", icon: "fileText" },
     { key: "team", label: "Prises en charge équipe", icon: "users" },
     { sep: true },
