@@ -3843,7 +3843,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.68";
+const AFFICHAGE_VERSION = "3.69";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14609,6 +14609,51 @@ function exportPointageGridToExcel(rows, dayNumbers, monthLabel) {
 function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImportTestPointage }) {
   useTicker();
   const now2 = /* @__PURE__ */ new Date();
+  const contRef = useRef(null);
+  const theadRef = useRef(null);
+  const [barreJours, setBarreJours] = useState(null);
+  useEffect(() => {
+    let raf = 0;
+    const calc = () => {
+      raf = 0;
+      const th = theadRef.current, ct = contRef.current;
+      if (!th || !ct) {
+        setBarreJours(null);
+        return;
+      }
+      const r = th.getBoundingClientRect(), cr = ct.getBoundingClientRect();
+      let top = 0;
+      try {
+        document.querySelectorAll('[style*="sticky"]').forEach((e) => {
+          if (ct.contains(e)) return;
+          const b = e.getBoundingClientRect();
+          if (Math.abs(b.top) < 2 && b.height > 0 && b.height < 150 && b.width > window.innerWidth * 0.5) top = Math.max(top, b.bottom);
+        });
+      } catch (_) {
+      }
+      if (r.top < top && cr.bottom > top + 50) {
+        const cells = [...th.querySelectorAll("th")].map((x) => {
+          const cs = getComputedStyle(x);
+          return { w: x.getBoundingClientRect().width, t: x.textContent, bg: cs.backgroundColor, fg: cs.color };
+        });
+        setBarreJours({ top, left: cr.left, width: cr.width, cells, sl: ct.scrollLeft, h: r.height });
+      } else setBarreJours((p) => p ? null : p);
+    };
+    const h = () => {
+      if (!raf) raf = requestAnimationFrame(calc);
+    };
+    window.addEventListener("scroll", h, true);
+    window.addEventListener("resize", h);
+    const ct0 = contRef.current;
+    if (ct0) ct0.addEventListener("scroll", h);
+    h();
+    return () => {
+      window.removeEventListener("scroll", h, true);
+      window.removeEventListener("resize", h);
+      if (ct0) ct0.removeEventListener("scroll", h);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  });
   const monthOptions = useMemo(() => {
     const keys = new Set(Object.keys(plannings || {}));
     timeLogs.forEach((t) => {
@@ -14713,7 +14758,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "download", size: 14 }),
     "Exporter en Excel"
-  )), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginBottom: 12, maxWidth: 640 } }, "Pour chaque agent et chaque jour du mois : le code théorique prévu au planning, l'heure de prise de service et l'heure de fin de service relevées automatiquement à la connexion et à la déconnexion sur les tablettes. 00:00/00:00 signifie qu'aucune connexion n'a été enregistrée ce jour-là (ex. repos)."), !monthPlanning ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucun planning généré pour ce mois — rien à afficher tant que le planning n'existe pas.") : /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, overflow: "auto", maxHeight: "calc(100vh - 150px)" } }, /* @__PURE__ */ React.createElement("table", { style: { borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("th", { style: { position: "sticky", top: 0, left: 0, zIndex: 3, background: "var(--bg-surface)", textAlign: "left", padding: "10px 14px", fontSize: 11.5, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.3, whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, "Agent"), dayNumbers.map((d) => /* @__PURE__ */ React.createElement("th", { key: d, style: { position: "sticky", top: 0, zIndex: 2, background: now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? "#1B2A4A" : "var(--bg-surface)", textAlign: "left", padding: "10px 10px", fontSize: 11.5, fontWeight: 700, color: now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? "#fff" : "var(--text-muted)", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, new Date(selected.year, selected.month, d).toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", ""), " ", d, now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? " · aujourd'hui" : "")))), /* @__PURE__ */ React.createElement("tbody", null, rows.map((r) => /* @__PURE__ */ React.createElement("tr", { key: r.name, style: { borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("td", { style: { position: "sticky", left: 0, zIndex: 1, background: "var(--bg-surface)", padding: "10px 14px", fontWeight: 600, fontSize: 13, color: "var(--text-primary)", whiteSpace: "nowrap" } }, r.name), dayNumbers.map((d) => /* @__PURE__ */ React.createElement("td", { key: d, style: { padding: "8px 10px", background: now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? "var(--bg-hover)" : "transparent", verticalAlign: "top", minWidth: 92 } }, cell(r.days[d], r.name, d)))))))));
+  )), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", marginBottom: 12, maxWidth: 640 } }, "Pour chaque agent et chaque jour du mois : le code théorique prévu au planning, l'heure de prise de service et l'heure de fin de service relevées automatiquement à la connexion et à la déconnexion sur les tablettes. 00:00/00:00 signifie qu'aucune connexion n'a été enregistrée ce jour-là (ex. repos)."), barreJours && /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: barreJours.top, left: barreJours.left, width: barreJours.width, height: barreJours.h, zIndex: 55, overflow: "hidden", display: "flex", boxShadow: "0 2px 6px rgba(0,0,0,0.25)", borderBottom: "1px solid var(--border-color)" } }, barreJours.cells.map((c, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { flex: "0 0 auto", width: c.w, boxSizing: "border-box", background: c.bg, color: c.fg, padding: "10px 10px", fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", marginLeft: i === 1 ? -barreJours.sl : 0, ...i === 0 ? { position: "relative", zIndex: 2 } : {} } }, c.t))), !monthPlanning ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucun planning généré pour ce mois — rien à afficher tant que le planning n'existe pas.") : /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, overflowX: "auto" }, ref: contRef }, /* @__PURE__ */ React.createElement("table", { style: { borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", { ref: theadRef }, /* @__PURE__ */ React.createElement("tr", { style: { borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("th", { style: { position: "sticky", top: 0, left: 0, zIndex: 3, background: "var(--bg-surface)", textAlign: "left", padding: "10px 14px", fontSize: 11.5, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.3, whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, "Agent"), dayNumbers.map((d) => /* @__PURE__ */ React.createElement("th", { key: d, style: { position: "sticky", top: 0, zIndex: 2, background: now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? "#1B2A4A" : "var(--bg-surface)", textAlign: "left", padding: "10px 10px", fontSize: 11.5, fontWeight: 700, color: now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? "#fff" : "var(--text-muted)", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, new Date(selected.year, selected.month, d).toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", ""), " ", d, now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? " · aujourd'hui" : "")))), /* @__PURE__ */ React.createElement("tbody", null, rows.map((r) => /* @__PURE__ */ React.createElement("tr", { key: r.name, style: { borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("td", { style: { position: "sticky", left: 0, zIndex: 1, background: "var(--bg-surface)", padding: "10px 14px", fontWeight: 600, fontSize: 13, color: "var(--text-primary)", whiteSpace: "nowrap" } }, r.name), dayNumbers.map((d) => /* @__PURE__ */ React.createElement("td", { key: d, style: { padding: "8px 10px", background: now2.getFullYear() === selected.year && now2.getMonth() === selected.month && now2.getDate() === d ? "var(--bg-hover)" : "transparent", verticalAlign: "top", minWidth: 92 } }, cell(r.days[d], r.name, d)))))))));
 }
 function computeNightOverlapHours(startMs, endMs) {
   if (!startMs || !endMs || endMs <= startMs) return 0;
