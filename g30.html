@@ -3843,7 +3843,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.69";
+const AFFICHAGE_VERSION = "3.70";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14629,6 +14629,18 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
           const b = e.getBoundingClientRect();
           if (Math.abs(b.top) < 2 && b.height > 0 && b.height < 150 && b.width > window.innerWidth * 0.5) top = Math.max(top, b.bottom);
         });
+      } catch (_) {
+      }
+      try {
+        let e = ct.parentElement;
+        while (e && e !== document.body && e !== document.documentElement) {
+          const o = getComputedStyle(e).overflowY;
+          if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight + 4) {
+            top = Math.max(top, e.getBoundingClientRect().top);
+            break;
+          }
+          e = e.parentElement;
+        }
       } catch (_) {
       }
       if (r.top < top && cr.bottom > top + 50) {
