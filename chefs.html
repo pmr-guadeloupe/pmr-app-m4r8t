@@ -447,6 +447,7 @@ const USERS = [
 ];
 const AGENTS = USERS.filter((u) => u.role === "agent").map((u) => u.name);
 const CHEFS = USERS.filter((u) => u.role === "chef").map((u) => u.name);
+let TITRE_OVERRIDES = {};
 const BASE_CONTRACT_TYPE = Object.fromEntries(USERS.map((u) => [u.name, u.contractType || "CDI"]));
 let CONTRACT_TYPE = { ...BASE_CONTRACT_TYPE };
 const STCR_AGENTS = USERS.filter((u) => (u.qualifications || []).includes("STCR")).map((u) => u.name);
@@ -3874,7 +3875,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.76";
+const AFFICHAGE_VERSION = "3.77";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14990,7 +14991,7 @@ function exportPointageFormatModele(people, plannings, timeLogs, absences, contr
   people.forEach((p, i) => {
     const r = 4 + i;
     const k = normNomModele(p);
-    const role = modele.roles[k] || (p === "@@N0@@" ? "RDS" : CHEFS.includes(p) ? "CE" : "Ag");
+    const role = modele.roles[k] || (p === "@@N0@@" ? "RDS" : (TITRE_OVERRIDES[p] ? TITRE_OVERRIDES[p] === "chef" : CHEFS.includes(p)) ? "CE" : "Ag");
     put(wp, "A" + r, role);
     put(wp, "B" + r, p.toUpperCase());
     for (let d = 1; d <= daysInMonth; d++) put(wp, XLSX.utils.encode_col(1 + d) + r, mp[p] ? mp[p][d] : "");
@@ -15940,7 +15941,7 @@ function ContractHoursInput({ person, value, onChange }) {
     }
   );
 }
-function ProfilesView({ profiles, onChange, contractHours, onContractHoursChange, contractType, onContractTypeChange, chefs, agents, onRemovePerson, onAddPerson, onRenamePerson, addedNames, standbyPeople, onToggleStandby, minCodeCounts, onMinCodeCountsChange }) {
+function ProfilesView({ profiles, onChange, contractHours, onContractHoursChange, contractType, onContractTypeChange, onChangeTitre, chefs, agents, onRemovePerson, onAddPerson, onRenamePerson, addedNames, standbyPeople, onToggleStandby, minCodeCounts, onMinCodeCountsChange }) {
   const [renaming, setRenaming] = useState(null);
   const [renameVal, setRenameVal] = useState("");
   const agentColumns = [
@@ -16003,7 +16004,7 @@ function ProfilesView({ profiles, onChange, contractHours, onContractHoursChange
       const hoursB = contractHours[b] != null ? contractHours[b] : -1;
       return hoursB - hoursA;
     });
-    return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 24 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 8, fontFamily: "'Space Grotesk', sans-serif" } }, label), /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 13 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: nameThStyle }, label === "Chefs d'équipe" ? "Chef" : "Agent"), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Heures de contrat"), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Contrat"), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Dates CDD"), columns.map((c) => /* @__PURE__ */ React.createElement("th", { key: c.key, style: thStyle }, c.label)), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Préférence"), /* @__PURE__ */ React.createElement("th", { style: thStyle }))), /* @__PURE__ */ React.createElement("tbody", null, sortedPeople.map((person) => /* @__PURE__ */ React.createElement("tr", { key: person, style: (standbyPeople || []).includes(person) ? { opacity: 0.45, filter: "grayscale(0.6)" } : void 0 }, /* @__PURE__ */ React.createElement("td", { style: nameTdStyle }, renaming === person ? /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 4, alignItems: "center" } }, /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 24 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 8, fontFamily: "'Space Grotesk', sans-serif" } }, label), /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 13 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: nameThStyle }, label === "Chefs d'équipe" ? "Chef" : "Agent"), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Heures de contrat"), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Contrat"), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Titre"), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Dates CDD"), columns.map((c) => /* @__PURE__ */ React.createElement("th", { key: c.key, style: thStyle }, c.label)), /* @__PURE__ */ React.createElement("th", { style: thStyle }, "Préférence"), /* @__PURE__ */ React.createElement("th", { style: thStyle }))), /* @__PURE__ */ React.createElement("tbody", null, sortedPeople.map((person) => /* @__PURE__ */ React.createElement("tr", { key: person, style: (standbyPeople || []).includes(person) ? { opacity: 0.45, filter: "grayscale(0.6)" } : void 0 }, /* @__PURE__ */ React.createElement("td", { style: nameTdStyle }, renaming === person ? /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 4, alignItems: "center" } }, /* @__PURE__ */ React.createElement(
       "input",
       {
         value: renameVal,
@@ -16051,6 +16052,28 @@ function ProfilesView({ profiles, onChange, contractHours, onContractHoursChange
       },
       /* @__PURE__ */ React.createElement("option", { value: "CDI" }, "CDI"),
       /* @__PURE__ */ React.createElement("option", { value: "CDD" }, "CDD")
+    )), /* @__PURE__ */ React.createElement("td", { style: tdStyle }, /* @__PURE__ */ React.createElement(
+      "select",
+      {
+        value: label === "Chefs d'équipe" ? "chef" : "agent",
+        onChange: (e) => {
+          if (onChangeTitre && e.target.value !== (label === "Chefs d'équipe" ? "chef" : "agent")) onChangeTitre(person, e.target.value);
+        },
+        title: "Titre de la personne : Agent ou Chef d'équipe (change aussi ses droits à la prochaine connexion)",
+        style: {
+          background: "var(--bg-page)",
+          color: "var(--text-primary)",
+          border: "1px solid var(--border-color)",
+          borderRadius: 6,
+          padding: "4px 6px",
+          fontFamily: "'Space Grotesk', sans-serif",
+          fontSize: 12.5,
+          fontWeight: 700,
+          cursor: "pointer"
+        }
+      },
+      /* @__PURE__ */ React.createElement("option", { value: "agent" }, "Agent"),
+      /* @__PURE__ */ React.createElement("option", { value: "chef" }, "Chef d'équipe")
     )), /* @__PURE__ */ React.createElement("td", { style: tdStyle }, contractType[person] === "CDD" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3, alignItems: "center" } }, /* @__PURE__ */ React.createElement(
       "input",
       {
@@ -18882,16 +18905,22 @@ function PMRAgentApp() {
     const saved = loadPersistentBackup();
     return saved?.defaultContractTypeOverridesVersion === DEFAULT_CONTRACT_TYPE_OVERRIDES_VERSION ? saved.contractTypeOverrides || {} : DEFAULT_CONTRACT_TYPE_OVERRIDES;
   });
+  const [titreOverrides, setTitreOverrides] = useState(() => loadPersistentBackup()?.titreOverrides || {});
+  TITRE_OVERRIDES = titreOverrides;
   const [removedPeople, setRemovedPeople] = useState(() => {
     const saved = loadPersistentBackup();
     return saved?.defaultRemovedPeopleVersion === DEFAULT_REMOVED_PEOPLE_VERSION ? saved.removedPeople || [] : DEFAULT_REMOVED_PEOPLE;
   });
   const [addedPeople, setAddedPeople] = useState(() => loadPersistentBackup()?.addedPeople || []);
   const [standbyPeople, setStandbyPeople] = useState(() => loadPersistentBackup()?.standbyPeople || []);
-  const activeChefs = [...CHEFS.filter((c) => !removedPeople.includes(c) && !standbyPeople.includes(c)), ...addedPeople.filter((p) => p.role === "chef" && !standbyPeople.includes(p.name)).sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
-  const activeAgents = [...AGENTS.filter((a) => !removedPeople.includes(a) && !standbyPeople.includes(a)), ...addedPeople.filter((p) => p.role === "agent" && !standbyPeople.includes(p.name)).sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
-  const profilesViewChefs = [...CHEFS.filter((c) => !removedPeople.includes(c)), ...addedPeople.filter((p) => p.role === "chef").sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
-  const profilesViewAgents = [...AGENTS.filter((a) => !removedPeople.includes(a)), ...addedPeople.filter((p) => p.role === "agent").sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
+  const _titreDe = (nom, base) => titreOverrides[nom] || base;
+  const _base = (n) => CHEFS.includes(n) ? "chef" : "agent";
+  const CHEFS_EFF = [...CHEFS, ...AGENTS].filter((n) => _titreDe(n, _base(n)) === "chef");
+  const AGENTS_EFF = [...CHEFS, ...AGENTS].filter((n) => _titreDe(n, _base(n)) === "agent");
+  const activeChefs = [...CHEFS_EFF.filter((c) => !removedPeople.includes(c) && !standbyPeople.includes(c)), ...addedPeople.filter((p) => _titreDe(p.name, p.role) === "chef" && !standbyPeople.includes(p.name)).sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
+  const activeAgents = [...AGENTS_EFF.filter((a) => !removedPeople.includes(a) && !standbyPeople.includes(a)), ...addedPeople.filter((p) => _titreDe(p.name, p.role) === "agent" && !standbyPeople.includes(p.name)).sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
+  const profilesViewChefs = [...CHEFS_EFF.filter((c) => !removedPeople.includes(c)), ...addedPeople.filter((p) => _titreDe(p.name, p.role) === "chef").sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
+  const profilesViewAgents = [...AGENTS_EFF.filter((a) => !removedPeople.includes(a)), ...addedPeople.filter((p) => _titreDe(p.name, p.role) === "agent").sort((x, y) => String(x.name).localeCompare(String(y.name), "fr", { sensitivity: "base" })).map((p) => p.name)];
   const [absences, setAbsences] = useState(() => {
     const saved = loadPersistentBackup();
     if (saved?.absences && saved?.defaultAbsencesVersion === DEFAULT_ABSENCES_VERSION) return saved.absences;
@@ -19073,6 +19102,7 @@ function PMRAgentApp() {
     const t = setTimeout(() => {
       saveAppBackup({ requests: requestsAll, timeLogs, flightAgentOverrides, flightAgentOverridesJour: todayDateKey() });
       savePersistentBackup({
+        titreOverrides,
         absences,
         contractHoursOverrides,
         contractTypeOverrides,
@@ -19098,7 +19128,7 @@ function PMRAgentApp() {
       setLastBackupAt(Date.now());
     }, 1500);
     return () => clearTimeout(t);
-  }, [requestsAll, timeLogs, absences, contractHoursOverrides, contractTypeOverrides, removedPeople, standbyPeople, addedPeople, minCodeCounts, flightAgentOverrides, plannings, agentProfiles, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, passwords, manualObservations]);
+  }, [requestsAll, timeLogs, titreOverrides, absences, contractHoursOverrides, contractTypeOverrides, removedPeople, standbyPeople, addedPeople, minCodeCounts, flightAgentOverrides, plannings, agentProfiles, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, passwords, manualObservations]);
   const [currentAgent, setCurrentAgent] = useState(() => session ? session.nom : VERSION_GENERALE ? "" : "@@N0@@");
   const roleReel = session && session.role || USERS.find((u) => u.name === currentAgent)?.role || addedPeople.find((p) => p.name === currentAgent)?.role || "agent";
   const estMilena = currentAgent === "@@N12@@";
@@ -19198,7 +19228,7 @@ function PMRAgentApp() {
   };
   const cfgGroupes = useMemo(() => {
     const g = {
-      people: { addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts },
+      people: { addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, titreOverrides },
       codes: { prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths },
       absences: { absences },
       obs: { manualObservations },
@@ -19222,8 +19252,8 @@ function PMRAgentApp() {
       if (parMois[k]) g["pointage|" + k] = { timeLogs: parMois[k] };
     });
     return g;
-  }, [planMailVu, addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal, timeLogs]);
-  const cfgSetters = { addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations, planMailVu: setPlanMailVu };
+  }, [planMailVu, titreOverrides, addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal, timeLogs]);
+  const cfgSetters = { titreOverrides: setTitreOverrides, addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations, planMailVu: setPlanMailVu };
   const cfgSynchro = useSyncConfig(roleReel === "rds", cfgGroupes, (k, v) => {
     if (k.startsWith("plan|")) {
       const cle = k.slice(5);
@@ -19730,6 +19760,13 @@ function PMRAgentApp() {
     setTimeLogs(ren);
     setFlightAgentOverrides(ren);
     return true;
+  };
+  const handleChangeTitre = (person, role) => {
+    setTitreOverrides((p) => ({ ...p, [person]: role }));
+    appelRobot({ action: "comptes_modifier", nom: person, role }).then((r) => {
+      if (r && r.erreur && !/introuvable|inconnu/i.test(String(r.erreur))) alert("Le titre de " + person + " est changé dans l'appli, mais pas encore sur son compte (" + r.erreur + "). Reconnecte-toi puis refais le choix.");
+    }).catch(() => {
+    });
   };
   const handleAddPerson = (name, role, contractHours) => {
     if (!name || !name.trim()) return;
@@ -21052,6 +21089,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     "button",
     {
       onClick: () => exportFullBackup({
+        titreOverrides,
         absences,
         contractHoursOverrides,
         contractTypeOverrides,
@@ -21207,6 +21245,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides },
       onContractHoursChange: handleContractHoursChange,
       contractType: { ...BASE_CONTRACT_TYPE, ...contractTypeOverrides },
+      onChangeTitre: handleChangeTitre,
       onContractTypeChange: handleContractTypeChange,
       chefs: profilesViewChefs,
       agents: profilesViewAgents,
