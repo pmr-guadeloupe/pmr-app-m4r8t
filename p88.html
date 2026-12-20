@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.84";
+const AFFICHAGE_VERSION = "3.85";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4859,7 +4859,38 @@ function microAdjustSingleDay(planning, agents, days, contractHours, adjustedTar
 }
 function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesByPerson, previousMonthPlanning, previousMonthDays) {
   [chefs, agents] = repartirTitres(chefs, agents, year, month);
-  const contractHours = heuresContratMois(typeof CONTRACT_HOURS !== "undefined" && CONTRACT_HOURS ? CONTRACT_HOURS : BASE_CONTRACT_HOURS, year, month);
+  let contractHours = heuresContratMois(typeof CONTRACT_HOURS !== "undefined" && CONTRACT_HOURS ? CONTRACT_HOURS : BASE_CONTRACT_HOURS, year, month);
+  const BASE_CHEFS_MOTEUR = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+  const nouveaux = chefs.filter((c) => !BASE_CHEFS_MOTEUR.includes(c));
+  const echange = {};
+  BASE_CHEFS_MOTEUR.filter((c) => !chefs.includes(c)).forEach((partant) => {
+    const arrivant = nouveaux.shift();
+    if (arrivant) {
+      echange[partant] = arrivant;
+      echange[arrivant] = partant;
+    }
+  });
+  const sw = (n) => echange[n] != null ? echange[n] : n;
+  const ordreMoteur = (l) => [...BASE_CHEFS_MOTEUR.filter((n) => l.includes(n)), ...l.filter((n) => !BASE_CHEFS_MOTEUR.includes(n))];
+  const swObj = (o) => {
+    if (!o) return o;
+    const r = {};
+    Object.keys(o).forEach((k) => {
+      r[sw(k)] = o[k];
+    });
+    return r;
+  };
+  if (Object.keys(echange).length) {
+    const sauvegardeH = typeof CONTRACT_HOURS !== "undefined" ? CONTRACT_HOURS : null;
+    contractHours = swObj(contractHours);
+    try {
+      CONTRACT_HOURS = contractHours;
+      const res2 = buildPlanningRDS(year, month, ordreMoteur(chefs.map(sw)), agents.map(sw), swObj(profiles), swObj(absencesByPerson), contractHours, swObj(previousMonthPlanning), previousMonthDays, null);
+      return swObj(res2.planning);
+    } finally {
+      if (sauvegardeH) CONTRACT_HOURS = sauvegardeH;
+    }
+  }
   const res = buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, null);
   return res.planning;
 }
