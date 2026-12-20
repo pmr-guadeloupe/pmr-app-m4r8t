@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.82";
+const AFFICHAGE_VERSION = "3.83";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4864,6 +4864,7 @@ function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesB
   return res.planning;
 }
 function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, stopAfterStep) {
+  const FIXED_TIER_CODE = { 140: "A7", 151.67: "A8", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" };
   let __safeStaircaseAgents = null, __safeNavRotationPool = null, __safeChefSubstitutePool = null;
   const __checkStop = (n) => {
     if (stopAfterStep != null && n >= stopAfterStep) throw { __stopAt: n, planning, days, staircaseAgents: __safeStaircaseAgents, navRotationPool: __safeNavRotationPool, chefSubstitutePool: __safeChefSubstitutePool };
@@ -5286,7 +5287,6 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     const isThisMorning = planning[person][day] === "NAV" || planning[person][day] === "NAV2" || (planning[person][day] || "").startsWith("CE1");
     return isPrevLate && isThisMorning;
   }
-  const FIXED_TIER_CODE = { 140: "A7", 151.67: "A8", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" };
   const staircaseAgentsRaw = agents.filter((a) => !navRotationPool.includes(a));
   const staircaseAgents = [...staircaseAgentsRaw].sort((a, b) => {
     const aAbsentDays = absentDays[a] ? absentDays[a].size : 0;
