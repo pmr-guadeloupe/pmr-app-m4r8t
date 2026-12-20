@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.85";
+const AFFICHAGE_VERSION = "3.86";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -17431,6 +17431,7 @@ function LoginScreen({ chefs, agents, onServerLogin }) {
   ), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-muted)", marginTop: 18, textAlign: "center", lineHeight: 1.5 } }, "Première connexion ou mot de passe perdu : demandez un code au RDS."), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: "var(--text-muted)", marginTop: 8, textAlign: "center", opacity: 0.6 } }, "Version ", BUILD_VERSION)));
 }
 const VERSION_GENERALE = true;
+const SANS_MOT_DE_PASSE = false;
 const SESSION_LS = "pmr_session_v2";
 function lireSession() {
   if (!VERSION_GENERALE) return null;
