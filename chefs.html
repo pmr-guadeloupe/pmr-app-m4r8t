@@ -448,6 +448,27 @@ const USERS = [
 const AGENTS = USERS.filter((u) => u.role === "agent").map((u) => u.name);
 const CHEFS = USERS.filter((u) => u.role === "chef").map((u) => u.name);
 let AVENANTS = {};
+function titreAvenantMois(person, year, month) {
+  if (!AVENANTS || !AVENANTS[person]) return null;
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const a = iso(new Date(year, month, 1)), b = iso(new Date(year, month + 1, 0));
+  let best = null;
+  AVENANTS[person].forEach((v) => {
+    if (v && v.du && v.titre && v.du <= b && (!v.au || v.au >= a) && (!best || v.du >= best.du)) best = v;
+  });
+  return best ? best.titre : null;
+}
+function repartirTitres(chefs, agents, year, month) {
+  if (!AVENANTS || !Object.keys(AVENANTS).length) return [chefs, agents];
+  const c = [], a = [];
+  chefs.forEach((p) => {
+    (titreAvenantMois(p, year, month) === "agent" ? a : c).push(p);
+  });
+  agents.forEach((p) => {
+    (titreAvenantMois(p, year, month) === "chef" ? c : a).push(p);
+  });
+  return [c, a];
+}
 function heuresContratMois(base, year, month) {
   if (year == null || month == null || !AVENANTS) return base;
   const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -3891,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.80";
+const AFFICHAGE_VERSION = "3.81";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4837,6 +4858,7 @@ function microAdjustSingleDay(planning, agents, days, contractHours, adjustedTar
   });
 }
 function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesByPerson, previousMonthPlanning, previousMonthDays) {
+  [chefs, agents] = repartirTitres(chefs, agents, year, month);
   const contractHours = heuresContratMois(typeof CONTRACT_HOURS !== "undefined" && CONTRACT_HOURS ? CONTRACT_HOURS : BASE_CONTRACT_HOURS, year, month);
   const res = buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, null);
   return res.planning;
@@ -15929,18 +15951,20 @@ function AvenantsCell({ person, liste, onAdd, onRemove }) {
   const [du, setDu] = useState("");
   const [au, setAu] = useState("");
   const [h, setH] = useState("");
+  const [t, setT] = useState("");
   const fmt = (d) => d ? d.split("-").reverse().join("/") : "…";
   const champ = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "3px 5px", fontSize: 12, fontFamily: "'JetBrains Mono', monospace" };
-  return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 4, textAlign: "left" } }, (liste || []).map((v, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 11, color: "#4FA3D1", fontWeight: 700, whiteSpace: "nowrap" } }, fmt(v.du), " → ", v.au ? fmt(v.au) : "sans fin", " : ", String(v.heures).replace(".", ","), " h", /* @__PURE__ */ React.createElement("button", { onClick: () => onRemove(person, i), title: "Supprimer cet avenant", style: { background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", marginLeft: 4 } }, "✕"))), !ouvert ? /* @__PURE__ */ React.createElement("button", { onClick: () => setOuvert(true), style: { background: "transparent", border: "none", color: "var(--text-secondary)", cursor: "pointer", fontSize: 11, padding: 0, textDecoration: "underline" } }, "+ Avenant") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 3 } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Du ", /* @__PURE__ */ React.createElement("input", { type: "date", value: du, onChange: (e) => setDu(e.target.value), style: champ })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Au ", /* @__PURE__ */ React.createElement("input", { type: "date", value: au, onChange: (e) => setAu(e.target.value), style: champ, title: "Laisser vide = sans date de fin" })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Heures ", /* @__PURE__ */ React.createElement("input", { type: "number", step: "0.01", value: h, onChange: (e) => setH(e.target.value), style: { ...champ, width: 70 } })), /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 4 } }, /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 4, textAlign: "left" } }, (liste || []).map((v, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 11, color: "#4FA3D1", fontWeight: 700, whiteSpace: "nowrap" } }, fmt(v.du), " → ", v.au ? fmt(v.au) : "sans fin", " : ", Number(v.heures) > 0 ? String(v.heures).replace(".", ",") + " h" : "", v.titre ? (Number(v.heures) > 0 ? " · " : "") + (v.titre === "chef" ? "Chef d'équipe" : "Agent") : "", /* @__PURE__ */ React.createElement("button", { onClick: () => onRemove(person, i), title: "Supprimer cet avenant", style: { background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", marginLeft: 4 } }, "✕"))), !ouvert ? /* @__PURE__ */ React.createElement("button", { onClick: () => setOuvert(true), style: { background: "transparent", border: "none", color: "var(--text-secondary)", cursor: "pointer", fontSize: 11, padding: 0, textDecoration: "underline" } }, "+ Avenant") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 3 } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Du ", /* @__PURE__ */ React.createElement("input", { type: "date", value: du, onChange: (e) => setDu(e.target.value), style: champ })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Au ", /* @__PURE__ */ React.createElement("input", { type: "date", value: au, onChange: (e) => setAu(e.target.value), style: champ, title: "Laisser vide = sans date de fin" })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Heures ", /* @__PURE__ */ React.createElement("input", { type: "number", step: "0.01", value: h, onChange: (e) => setH(e.target.value), style: { ...champ, width: 70 }, title: "Laisser vide = heures inchangées" })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Titre ", /* @__PURE__ */ React.createElement("select", { value: t, onChange: (e) => setT(e.target.value), style: champ }, /* @__PURE__ */ React.createElement("option", { value: "" }, "inchangé"), /* @__PURE__ */ React.createElement("option", { value: "agent" }, "Agent"), /* @__PURE__ */ React.createElement("option", { value: "chef" }, "Chef d'équipe"))), /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 4 } }, /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => {
         const n = parseFloat(h);
-        if (!du || !(n > 0) || au && au < du) return;
-        onAdd(person, { du, au, heures: n });
+        if (!du || !(n > 0) && !t || au && au < du) return;
+        onAdd(person, { du, au, heures: n > 0 ? n : null, titre: t || null });
         setDu("");
         setAu("");
         setH("");
+        setT("");
         setOuvert(false);
       },
       style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 12, fontWeight: 700, cursor: "pointer" }
@@ -19492,12 +19516,12 @@ function PMRAgentApp() {
   }, [effectiveSelectedMonthKey]);
   const planning = plannings[effectiveSelectedMonthKey] || {};
   const monthFilteredChefs = useMemo(
-    () => activeChefs.filter((c) => isPersonActiveForMonth(c, selectedMonthInfo.year, selectedMonthInfo.month, agentProfiles, CONTRACT_TYPE)),
-    [activeChefs, selectedMonthInfo, agentProfiles, contractTypeOverrides]
+    () => repartirTitres(activeChefs, activeAgents, selectedMonthInfo.year, selectedMonthInfo.month)[0].filter((c) => isPersonActiveForMonth(c, selectedMonthInfo.year, selectedMonthInfo.month, agentProfiles, CONTRACT_TYPE)),
+    [activeChefs, activeAgents, avenants, selectedMonthInfo, agentProfiles, contractTypeOverrides]
   );
   const monthFilteredAgents = useMemo(
-    () => activeAgents.filter((a) => isPersonActiveForMonth(a, selectedMonthInfo.year, selectedMonthInfo.month, agentProfiles, CONTRACT_TYPE)),
-    [activeAgents, selectedMonthInfo, agentProfiles, contractTypeOverrides]
+    () => repartirTitres(activeChefs, activeAgents, selectedMonthInfo.year, selectedMonthInfo.month)[1].filter((a) => isPersonActiveForMonth(a, selectedMonthInfo.year, selectedMonthInfo.month, agentProfiles, CONTRACT_TYPE)),
+    [activeChefs, activeAgents, avenants, selectedMonthInfo, agentProfiles, contractTypeOverrides]
   );
   window.__pmrNb = monthFilteredChefs.length + monthFilteredAgents.length;
   const scheduledAbsenceDaysByPerson = useMemo(() => {
@@ -19872,8 +19896,9 @@ function PMRAgentApp() {
         Object.keys(next[key]).forEach((person) => {
           clone[person] = { ...next[key][person] };
         });
-        const chefsDuPlan = activeChefs.filter((p) => clone[p]);
-        const agentsDuPlan = activeAgents.filter((p) => clone[p]);
+        const [chefsR, agentsR] = repartirTitres(activeChefs, activeAgents, info.year, info.month);
+        const chefsDuPlan = chefsR.filter((p) => clone[p]);
+        const agentsDuPlan = agentsR.filter((p) => clone[p]);
         applyAbsences(chefsDuPlan, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
         applyAbsences(agentsDuPlan, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
         const todayRealForAbsSmooth = /* @__PURE__ */ new Date();
