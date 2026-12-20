@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.81";
+const AFFICHAGE_VERSION = "3.82";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -18972,14 +18972,36 @@ function PMRAgentApp() {
   TITRE_OVERRIDES = titreOverrides;
   const [avenants, setAvenants] = useState(() => loadPersistentBackup()?.avenants || {});
   AVENANTS = avenants;
-  const handleAddAvenant = (person, av) => setAvenants((p) => ({ ...p, [person]: [...p[person] || [], av].sort((x, y) => x.du < y.du ? -1 : 1) }));
-  const handleRemoveAvenant = (person, i) => setAvenants((p) => {
+  const pousserRolesTemp = (map) => {
+    const liste = {};
+    Object.keys(map).forEach((p) => {
+      const l = (map[p] || []).filter((v) => v && v.titre && v.du).map((v) => ({ du: v.du, au: v.au || "2099-12-31", role: v.titre === "chef" ? "chef" : "agent" }));
+      if (l.length) liste[p] = l;
+    });
+    appelRobot({ action: "comptes_roles_temp", liste }).then((r) => {
+      if (r && r.erreur) alert("L'avenant est bien enregistré dans l'appli, mais le changement d'accès automatique n'a pas pu être transmis (" + r.erreur + ").");
+    }).catch(() => {
+    });
+  };
+  const ajouteAv = (p, person, av) => ({ ...p, [person]: [...p[person] || [], av].sort((x, y) => x.du < y.du ? -1 : 1) });
+  const retireAv = (p, person, i) => {
     const l = (p[person] || []).filter((_, k) => k !== i);
     const n = { ...p };
     if (l.length) n[person] = l;
     else delete n[person];
     return n;
-  });
+  };
+  const handleAddAvenant = (person, av) => {
+    const n = ajouteAv(avenants, person, av);
+    setAvenants(n);
+    if (av.titre) pousserRolesTemp(n);
+  };
+  const handleRemoveAvenant = (person, i) => {
+    const had = ((avenants[person] || [])[i] || {}).titre;
+    const n = retireAv(avenants, person, i);
+    setAvenants(n);
+    if (had) pousserRolesTemp(n);
+  };
   const [removedPeople, setRemovedPeople] = useState(() => {
     const saved = loadPersistentBackup();
     return saved?.defaultRemovedPeopleVersion === DEFAULT_REMOVED_PEOPLE_VERSION ? saved.removedPeople || [] : DEFAULT_REMOVED_PEOPLE;
