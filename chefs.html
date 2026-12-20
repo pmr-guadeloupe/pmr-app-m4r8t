@@ -3875,7 +3875,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.78";
+const AFFICHAGE_VERSION = "3.79";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -19821,11 +19821,13 @@ function PMRAgentApp() {
         Object.keys(next[key]).forEach((person) => {
           clone[person] = { ...next[key][person] };
         });
-        applyAbsences(activeChefs, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
-        applyAbsences(activeAgents, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
+        const chefsDuPlan = activeChefs.filter((p) => clone[p]);
+        const agentsDuPlan = activeAgents.filter((p) => clone[p]);
+        applyAbsences(chefsDuPlan, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
+        applyAbsences(agentsDuPlan, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
         const todayRealForAbsSmooth = /* @__PURE__ */ new Date();
         const firstEditableDayForAbsSmooth = todayRealForAbsSmooth.getFullYear() === info.year && todayRealForAbsSmooth.getMonth() === info.month ? todayRealForAbsSmooth.getDate() + 2 : 1;
-        runPostGenerationPipeline(clone, activeChefs, activeAgents, monthDaysForKey, agentProfiles, { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, minCodeCounts, firstEditableDayForAbsSmooth);
+        runPostGenerationPipeline(clone, chefsDuPlan, agentsDuPlan, monthDaysForKey, agentProfiles, { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, minCodeCounts, firstEditableDayForAbsSmooth);
         next[key] = clone;
       });
       return next;
