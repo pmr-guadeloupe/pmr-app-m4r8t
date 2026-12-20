@@ -3466,6 +3466,38 @@ function enforceMaxIsolatedRestDays(planning, chefs, agents, days, maxIsolatedPe
   });
 }
 function runPostGenerationPipeline(planning, chefs, agents, days, profiles, contractHours, minCodeCounts, firstEditableDay) {
+  const BASE = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+  const nouveaux = chefs.filter((c) => !BASE.includes(c));
+  const ech = {};
+  BASE.filter((c) => !chefs.includes(c)).forEach((partant) => {
+    const arr = nouveaux.shift();
+    if (arr) {
+      ech[partant] = arr;
+      ech[arr] = partant;
+    }
+  });
+  if (!Object.keys(ech).length) return runPostGenerationPipelineBrut(planning, chefs, agents, days, profiles, contractHours, minCodeCounts, firstEditableDay);
+  const sw = (n) => ech[n] != null ? ech[n] : n;
+  const swObj = (o) => {
+    if (!o) return o;
+    const r = {};
+    Object.keys(o).forEach((k) => {
+      r[sw(k)] = o[k];
+    });
+    return r;
+  };
+  const ordre = (l) => [...BASE.filter((n) => l.includes(n)), ...l.filter((n) => !BASE.includes(n))];
+  const sp = swObj(planning);
+  const res = runPostGenerationPipelineBrut(sp, ordre(chefs.map(sw)), agents.map(sw), days, swObj(profiles), swObj(contractHours), minCodeCounts, firstEditableDay);
+  Object.keys(planning).forEach((k) => {
+    delete planning[k];
+  });
+  Object.keys(sp).forEach((k) => {
+    planning[sw(k)] = sp[k];
+  });
+  return res;
+}
+function runPostGenerationPipelineBrut(planning, chefs, agents, days, profiles, contractHours, minCodeCounts, firstEditableDay) {
   smoothMonthStandalone(planning, chefs, agents, days, firstEditableDay);
   enforceMinimumCodeFamilyCounts(planning, chefs, agents, days, minCodeCounts, firstEditableDay);
   equalizeRestDaysForSameContract(planning, chefs, agents, days, contractHours, firstEditableDay);
@@ -3912,7 +3944,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.86";
+const AFFICHAGE_VERSION = "3.87";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4885,7 +4917,7 @@ function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesB
     contractHours = swObj(contractHours);
     try {
       CONTRACT_HOURS = contractHours;
-      const res2 = buildPlanningRDS(year, month, ordreMoteur(chefs.map(sw)), agents.map(sw), swObj(profiles), swObj(absencesByPerson), contractHours, swObj(previousMonthPlanning), previousMonthDays, null);
+      const res2 = buildPlanningRDS(year, month, ordreMoteur(chefs.map(sw)), agents.map(sw), swObj(profiles), swObj(absencesByPerson), contractHours, previousMonthPlanning, previousMonthDays, null);
       return swObj(res2.planning);
     } finally {
       if (sauvegardeH) CONTRACT_HOURS = sauvegardeH;
