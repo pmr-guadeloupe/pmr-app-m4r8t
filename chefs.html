@@ -447,6 +447,22 @@ const USERS = [
 ];
 const AGENTS = USERS.filter((u) => u.role === "agent").map((u) => u.name);
 const CHEFS = USERS.filter((u) => u.role === "chef").map((u) => u.name);
+let AVENANTS = {};
+function heuresContratMois(base, year, month) {
+  if (year == null || month == null || !AVENANTS) return base;
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const a = iso(new Date(year, month, 1)), b = iso(new Date(year, month + 1, 0));
+  const out = { ...base };
+  Object.keys(AVENANTS).forEach((p) => {
+    let best = null;
+    (AVENANTS[p] || []).forEach((v) => {
+      if (!v || !v.du || !(Number(v.heures) > 0)) return;
+      if (v.du <= b && (!v.au || v.au >= a) && (!best || v.du >= best.du)) best = v;
+    });
+    if (best) out[p] = Number(best.heures);
+  });
+  return out;
+}
 let TITRE_OVERRIDES = {};
 const BASE_CONTRACT_TYPE = Object.fromEntries(USERS.map((u) => [u.name, u.contractType || "CDI"]));
 let CONTRACT_TYPE = { ...BASE_CONTRACT_TYPE };
@@ -3875,7 +3891,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.79";
+const AFFICHAGE_VERSION = "3.80";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4821,7 +4837,7 @@ function microAdjustSingleDay(planning, agents, days, contractHours, adjustedTar
   });
 }
 function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesByPerson, previousMonthPlanning, previousMonthDays) {
-  const contractHours = typeof CONTRACT_HOURS !== "undefined" && CONTRACT_HOURS ? CONTRACT_HOURS : BASE_CONTRACT_HOURS;
+  const contractHours = heuresContratMois(typeof CONTRACT_HOURS !== "undefined" && CONTRACT_HOURS ? CONTRACT_HOURS : BASE_CONTRACT_HOURS, year, month);
   const res = buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, null);
   return res.planning;
 }
@@ -15195,9 +15211,9 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
   }, [manualObservations, selected, selectedPerson]);
   const { rows, totals } = useMemo(() => {
     if (!selected || !selectedPerson) return { rows: [], totals: {} };
-    return computeIndividualPointageRows(selectedPerson, monthPlanning, timeLogs, absencesForPerson, selected.year, selected.month, daysInMonth, contractHours, manualObsForPerson);
+    return computeIndividualPointageRows(selectedPerson, monthPlanning, timeLogs, absencesForPerson, selected.year, selected.month, daysInMonth, heuresContratMois(contractHours, selected.year, selected.month), manualObsForPerson);
   }, [selected, selectedPerson, monthPlanning, timeLogs, absencesForPerson, daysInMonth, contractHours, manualObsForPerson]);
-  const contractTarget = contractHours[selectedPerson] || null;
+  const contractTarget = heuresContratMois(contractHours, selected && selected.year, selected && selected.month)[selectedPerson] || null;
   const cellStyle = { padding: "7px 9px", fontSize: 12, color: "var(--text-primary)", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" };
   const groupBorder = { borderRight: "2px solid var(--border-color)" };
   const headStyle = { position: "sticky", top: 0, background: "var(--bg-surface)", textAlign: "left", padding: "6px 9px 8px", fontSize: 10.5, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.2, whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" };
@@ -15407,11 +15423,11 @@ function PointageSyntheseView({ plannings, timeLogs, absences, activeChefs, acti
         selected.year,
         selected.month,
         daysInMonth,
-        contractHours,
+        heuresContratMois(contractHours, selected.year, selected.month),
         manualObsForPerson
       );
       const realOvertime = Math.max(0, totals.overtime - totals.recup);
-      return { name: person, contractType: contractType[person] || "—", contractHours: contractHours[person] || "—", totals, realOvertime };
+      return { name: person, contractType: contractType[person] || "—", contractHours: heuresContratMois(contractHours, selected.year, selected.month)[person] || "—", totals, realOvertime };
     });
   }, [allPeople, selected, monthPlanning, timeLogs, absences, daysInMonth, contractHours, contractType, manualObservations]);
   const cellStyle = { padding: "7px 9px", fontSize: 12, color: "var(--text-primary)", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" };
@@ -15908,6 +15924,30 @@ function CodeSettingsView({ prefixTimes, fixedTimes, fixedLabels, numberedTimes,
     return /* @__PURE__ */ React.createElement("tr", { key: code }, /* @__PURE__ */ React.createElement("td", { style: tdStyleLeft }, code), /* @__PURE__ */ React.createElement("td", { style: tdStyle, colSpan: ZERO_HOUR_CODES[code] && onAddFixed ? 2 : 1 }, ZERO_HOUR_CODES[code] && onAddFixed ? /* @__PURE__ */ React.createElement("button", { onClick: () => onAddFixed(code, ZERO_HOUR_CODES[code], "08:00", "12:00"), style: { background: "none", border: "1px dashed var(--border-color)", color: "var(--text-secondary)", borderRadius: 6, padding: "3px 10px", fontSize: 11.5, cursor: "pointer" } }, "Définir prise et fin de service") : "—"), !(ZERO_HOUR_CODES[code] && onAddFixed) && /* @__PURE__ */ React.createElement("td", { style: tdStyle }, "—"), /* @__PURE__ */ React.createElement("td", { style: { ...tdStyle, fontFamily: "'JetBrains Mono', monospace", color: "var(--text-primary)" } }, "0h"), /* @__PURE__ */ React.createElement("td", { style: { ...tdStyleLeft, fontWeight: 400, color: "var(--text-secondary)" } }, code === "R" ? "Repos" : code === "D" ? "Départ / démission" : ZERO_HOUR_CODES[code] || ""));
   })))));
 }
+function AvenantsCell({ person, liste, onAdd, onRemove }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [du, setDu] = useState("");
+  const [au, setAu] = useState("");
+  const [h, setH] = useState("");
+  const fmt = (d) => d ? d.split("-").reverse().join("/") : "…";
+  const champ = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "3px 5px", fontSize: 12, fontFamily: "'JetBrains Mono', monospace" };
+  return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 4, textAlign: "left" } }, (liste || []).map((v, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 11, color: "#4FA3D1", fontWeight: 700, whiteSpace: "nowrap" } }, fmt(v.du), " → ", v.au ? fmt(v.au) : "sans fin", " : ", String(v.heures).replace(".", ","), " h", /* @__PURE__ */ React.createElement("button", { onClick: () => onRemove(person, i), title: "Supprimer cet avenant", style: { background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", marginLeft: 4 } }, "✕"))), !ouvert ? /* @__PURE__ */ React.createElement("button", { onClick: () => setOuvert(true), style: { background: "transparent", border: "none", color: "var(--text-secondary)", cursor: "pointer", fontSize: 11, padding: 0, textDecoration: "underline" } }, "+ Avenant") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 3 } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Du ", /* @__PURE__ */ React.createElement("input", { type: "date", value: du, onChange: (e) => setDu(e.target.value), style: champ })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Au ", /* @__PURE__ */ React.createElement("input", { type: "date", value: au, onChange: (e) => setAu(e.target.value), style: champ, title: "Laisser vide = sans date de fin" })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: "var(--text-secondary)" } }, "Heures ", /* @__PURE__ */ React.createElement("input", { type: "number", step: "0.01", value: h, onChange: (e) => setH(e.target.value), style: { ...champ, width: 70 } })), /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 4 } }, /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => {
+        const n = parseFloat(h);
+        if (!du || !(n > 0) || au && au < du) return;
+        onAdd(person, { du, au, heures: n });
+        setDu("");
+        setAu("");
+        setH("");
+        setOuvert(false);
+      },
+      style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 6, padding: "3px 8px", fontSize: 12, fontWeight: 700, cursor: "pointer" }
+    },
+    "Ajouter"
+  ), /* @__PURE__ */ React.createElement("button", { onClick: () => setOuvert(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "3px 7px", fontSize: 12, cursor: "pointer" } }, "Annuler"))));
+}
 function ContractHoursInput({ person, value, onChange }) {
   const [draft, setDraft] = useState(() => value != null ? String(value) : "");
   const [editing, setEditing] = useState(false);
@@ -15941,7 +15981,7 @@ function ContractHoursInput({ person, value, onChange }) {
     }
   );
 }
-function ProfilesView({ profiles, onChange, contractHours, onContractHoursChange, contractType, onContractTypeChange, onChangeTitre, chefs, agents, onRemovePerson, onAddPerson, onRenamePerson, addedNames, standbyPeople, onToggleStandby, minCodeCounts, onMinCodeCountsChange }) {
+function ProfilesView({ profiles, onChange, contractHours, onContractHoursChange, contractType, onContractTypeChange, onChangeTitre, avenants, onAddAvenant, onRemoveAvenant, chefs, agents, onRemovePerson, onAddPerson, onRenamePerson, addedNames, standbyPeople, onToggleStandby, minCodeCounts, onMinCodeCountsChange }) {
   const [renaming, setRenaming] = useState(null);
   const [renameVal, setRenameVal] = useState("");
   const agentColumns = [
@@ -16032,7 +16072,7 @@ function ProfilesView({ profiles, onChange, contractHours, onContractHoursChange
         style: { background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 2, display: "inline-flex" }
       },
       /* @__PURE__ */ React.createElement(Icon, { name: "pencil", size: 13 })
-    ))), /* @__PURE__ */ React.createElement("td", { style: tdStyle }, /* @__PURE__ */ React.createElement(ContractHoursInput, { person, value: contractHours[person] != null ? contractHours[person] : null, onChange: onContractHoursChange })), /* @__PURE__ */ React.createElement("td", { style: tdStyle }, /* @__PURE__ */ React.createElement(
+    ))), /* @__PURE__ */ React.createElement("td", { style: tdStyle }, /* @__PURE__ */ React.createElement(ContractHoursInput, { person, value: contractHours[person] != null ? contractHours[person] : null, onChange: onContractHoursChange }), /* @__PURE__ */ React.createElement(AvenantsCell, { person, liste: (avenants || {})[person], onAdd: onAddAvenant, onRemove: onRemoveAvenant })), /* @__PURE__ */ React.createElement("td", { style: tdStyle }, /* @__PURE__ */ React.createElement(
       "select",
       {
         value: contractType[person] || "CDI",
@@ -18907,6 +18947,16 @@ function PMRAgentApp() {
   });
   const [titreOverrides, setTitreOverrides] = useState(() => loadPersistentBackup()?.titreOverrides || {});
   TITRE_OVERRIDES = titreOverrides;
+  const [avenants, setAvenants] = useState(() => loadPersistentBackup()?.avenants || {});
+  AVENANTS = avenants;
+  const handleAddAvenant = (person, av) => setAvenants((p) => ({ ...p, [person]: [...p[person] || [], av].sort((x, y) => x.du < y.du ? -1 : 1) }));
+  const handleRemoveAvenant = (person, i) => setAvenants((p) => {
+    const l = (p[person] || []).filter((_, k) => k !== i);
+    const n = { ...p };
+    if (l.length) n[person] = l;
+    else delete n[person];
+    return n;
+  });
   const [removedPeople, setRemovedPeople] = useState(() => {
     const saved = loadPersistentBackup();
     return saved?.defaultRemovedPeopleVersion === DEFAULT_REMOVED_PEOPLE_VERSION ? saved.removedPeople || [] : DEFAULT_REMOVED_PEOPLE;
@@ -19102,6 +19152,7 @@ function PMRAgentApp() {
     const t = setTimeout(() => {
       saveAppBackup({ requests: requestsAll, timeLogs, flightAgentOverrides, flightAgentOverridesJour: todayDateKey() });
       savePersistentBackup({
+        avenants,
         titreOverrides,
         absences,
         contractHoursOverrides,
@@ -19128,7 +19179,7 @@ function PMRAgentApp() {
       setLastBackupAt(Date.now());
     }, 1500);
     return () => clearTimeout(t);
-  }, [requestsAll, timeLogs, titreOverrides, absences, contractHoursOverrides, contractTypeOverrides, removedPeople, standbyPeople, addedPeople, minCodeCounts, flightAgentOverrides, plannings, agentProfiles, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, passwords, manualObservations]);
+  }, [requestsAll, timeLogs, avenants, titreOverrides, absences, contractHoursOverrides, contractTypeOverrides, removedPeople, standbyPeople, addedPeople, minCodeCounts, flightAgentOverrides, plannings, agentProfiles, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, passwords, manualObservations]);
   const [currentAgent, setCurrentAgent] = useState(() => session ? session.nom : VERSION_GENERALE ? "" : "@@N0@@");
   const roleReel = session && session.role || USERS.find((u) => u.name === currentAgent)?.role || addedPeople.find((p) => p.name === currentAgent)?.role || "agent";
   const estMilena = currentAgent === "@@N12@@";
@@ -19228,7 +19279,7 @@ function PMRAgentApp() {
   };
   const cfgGroupes = useMemo(() => {
     const g = {
-      people: { addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, titreOverrides },
+      people: { addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, titreOverrides, avenants },
       codes: { prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths },
       absences: { absences },
       obs: { manualObservations },
@@ -19252,8 +19303,8 @@ function PMRAgentApp() {
       if (parMois[k]) g["pointage|" + k] = { timeLogs: parMois[k] };
     });
     return g;
-  }, [planMailVu, titreOverrides, addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal, timeLogs]);
-  const cfgSetters = { titreOverrides: setTitreOverrides, addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations, planMailVu: setPlanMailVu };
+  }, [planMailVu, avenants, titreOverrides, addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal, timeLogs]);
+  const cfgSetters = { avenants: setAvenants, titreOverrides: setTitreOverrides, addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations, planMailVu: setPlanMailVu };
   const cfgSynchro = useSyncConfig(roleReel === "rds", cfgGroupes, (k, v) => {
     if (k.startsWith("plan|")) {
       const cle = k.slice(5);
@@ -19695,7 +19746,7 @@ function PMRAgentApp() {
         if (!clone[nom]) clone[nom] = {};
       });
       try {
-        runPostGenerationPipeline(clone, monthFilteredChefs, monthFilteredAgents, monthDays, agentProfiles, { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, minCodeCounts, firstEditableDayForSmooth);
+        runPostGenerationPipeline(clone, monthFilteredChefs, monthFilteredAgents, monthDays, agentProfiles, heuresContratMois({ ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, selectedMonthInfo.year, selectedMonthInfo.month), minCodeCounts, firstEditableDayForSmooth);
       } catch (e) {
         return p;
       }
@@ -19827,7 +19878,7 @@ function PMRAgentApp() {
         applyAbsences(agentsDuPlan, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
         const todayRealForAbsSmooth = /* @__PURE__ */ new Date();
         const firstEditableDayForAbsSmooth = todayRealForAbsSmooth.getFullYear() === info.year && todayRealForAbsSmooth.getMonth() === info.month ? todayRealForAbsSmooth.getDate() + 2 : 1;
-        runPostGenerationPipeline(clone, chefsDuPlan, agentsDuPlan, monthDaysForKey, agentProfiles, { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, minCodeCounts, firstEditableDayForAbsSmooth);
+        runPostGenerationPipeline(clone, chefsDuPlan, agentsDuPlan, monthDaysForKey, agentProfiles, heuresContratMois({ ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, info.year, info.month), minCodeCounts, firstEditableDayForAbsSmooth);
         next[key] = clone;
       });
       return next;
@@ -21091,6 +21142,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     "button",
     {
       onClick: () => exportFullBackup({
+        avenants,
         titreOverrides,
         absences,
         contractHoursOverrides,
@@ -21248,6 +21300,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       onContractHoursChange: handleContractHoursChange,
       contractType: { ...BASE_CONTRACT_TYPE, ...contractTypeOverrides },
       onChangeTitre: handleChangeTitre,
+      avenants,
+      onAddAvenant: handleAddAvenant,
+      onRemoveAvenant: handleRemoveAvenant,
       onContractTypeChange: handleContractTypeChange,
       chefs: profilesViewChefs,
       agents: profilesViewAgents,
