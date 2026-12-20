@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.83";
+const AFFICHAGE_VERSION = "3.84";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4926,7 +4926,10 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     return 0;
   }
   const CHEF_BASE_PATTERN = ["R", "R", "CE1", "CE1", "R", "R", "CE2", "CE2"];
-  const CHEF_PAIRS = [["@@N1@@", "@@N2@@"], ["@@N3@@", "@@N4@@"]];
+  const _PAIRES_BASE = [["@@N1@@", "@@N2@@"], ["@@N3@@", "@@N4@@"]];
+  const _chefsLibres = chefs.filter((c) => !_PAIRES_BASE.flat().includes(c));
+  const CHEF_PAIRS = _PAIRES_BASE.map((pr) => pr.map((n) => chefs.includes(n) ? n : _chefsLibres.shift() || n));
+  const CHEFS_CE_OFFICIELS = CHEF_PAIRS.flat();
   const chefCanTakeRole = (name, role) => {
     const p = profiles && profiles[name];
     if (!p) return true;
@@ -5054,8 +5057,8 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   }
   ensureMandatoryWeekend(chefs);
   {
-    const [personA, personB] = ["@@N3@@", "@@N4@@"];
-    const [otherA, otherB] = ["@@N1@@", "@@N2@@"];
+    const [personA, personB] = CHEF_PAIRS[1];
+    const [otherA, otherB] = CHEF_PAIRS[0];
     const isWeekendCoveredByOtherPair = (sa, su) => {
       const otherAOff = (planning[otherA][sa] === "R" || isAbsent(otherA, sa)) && (planning[otherA][su] === "R" || isAbsent(otherA, su));
       const otherBOff = (planning[otherB][sa] === "R" || isAbsent(otherB, sa)) && (planning[otherB][su] === "R" || isAbsent(otherB, su));
@@ -5120,13 +5123,13 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       { name: "@@N17@@", cycle: INDRICK_CYCLE },
       { name: "@@N5@@", cycle: JULIEN_CYCLE }
     ];
-    const CE_NAMED_ALL = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+    const CE_NAMED_ALL = CHEFS_CE_OFFICIELS;
     days.forEach((d, i) => {
       const anyChefAbsent = CE_NAMED_ALL.some((c) => planning[c] && isAbsent(c, d.day));
       const anyChefMissingRole = !CE_NAMED_ALL.some((c) => planning[c] && planning[c][d.day] === CE_MORNING_CODE) || !CE_NAMED_ALL.some((c) => planning[c] && planning[c][d.day] === CE_AFTERNOON_CODE);
       if (!anyChefAbsent && !anyChefMissingRole) return;
       rotationTrio.forEach(({ name, cycle }) => {
-        if (!planning[name]) return;
+        if (!planning[name] || CHEFS_CE_OFFICIELS.includes(name)) return;
         if (isAbsent(name, d.day)) return;
         const step = cycle[i % cycle.length];
         if (step === "CE1") {
@@ -5682,7 +5685,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     };
     const totalReelFor2 = (person) => days.reduce((s, d) => s + (ABSENCE_HOURS_TABLE[planning[person][d.day]] || 0), totalHoursFor(person));
     const avgHeadcountAll = days.reduce((s, d) => s + [...chefs, ...agents].filter((p) => isAfternoonWorkCode(planning[p][d.day]) || ["CE1C", "CE2", "NAV", "NAV2", "CE1"].includes(planning[p][d.day])).length, 0) / nDays;
-    const CE_NAMED = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+    const CE_NAMED = CHEFS_CE_OFFICIELS;
     CE_NAMED.forEach((chef) => {
       if (!planning[chef]) return;
       const target = contractHours[chef];
@@ -5821,7 +5824,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   __checkStop(11.2);
   {
     const afternoonOnlyChefsClose = chefs.filter(
-      (c) => ["@@N3@@", "@@N4@@"].includes(c)
+      (c) => CHEF_PAIRS[1].includes(c)
       // binome alternant matin/apres-midi, seul concerne par ce rattrapage
     );
     const ABSENCE_HOURS_TABLE3 = {
@@ -6062,7 +6065,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   [...chefs, ...agents].forEach(reconcileHours);
   enforceStreakLimits([...chefs, ...agents]);
   refillCoverageGaps(true);
-  ensureMandatoryWeekend([...chefs, ...agents].filter((p) => !navRotationPool.includes(p) && !["@@N3@@", "@@N4@@"].includes(p)));
+  ensureMandatoryWeekend([...chefs, ...agents].filter((p) => !navRotationPool.includes(p) && !CHEF_PAIRS[1].includes(p)));
   {
     const KEVIN_CYCLE_FINAL = ["CE1", "CE1", "R", "R", "CE1", "CE1"];
     const INDRICK_CYCLE_FINAL = ["CE2", "CE2", "CE2", "CE2", "R", "R"];
@@ -6077,7 +6080,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       const hasAfternoonFinal = [...chefs, ...agents].some((p) => planning[p][d.day] === CE_AFTERNOON_CODE);
       if (hasMorningFinal && hasAfternoonFinal) return;
       rotationTrioFinal.forEach(({ name, cycle }) => {
-        if (!planning[name]) return;
+        if (!planning[name] || CHEFS_CE_OFFICIELS.includes(name)) return;
         if (isAbsent(name, d.day)) return;
         const step = cycle[i % cycle.length];
         const alreadyServesOtherRole = step === "CE1" && hasMorningFinal || step === "CE2" && hasAfternoonFinal;
@@ -6090,7 +6093,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     });
   }
   {
-    const [personA, personB] = ["@@N3@@", "@@N4@@"];
+    const [personA, personB] = CHEF_PAIRS[1];
     const hasRealWeekendPairFinal = weekendWindows.some(([sa, su]) => planning[personA][sa] === "R" && planning[personA][su] === "R");
   }
   {
@@ -6100,7 +6103,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     });
     days.forEach((d) => {
       if (closingDays[d.day].length > 1) {
-        const CE_NAMED_SET = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+        const CE_NAMED_SET = CHEFS_CE_OFFICIELS;
         const sorted = [...closingDays[d.day]].sort((a, b) => (CE_NAMED_SET.includes(b) ? 1 : 0) - (CE_NAMED_SET.includes(a) ? 1 : 0));
         sorted.slice(1).forEach((extra) => {
           if (CE_NAMED_SET.includes(extra)) return;
@@ -6244,7 +6247,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       });
       enforceStreakLimits([...chefs, ...agents]);
     }
-    ensureMandatoryWeekend([...chefs, ...agents].filter((pp) => !navRotationPool.includes(pp) && !["@@N3@@", "@@N4@@"].includes(pp)));
+    ensureMandatoryWeekend([...chefs, ...agents].filter((pp) => !navRotationPool.includes(pp) && !CHEF_PAIRS[1].includes(pp)));
     days.forEach((d, i) => {
       const hasMorningRe = [...chefs, ...agents].some((pp) => planning[pp][d.day] === CE_MORNING_CODE || planning[pp][d.day] === "CE1");
       const hasAfternoonRe = [...chefs, ...agents].some((pp) => planning[pp][d.day] === CE_AFTERNOON_CODE);
@@ -6253,7 +6256,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       const INDRICK_C = ["CE2", "CE2", "CE2", "CE2", "R", "R"];
       const JULIEN_C = ["R", "R", "CE1", "CE1", "CE2", "CE2"];
       [{ n: "@@N8@@", c: KEVIN_C }, { n: "@@N17@@", c: INDRICK_C }, { n: "@@N5@@", c: JULIEN_C }].forEach(({ n, c }) => {
-        if (!planning[n] || isAbsent(n, d.day)) return;
+        if (!planning[n] || CHEFS_CE_OFFICIELS.includes(n) || isAbsent(n, d.day)) return;
         const step = c[i % c.length];
         const already = step === "CE1" && hasMorningRe || step === "CE2" && hasAfternoonRe;
         if (step === "R" || already) return;
@@ -6500,13 +6503,13 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       }
     });
     enforceStreakLimits([...chefs, ...agents]);
-    ensureMandatoryWeekend([...chefs, ...agents].filter((pp) => !navRotationPool.includes(pp) && !["@@N3@@", "@@N4@@"].includes(pp)));
+    ensureMandatoryWeekend([...chefs, ...agents].filter((pp) => !navRotationPool.includes(pp) && !CHEF_PAIRS[1].includes(pp)));
     refillCoverageGaps(true);
   }
   console.log("Etape 22 (lissage des contrats) terminee");
   __checkStop(22);
   {
-    const CE_OFFICIELS = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+    const CE_OFFICIELS = CHEFS_CE_OFFICIELS;
     days.forEach((d) => {
       [[CE_AFTERNOON_CODE], [CE_MORNING_CODE, "CE1"]].forEach((roleCodes) => {
         const holders = [...chefs, ...agents].filter((pp) => roleCodes.includes(planning[pp][d.day]));
@@ -6571,11 +6574,11 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
         if (cand) planning[cand][d.day] = "C8";
       }
     });
-    ensureMandatoryWeekend([...chefs, ...agents].filter((pp) => !navRotationPool.includes(pp) && !["@@N3@@", "@@N4@@"].includes(pp)));
+    ensureMandatoryWeekend([...chefs, ...agents].filter((pp) => !navRotationPool.includes(pp) && !CHEF_PAIRS[1].includes(pp)));
     const UNIQ_FORCE = ["CE1", "CE1C", "CE2", "NAV", "NAV2", "C8", "A12", "A13"];
     [...chefs, ...agents].forEach((person) => {
       if (navRotationPool.includes(person)) return;
-      if (["@@N3@@", "@@N4@@"].includes(person)) return;
+      if (CHEF_PAIRS[1].includes(person)) return;
       const hasWE = weekendWindows.some(([sa2, su2]) => {
         const cs = planning[person][sa2], cu = planning[person][su2];
         return (cs === "R" || isAbsent(person, sa2)) && (cu === "R" || isAbsent(person, su2));
@@ -7380,7 +7383,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       if (!hasMorning || !hasAfternoon) {
         const KC = ["CE1", "CE1", "R", "R", "CE1", "CE1"], IC = ["CE2", "CE2", "CE2", "CE2", "R", "R"], JC = ["R", "R", "CE1", "CE1", "CE2", "CE2"];
         [{ n: "@@N8@@", c: KC }, { n: "@@N17@@", c: IC }, { n: "@@N5@@", c: JC }].forEach(({ n, c: cyc }) => {
-          if (!planning[n] || isAbsent(n, d.day)) return;
+          if (!planning[n] || CHEFS_CE_OFFICIELS.includes(n) || isAbsent(n, d.day)) return;
           const step = cyc[i % cyc.length];
           if (step === "R") return;
           if (step === "CE1" && hasMorning) return;
