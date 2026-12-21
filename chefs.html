@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.90";
+const AFFICHAGE_VERSION = "3.91";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -21150,14 +21150,14 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         display: "flex",
         alignItems: "center",
         gap: 5,
-        background: "rgba(255,255,255,0.16)",
-        border: "1px solid rgba(255,255,255,0.5)",
+        background: "var(--bg-surface)",
+        border: "1px solid var(--border-color)",
         borderRadius: 10,
         minHeight: 40,
         padding: "0 12px",
         fontSize: 13,
-        fontWeight: 600,
-        color: "#fff",
+        fontWeight: 700,
+        color: "var(--text-primary)",
         cursor: "pointer",
         fontFamily: "'Space Grotesk', sans-serif"
       }
@@ -21214,14 +21214,14 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         display: "flex",
         alignItems: "center",
         gap: 5,
-        background: "rgba(255,255,255,0.16)",
-        border: "1px solid rgba(255,255,255,0.5)",
+        background: "var(--bg-surface)",
+        border: "1px solid var(--border-color)",
         borderRadius: 10,
         minHeight: 40,
         padding: "0 12px",
         fontSize: 13,
-        fontWeight: 600,
-        color: "#fff",
+        fontWeight: 700,
+        color: "var(--text-primary)",
         cursor: "pointer",
         fontFamily: "'Space Grotesk', sans-serif"
       }
