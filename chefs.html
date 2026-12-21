@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.91";
+const AFFICHAGE_VERSION = "3.92";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4905,6 +4905,36 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   const CE_MORNING_CODE = "CE1C";
   const CE_AFTERNOON_CODE = "CE2";
   function findContinuationOffset(person, pattern, prevPlanning, prevDays) {
+    const __pi = CHEF_PAIRS.findIndex((p) => p.includes(person));
+    if (__pi >= 0 && cePatterns && CHEF_PAIRS.every((p) => cePatterns[p[0]] && cePatterns[p[1]])) {
+      const __nbCE = (n) => prevPlanning && prevDays && prevPlanning[n] ? prevDays.slice(-8).filter((d) => ["CE1", "CE1B", "CE1C", "CE2"].includes(prevPlanning[n][d.day])).length : 0;
+      const __offOfPair = (pair2) => {
+        const ref = __nbCE(pair2[0]) >= 2 ? pair2[0] : __nbCE(pair2[1]) >= 2 ? pair2[1] : pair2[0];
+        return findContinuationOffsetRaw(ref, cePatterns[ref], prevPlanning, prevDays);
+      };
+      const L = pattern.length;
+      const offA = __offOfPair(CHEF_PAIRS[0]);
+      if (__pi === 0)
+        return offA;
+      const pair = CHEF_PAIRS[1];
+      const lastDays = (prevDays || []).slice(-L);
+      const score = (off) => {
+        let bad = 0;
+        lastDays.forEach((d, i) => {
+          const code = prevPlanning && prevPlanning[pair[0]] ? prevPlanning[pair[0]][d.day] : null;
+          const step = cePatterns[pair[0]][(i + off) % L];
+          if (code === "R" && step !== "R") bad++;
+          if (code && code !== "R" && /^(CE|A|B|C|AA|BB|NAV)/.test(code) && step === "R") bad++;
+        });
+        return bad;
+      };
+      const c1 = (offA + 2) % L, c2 = (offA + 6) % L;
+      const base = score(c2) < score(c1) ? c2 : c1;
+      return base;
+    }
+    return findContinuationOffsetRaw(person, pattern, prevPlanning, prevDays);
+  }
+  function findContinuationOffsetRaw(person, pattern, prevPlanning, prevDays) {
     if (!prevPlanning || !prevDays || !prevPlanning[person]) return 0;
     const lastDays = prevDays.slice(-pattern.length);
     for (let offset = 0; offset < pattern.length; offset++) {
@@ -8429,6 +8459,53 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     ajusterContrats();
   }
   console.log("Etapes 34-41 (post-traitement complet) terminees");
+  {
+    const __plain = /^(AA|BB|A|B|C)\d+$/;
+    const __dow = (n) => new Date(year, month, n).getDay();
+    const __N = days.length;
+    const __valid = (row) => {
+      let s = 0;
+      for (let d = 1; d <= __N; d++) {
+        s = row[d] === "R" ? 0 : s + 1;
+        if (s > 6) return false;
+        if (row[d] === "NAV" && d > 1 && row[d - 1] !== "NAV" && row[d - 1] !== "R") return false;
+      }
+      return true;
+    };
+    const __full = (row) => {
+      let k = 0;
+      for (let d = 1; d < __N; d++) if (__dow(d) === 6 && row[d] === "R" && row[d + 1] === "R") k++;
+      return k;
+    };
+    agents.forEach((person) => {
+      const row = {};
+      for (let d = 1; d <= __N; d++) row[d] = planning[person][d];
+      if (__full(row) > 0) return;
+      let best = null;
+      for (let sat = 1; sat < __N; sat++) {
+        if (__dow(sat) !== 6) continue;
+        const sun = sat + 1;
+        if (!__plain.test(row[sat] || "") || !__plain.test(row[sun] || "") || UNIQUE_ROLE_CODES.includes(row[sat]) || UNIQUE_ROLE_CODES.includes(row[sun])) continue;
+        if (isAbsent(person, sat) || isAbsent(person, sun)) continue;
+        for (let y1 = 1; y1 <= __N; y1++) {
+          if (row[y1] !== "R" || y1 === sat || y1 === sun || Math.abs(y1 - sat) > 4 || isAbsent(person, y1)) continue;
+          for (let y2 = 1; y2 <= __N; y2++) {
+            if (y2 === y1 || row[y2] !== "R" || y2 === sat || y2 === sun || Math.abs(y2 - sun) > 4 || isAbsent(person, y2)) continue;
+            const t = { ...row };
+            t[y1] = row[sat];
+            t[sat] = "R";
+            t[y2] = row[sun];
+            t[sun] = "R";
+            if (!__valid(t) || __full(t) === 0) continue;
+            const cost = Math.abs(y1 - sat) + Math.abs(y2 - sun);
+            if (!best || cost < best.cost) best = { cost, t };
+          }
+        }
+      }
+      if (best) for (let d = 1; d <= __N; d++) planning[person][d] = best.t[d];
+    });
+    console.log("Etape 42 (week-end complet de repos pour chaque agent) terminee");
+  }
   return { planning, days };
 }
 const seedRequests = [
