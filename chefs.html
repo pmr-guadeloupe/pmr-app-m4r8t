@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.92";
+const AFFICHAGE_VERSION = "3.93";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16474,7 +16474,13 @@ const ABSENCE_HOURS_BY_BRACKET = {
   CM4: 6.46,
   CM5: 7
 };
-function computePlanningSummary(planning, person) {
+function moisDepuisLibelle(label) {
+  const m = String(label || "").toLowerCase().match(/([a-zéûè]+)\s+(\d{4})/);
+  if (!m) return null;
+  const idx = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"].indexOf(m[1]);
+  return idx < 0 ? null : { year: parseInt(m[2], 10), month: idx };
+}
+function computePlanningSummary(planning, person, ym) {
   const values = Object.values(planning[person]);
   const plannedHours = values.reduce((sum, code) => {
     const parsed = parseShiftCode(code);
@@ -16489,7 +16495,7 @@ function computePlanningSummary(planning, person) {
     (sum, code) => sum + (ABSENCE_HOURS_BY_BRACKET[code] || 0),
     0
   );
-  const theoretical = CONTRACT_HOURS[person];
+  const theoretical = ym ? heuresContratMois(CONTRACT_HOURS, ym.year, ym.month)[person] : CONTRACT_HOURS[person];
   const grandTotalHours = plannedHours + totalAbsenceHours;
   return {
     theoretical: theoretical ? theoretical + " h" : "—",
@@ -16530,7 +16536,7 @@ function alertesPlanningDe(plannings, noms) {
       const lignes = [];
       Object.keys(pl).forEach((p) => {
         if (!noms.has(p) || !pl[p]) return;
-        const s = computePlanningSummary(pl, p);
+        const s = computePlanningSummary(pl, p, { year: y, month: m });
         if (s.theoreticalRaw == null) {
           if (Object.values(pl[p]).some((c) => parseShiftCode(c))) lignes.push(p + " : pas de contrat dans le profil");
           return;
@@ -16549,7 +16555,7 @@ function exportPlanningToExcel(planning, monthDays, monthLabel, chefPeople, agen
   const header = ["Membre", ...monthDays.map((d) => `${d.day} ${d.label}`), "H. contrat théo.", "Total général", "H. planifiées", "Jours repos", "Jours AT", "Jours AM", "Jours CP", "Total absences", "Contrat"];
   const rows = [header];
   [...chefPeople, ...agentPeople].forEach((person) => {
-    const summary = computePlanningSummary(planning, person);
+    const summary = computePlanningSummary(planning, person, moisDepuisLibelle(monthLabel));
     rows.push([
       person,
       ...monthDays.map((d) => planning[person][d.day] || ""),
@@ -16751,7 +16757,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
     whiteSpace: "nowrap"
   };
   function computeSummary(person) {
-    return computePlanningSummary(planning, person);
+    return computePlanningSummary(planning, person, moisDepuisLibelle(monthLabel));
   }
   const renderRow = (person) => {
     const summary = computeSummary(person);
