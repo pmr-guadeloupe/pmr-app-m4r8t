@@ -3459,7 +3459,7 @@ function enforceMaxIsolatedRestDays(planning, chefs, agents, days, maxIsolatedPe
       });
       if (!compensationDay) break;
       const target = CONTRACT_HOURS[person];
-      const FIXED_TIER_CODE_FINAL = { 140: "A7", 151.67: "A7", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" };
+      const FIXED_TIER_CODE_FINAL = { 140: "A8", 151.67: "A8", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" };
       planning[person][foundExcessive] = FIXED_TIER_CODE_FINAL[target] || "A7";
       planning[person][compensationDay.day] = "R";
     }
@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.89";
+const AFFICHAGE_VERSION = "3.90";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4361,7 +4361,7 @@ function recoverMissingWorkDayFromIsolatedRest(planning, agents, days, contractH
       return streakIfWorkAt(agent, d.day) <= (maxConsecutive || 5);
     });
     if (isolatedDay) {
-      const FIXED_TIER_CODE_ISOLATED = { 140: "A7", 151.67: "A7", 130: "AA6", 121.33: "AA5", 110: "A6", 100: "BB3", 80: "BB1" };
+      const FIXED_TIER_CODE_ISOLATED = { 140: "A8", 151.67: "A8", 130: "AA6", 121.33: "AA5", 110: "A6", 100: "BB3", 80: "BB1" };
       planning[agent][isolatedDay.day] = FIXED_TIER_CODE_ISOLATED[target] || "A7";
       return;
     }
@@ -4379,7 +4379,7 @@ function recoverMissingWorkDayFromIsolatedRest(planning, agents, days, contractH
       return streakIfWorkAt(agent, d.day) <= (maxConsecutive || 5);
     });
     if (restBlockEdgeDay) {
-      const FIXED_TIER_CODE_EDGE = { 140: "A7", 151.67: "A7", 130: "AA6", 121.33: "AA5", 110: "A6", 100: "BB3", 80: "BB1" };
+      const FIXED_TIER_CODE_EDGE = { 140: "A8", 151.67: "A8", 130: "AA6", 121.33: "AA5", 110: "A6", 100: "BB3", 80: "BB1" };
       planning[agent][restBlockEdgeDay.day] = FIXED_TIER_CODE_EDGE[target] || "A7";
     }
   });
@@ -4864,7 +4864,7 @@ function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesB
   return res.planning;
 }
 function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, stopAfterStep) {
-  const FIXED_TIER_CODE = { 140: "A7", 151.67: "A8", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" };
+  const FIXED_TIER_CODE = { 140: "A8", 151.67: "A8", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" };
   let __safeStaircaseAgents = null, __safeNavRotationPool = null, __safeChefSubstitutePool = null;
   const __checkStop = (n) => {
     if (stopAfterStep != null && n >= stopAfterStep) throw { __stopAt: n, planning, days, staircaseAgents: __safeStaircaseAgents, navRotationPool: __safeNavRotationPool, chefSubstitutePool: __safeChefSubstitutePool };
@@ -4926,7 +4926,8 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     return 0;
   }
   const CHEF_BASE_PATTERN = ["R", "R", "CE1", "CE1", "R", "R", "CE2", "CE2"];
-  const CHEF_PAIRS = [["@@N1@@", "@@N2@@"], ["@@N3@@", "@@N4@@"]];
+  const PARTENAIRE_ELIE = ["@@N2@@", ...chefs].find((c) => chefs.includes(c) && !["@@N1@@", "@@N3@@", "@@N4@@"].includes(c)) || "@@N2@@";
+  const CHEF_PAIRS = [["@@N1@@", PARTENAIRE_ELIE], ["@@N3@@", "@@N4@@"]];
   const chefCanTakeRole = (name, role) => {
     const p = profiles && profiles[name];
     if (!p) return true;
@@ -5055,7 +5056,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   ensureMandatoryWeekend(chefs);
   {
     const [personA, personB] = ["@@N3@@", "@@N4@@"];
-    const [otherA, otherB] = ["@@N1@@", "@@N2@@"];
+    const [otherA, otherB] = ["@@N1@@", PARTENAIRE_ELIE];
     const isWeekendCoveredByOtherPair = (sa, su) => {
       const otherAOff = (planning[otherA][sa] === "R" || isAbsent(otherA, sa)) && (planning[otherA][su] === "R" || isAbsent(otherA, su));
       const otherBOff = (planning[otherB][sa] === "R" || isAbsent(otherB, sa)) && (planning[otherB][su] === "R" || isAbsent(otherB, su));
@@ -5117,14 +5118,14 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     const JULIEN_CYCLE = ["R", "R", "CE1", "CE1", "CE2", "CE2"];
     const rotationTrio = [
       { name: "@@N8@@", cycle: KEVIN_CYCLE },
-      { name: "@@N17@@", cycle: INDRICK_CYCLE },
+      ...chefs.includes("@@N17@@") ? [] : [{ name: "@@N17@@", cycle: INDRICK_CYCLE }],
       { name: "@@N5@@", cycle: JULIEN_CYCLE }
     ];
-    const CE_NAMED_ALL = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+    const CE_NAMED_ALL = ["@@N1@@", PARTENAIRE_ELIE, "@@N3@@", "@@N4@@"];
     days.forEach((d, i) => {
       const anyChefAbsent = CE_NAMED_ALL.some((c) => planning[c] && isAbsent(c, d.day));
       const anyChefMissingRole = !CE_NAMED_ALL.some((c) => planning[c] && planning[c][d.day] === CE_MORNING_CODE) || !CE_NAMED_ALL.some((c) => planning[c] && planning[c][d.day] === CE_AFTERNOON_CODE);
-      if (!anyChefAbsent && !anyChefMissingRole) return;
+      if (!anyChefAbsent) return;
       rotationTrio.forEach(({ name, cycle }) => {
         if (!planning[name]) return;
         if (isAbsent(name, d.day)) return;
@@ -5682,7 +5683,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     };
     const totalReelFor2 = (person) => days.reduce((s, d) => s + (ABSENCE_HOURS_TABLE[planning[person][d.day]] || 0), totalHoursFor(person));
     const avgHeadcountAll = days.reduce((s, d) => s + [...chefs, ...agents].filter((p) => isAfternoonWorkCode(planning[p][d.day]) || ["CE1C", "CE2", "NAV", "NAV2", "CE1"].includes(planning[p][d.day])).length, 0) / nDays;
-    const CE_NAMED = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+    const CE_NAMED = ["@@N1@@", PARTENAIRE_ELIE, "@@N3@@", "@@N4@@"];
     CE_NAMED.forEach((chef) => {
       if (!planning[chef]) return;
       const target = contractHours[chef];
@@ -6100,7 +6101,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     });
     days.forEach((d) => {
       if (closingDays[d.day].length > 1) {
-        const CE_NAMED_SET = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+        const CE_NAMED_SET = ["@@N1@@", PARTENAIRE_ELIE, "@@N3@@", "@@N4@@"];
         const sorted = [...closingDays[d.day]].sort((a, b) => (CE_NAMED_SET.includes(b) ? 1 : 0) - (CE_NAMED_SET.includes(a) ? 1 : 0));
         sorted.slice(1).forEach((extra) => {
           if (CE_NAMED_SET.includes(extra)) return;
@@ -6506,7 +6507,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   console.log("Etape 22 (lissage des contrats) terminee");
   __checkStop(22);
   {
-    const CE_OFFICIELS = ["@@N1@@", "@@N2@@", "@@N3@@", "@@N4@@"];
+    const CE_OFFICIELS = ["@@N1@@", PARTENAIRE_ELIE, "@@N3@@", "@@N4@@"];
     days.forEach((d) => {
       [[CE_AFTERNOON_CODE], [CE_MORNING_CODE, "CE1"]].forEach((roleCodes) => {
         const holders = [...chefs, ...agents].filter((pp) => roleCodes.includes(planning[pp][d.day]));
