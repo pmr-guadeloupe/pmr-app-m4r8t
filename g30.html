@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.93";
+const AFFICHAGE_VERSION = "3.94";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -4864,6 +4864,12 @@ function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesB
   return res.planning;
 }
 function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, stopAfterStep) {
+  if (profiles) {
+    profiles = { ...profiles };
+    chefs.forEach((c) => {
+      profiles[c] = { ...profiles[c] || {}, canWorkMorning: true, canWorkAfternoon: true };
+    });
+  }
   const FIXED_TIER_CODE = { 140: "A8", 151.67: "A8", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" };
   let __safeStaircaseAgents = null, __safeNavRotationPool = null, __safeChefSubstitutePool = null;
   const __checkStop = (n) => {
@@ -5277,6 +5283,14 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   const navRotationPool = navEligible.slice(0, 3);
   __safeNavRotationPool = navRotationPool;
   const NAV_CYCLE_3 = ["NAV", "NAV", "PM", "PM", "R", "R"];
+  const NAV_SEULEMENT = ["@@N2@@"];
+  const navSeul = navRotationPool.length === 3 ? navRotationPool.find((a) => NAV_SEULEMENT.includes(a)) : void 0;
+  const NAV_CYCLE_SEUL = ["NAV", "NAV", "NAV", "NAV", "R", "R"];
+  const NAV_CYCLE_AUTRE_1 = ["PM", "PM", "PM", "R", "R", "PM"];
+  const NAV_CYCLE_AUTRE_2 = ["PM", "PM", "R", "R", "NAV", "NAV"];
+  const __autresSeul = navRotationPool.filter((a) => a !== navSeul);
+  const __viator = __autresSeul.find((a) => a === "@@N10@@") || __autresSeul[1];
+  const __cycleSeul = (agent) => agent === navSeul ? NAV_CYCLE_SEUL : agent === __viator ? NAV_CYCLE_AUTRE_2 : NAV_CYCLE_AUTRE_1;
   const NAV_CYCLE_2 = ["NAV", "NAV", "NAV", "PM", "R", "R"];
   const navPatternLockedDays = {};
   navRotationPool.forEach((a) => {
@@ -5285,14 +5299,31 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   if (navRotationPool.length === 3) {
     navRotationPool.forEach((agent, idx) => {
       const offset = idx * 2;
+      const __cycle = navSeul ? __cycleSeul(agent) : NAV_CYCLE_3;
       days.forEach((d, i) => {
         if (isLocked(agent, d.day)) return;
-        const step = NAV_CYCLE_3[(i + offset) % NAV_CYCLE_3.length];
+        const step = navSeul ? __cycle[i % __cycle.length] : NAV_CYCLE_3[(i + offset) % NAV_CYCLE_3.length];
         if (step === "NAV") planning[agent][d.day] = "NAV";
         else if (step === "R") planning[agent][d.day] = "R";
         navPatternLockedDays[agent].add(d.day);
       });
     });
+    if (navSeul && __viator) {
+      const __secours = [__autresSeul.find((a) => a !== __viator), agents.find((a) => a === "@@N8@@")].filter(Boolean);
+      days.forEach((d, i) => {
+        if (NAV_CYCLE_AUTRE_2[i % 6] !== "NAV" || !isAbsent(__viator, d.day)) return;
+        for (const q of __secours) {
+          if (isAbsent(q, d.day)) continue;
+          const cyc = navRotationPool.includes(q) ? __cycleSeul(q) : null;
+          const prevPm = cyc ? i > 0 && cyc[(i - 1) % 6] === "PM" && planning[q][days[i - 1].day] !== "NAV" : false;
+          if (prevPm) continue;
+          planning[q][d.day] = "NAV";
+          if (!navPatternLockedDays[q]) navPatternLockedDays[q] = /* @__PURE__ */ new Set();
+          navPatternLockedDays[q].add(d.day);
+          break;
+        }
+      });
+    }
   } else if (navRotationPool.length === 2) {
     navRotationPool.forEach((agent, idx) => {
       const offset = idx * 3;
@@ -5357,12 +5388,13 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   navRotationPool.forEach((agent, idx) => {
     const cycle = navRotationPool.length === 2 ? NAV_CYCLE_2 : NAV_CYCLE_3;
     const offset = navRotationPool.length === 2 ? idx * 3 : idx * 2;
+    const __autres2 = navRotationPool.filter((a) => a !== navSeul);
     const target = contractHours[agent];
     const tierCode = FIXED_TIER_CODE[target] || "A8";
     days.forEach((d, i) => {
       if (isAbsent(agent, d.day)) return;
-      const step = cycle[(i + offset) % cycle.length];
-      if (step === "PM") planning[agent][d.day] = tierCode;
+      const step = navSeul ? __cycleSeul(agent)[i % 6] : cycle[(i + offset) % cycle.length];
+      if (step === "PM" && !(navSeul && planning[agent][d.day] === "NAV")) planning[agent][d.day] = tierCode;
     });
   });
   console.log("Etapes 6-7 (rythme agents + codes palier) terminees");
@@ -8459,6 +8491,43 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     ajusterContrats();
   }
   console.log("Etapes 34-41 (post-traitement complet) terminees");
+  if (navSeul) {
+    const __late = (c) => c === "C8" || c === "CE2" || /^(AA|BB|A|B|C)\d+$/.test(c || "");
+    const __hoursOf = (p) => days.reduce((t, d) => t + ((parseShiftCode(planning[p][d.day]) || {}).hours || 0), 0);
+    const __target = contractHours[navSeul];
+    if (__target != null) {
+      let guard = 0;
+      while (__hoursOf(navSeul) - __target > 3.5 && guard++ < 10) {
+        let done = false;
+        for (let k = days.length - 1; k >= 0 && !done; k--) {
+          const day = days[k].day;
+          if (planning[navSeul][day] !== "NAV" || isAbsent(navSeul, day)) continue;
+          for (const q of [...navRotationPool].sort((x) => x === "@@N10@@" ? -1 : 1)) {
+            if (q === navSeul || isAbsent(q, day)) continue;
+            const c = planning[q][day];
+            if (!/^(AA|BB|A|B)\d+$/.test(c || "")) continue;
+            const prev = k > 0 ? planning[q][days[k - 1].day] : "R";
+            if (__late(prev)) continue;
+            planning[q][day] = "NAV";
+            planning[navSeul][day] = "R";
+            done = true;
+            break;
+          }
+        }
+        if (!done) break;
+      }
+      guard = 0;
+      while (__target - __hoursOf(navSeul) > 0.75 && guard++ < 20) {
+        const j = days.find((d) => planning[navSeul][d.day] === "NAV");
+        if (!j) break;
+        const idx = days.filter((d) => planning[navSeul][d.day] === "NAV2").length;
+        const cand = days.filter((d) => planning[navSeul][d.day] === "NAV")[idx % Math.max(1, days.filter((d) => planning[navSeul][d.day] === "NAV").length)];
+        if (!cand) break;
+        planning[navSeul][cand.day] = "NAV2";
+      }
+    }
+    console.log("Etape 41ter (navette seule) terminee");
+  }
   {
     const __plain = /^(AA|BB|A|B|C)\d+$/;
     const __dow = (n) => new Date(year, month, n).getDay();
@@ -8505,6 +8574,74 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       if (best) for (let d = 1; d <= __N; d++) planning[person][d] = best.t[d];
     });
     console.log("Etape 42 (week-end complet de repos pour chaque agent) terminee");
+  }
+  {
+    const __LONG = ["A12", "A13"];
+    const __AGENT_CL = { C8: "A8", C9: "A9" };
+    const __everyone = [...chefs, ...agents];
+    const __isWk = (c) => !!c && c !== "R" && c !== "D" && !/^(CP|AM|AT|AUT|CH|CM)/.test(c);
+    const __holders = (day, list) => __everyone.filter((p) => list.includes(planning[p][day]));
+    const __cedeAgentCloser = (day) => {
+      __everyone.forEach((p) => {
+        const c = planning[p][day];
+        if (__AGENT_CL[c] && !isAbsent(p, day)) planning[p][day] = __AGENT_CL[c];
+      });
+    };
+    const __demoted = [];
+    days.forEach((d) => {
+      const longs = __holders(d.day, __LONG);
+      if (longs.length === 0) return;
+      __cedeAgentCloser(d.day);
+      longs.slice(1).forEach((p) => {
+        if (isAbsent(p, d.day)) return;
+        __demoted.push({ p, code: planning[p][d.day] });
+        planning[p][d.day] = "R";
+      });
+    });
+    const __nbClosings = (q) => days.filter((x) => __AGENT_CL[planning[q][x.day]]).length;
+    const __placeLong = (p, code, minClosings) => {
+      const cands = [];
+      days.forEach((d, idx) => {
+        if (planning[p][d.day] !== "R" || isAbsent(p, d.day)) return;
+        if (__holders(d.day, __LONG).length > 0) return;
+        const agentClosers = __holders(d.day, Object.keys(__AGENT_CL));
+        if (agentClosers.length !== 1 || chefs.includes(agentClosers[0])) return;
+        const n = __nbClosings(agentClosers[0]);
+        if (n < minClosings) return;
+        const next = idx + 1 < days.length ? planning[p][days[idx + 1].day] : "R";
+        if (/^(NAV|CE1)/.test(next || "")) return;
+        let s = 1, k = idx - 1;
+        while (k >= 0 && __isWk(planning[p][days[k].day])) {
+          s++;
+          k--;
+        }
+        k = idx + 1;
+        while (k < days.length && __isWk(planning[p][days[k].day])) {
+          s++;
+          k++;
+        }
+        if (s > 5) return;
+        cands.push({ d, n });
+      });
+      if (!cands.length) return false;
+      cands.sort((x, y) => y.n - x.n);
+      planning[p][cands[0].d.day] = code;
+      __cedeAgentCloser(cands[0].d.day);
+      return true;
+    };
+    __demoted.forEach(({ p, code }) => {
+      __placeLong(p, code, 1);
+    });
+    chefs.forEach((p) => {
+      const target = contractHours[p];
+      if (target == null) return;
+      const hoursOf = () => days.reduce((t, d) => t + ((parseShiftCode(planning[p][d.day]) || {}).hours || 0) + (ABSENCE_HOURS_BY_BRACKET[planning[p][d.day]] || 0), 0);
+      let guard = 0;
+      while (target - hoursOf() >= 6 && guard++ < 3) {
+        if (!__placeLong(p, "A12", 2)) break;
+      }
+    });
+    console.log("Etape 43 (une seule fermeture par jour) terminee");
   }
   return { planning, days };
 }
