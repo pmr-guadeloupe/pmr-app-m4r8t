@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.94";
+const AFFICHAGE_VERSION = "3.95";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -5200,6 +5200,20 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       return sum + (parsed ? parsed.hours : 0);
     }, 0);
   }
+  const __convertedRest = {};
+  const __lateEndPrev = (q, day) => {
+    const y = planning[q] && planning[q][day - 1];
+    return y === "CE2" || /^(AA|BB|A|B|C)\d+$/.test(y || "");
+  };
+  const __workStreakBefore = (q, day) => {
+    let n = 0;
+    for (let dd = day - 1; dd >= 1; dd--) {
+      const x = planning[q][dd];
+      if (!x || x === "R" || /^(CP|AM|AT|AUT|CH|CM)\d/.test(x) || x === "D") break;
+      n++;
+    }
+    return n;
+  };
   days.forEach((d) => {
     const hasMorning = chefs.some((c) => planning[c][d.day] === CE_MORNING_CODE) || agents.some((a) => planning[a][d.day] === "CE1" || planning[a][d.day] === CE_MORNING_CODE);
     const hasAfternoon = chefs.some((c) => planning[c][d.day] === CE_AFTERNOON_CODE);
@@ -5208,10 +5222,30 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       { has: hasAfternoon, code: CE_AFTERNOON_CODE, isMorning: false }
     ].forEach(({ has, code, isMorning }) => {
       if (has) return;
-      const officialCandidates = chefs.filter((c) => planning[c][d.day] === "R" && !absentDays[c].has(d.day)).filter((c) => !(cePatternLockedDays[c] && cePatternLockedDays[c].has(d.day))).filter((c) => !(isMorning && profiles && profiles[c] && profiles[c].canWorkMorning === false)).filter((c) => !(!isMorning && profiles && profiles[c] && profiles[c].canWorkAfternoon === false)).filter((c) => !wouldCreateForbiddenTransitionForCe(c, d.day, isMorning)).filter((c) => chefHoursSoFarCalc(c) < (CHEF_TARGET_HOURS[c] || 151.67)).sort((a, b) => chefHoursSoFarCalc(a) - chefHoursSoFarCalc(b));
+      const officialCandidates = chefs.filter((c) => planning[c][d.day] === "R" && !absentDays[c].has(d.day)).filter((c) => !(cePatternLockedDays[c] && cePatternLockedDays[c].has(d.day))).filter((c) => !(isMorning && profiles && profiles[c] && profiles[c].canWorkMorning === false)).filter((c) => !(!isMorning && profiles && profiles[c] && profiles[c].canWorkAfternoon === false)).filter((c) => !wouldCreateForbiddenTransitionForCe(c, d.day, isMorning)).filter((c) => chefHoursSoFarCalc(c) < (CHEF_TARGET_HOURS[c] || 151.67)).filter((c) => !(__convertedRest[c] && (__convertedRest[c].has(d.day - 1) || __convertedRest[c].has(d.day + 1)))).sort((a, b) => chefHoursSoFarCalc(a) - chefHoursSoFarCalc(b));
       if (officialCandidates.length > 0) {
         planning[officialCandidates[0]][d.day] = code;
+        if (!__convertedRest[officialCandidates[0]]) __convertedRest[officialCandidates[0]] = /* @__PURE__ */ new Set();
+        __convertedRest[officialCandidates[0]].add(d.day);
         return;
+      }
+      if (!isMorning) {
+        const swapChefs = chefs.filter((c) => planning[c][d.day] === "CE1C" || planning[c][d.day] === "CE1").filter((c) => !absentDays[c].has(d.day)).filter((c) => !(profiles && profiles[c] && profiles[c].canWorkAfternoon === false)).filter((c) => {
+          const nx = planning[c][d.day + 1];
+          return !(nx === "CE1C" || nx === "CE1" || nx === "NAV" || nx === "NAV2");
+        }).sort((a, b) => chefHoursSoFarCalc(a) - chefHoursSoFarCalc(b));
+        let swapDone = false;
+        for (const x of swapChefs) {
+          const sub = chefSubstitutePool.find((s2) => planning[s2][d.day] === "R" && !absentDays[s2].has(d.day) && !(profiles && profiles[s2] && (profiles[s2].canSubstituteChefMorning === false || profiles[s2].canWorkMorning === false)) && !__lateEndPrev(s2, d.day) && __workStreakBefore(s2, d.day) <= 3);
+          if (!sub) continue;
+          planning[x][d.day] = "CE2";
+          planning[sub][d.day] = "CE1";
+          if (!cePatternLockedDays[sub]) cePatternLockedDays[sub] = /* @__PURE__ */ new Set();
+          cePatternLockedDays[sub].add(d.day);
+          swapDone = true;
+          break;
+        }
+        if (swapDone) return;
       }
       const excessChef = chefs.filter((c) => planning[c][d.day] !== "R" && !absentDays[c].has(d.day)).filter((c) => chefHoursSoFarCalc(c) > (CHEF_TARGET_HOURS[c] || 151.67)).sort((a, b) => chefHoursSoFarCalc(b) - chefHoursSoFarCalc(a))[0];
       const deficitChef = chefs.filter((c) => c !== excessChef).filter((c) => chefHoursSoFarCalc(c) < (CHEF_TARGET_HOURS[c] || 151.67)).filter((c) => !(isMorning && profiles && profiles[c] && profiles[c].canWorkMorning === false)).filter((c) => !(!isMorning && profiles && profiles[c] && profiles[c].canWorkAfternoon === false)).sort((a, b) => chefHoursSoFarCalc(a) - chefHoursSoFarCalc(b))[0];
@@ -8574,6 +8608,20 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       if (best) for (let d = 1; d <= __N; d++) planning[person][d] = best.t[d];
     });
     console.log("Etape 42 (week-end complet de repos pour chaque agent) terminee");
+  }
+  {
+    const __everyone2 = [...chefs, ...agents];
+    const __hrs = (q) => days.reduce((sum, x) => sum + (typeof ABSENCE_HOURS_BY_BRACKET !== "undefined" && ABSENCE_HOURS_BY_BRACKET[planning[q][x.day]] || 0) + ((parseShiftCode(planning[q][x.day]) || {}).hours || 0), 0);
+    [(c) => c === "CE2", (c) => !!c && c.startsWith("CE1")].forEach((isRole, ri) => {
+      days.forEach((d) => {
+        const holders = __everyone2.filter((q) => isRole(planning[q][d.day]) && !isAbsent(q, d.day));
+        if (holders.length < 2) return;
+        holders.sort((a, b) => __hrs(b) - (contractHours[b] || 0) - (__hrs(a) - (contractHours[a] || 0)));
+        holders.slice(0, holders.length - 1).forEach((q) => {
+          planning[q][d.day] = chefs.includes(q) ? "R" : FIXED_TIER_CODE[contractHours[q]] || "A8";
+        });
+      });
+    });
   }
   {
     const __LONG = ["A12", "A13"];
