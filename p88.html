@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.100";
+const AFFICHAGE_VERSION = "3.101";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15143,7 +15143,9 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
     const retard = travail && prevu != null && prise != null ? prise - prevu : 0;
     const pasConnecte = travail && aujourdhui && !c.aSession && prevu != null && now2.getHours() * 60 + now2.getMinutes() > prevu + 5;
     let corps;
-    if (c.code === "R") corps = /* @__PURE__ */ React.createElement("span", { style: pille("#EFEFEF", "#5E5E5E") }, "Repos");
+    const rfJ = typeof window !== "undefined" && window.__pmrRenfortsAll ? window.__pmrRenfortsAll[name + "|" + selected.year + "-" + String(selected.month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0")] : null;
+    if (rfJ && !travail) corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: pille("#FAC775", "#412402") }, "Renfort"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 } }, rfJ), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: puce(...c.isOpen ? VERT : c.aVerifier ? ORANGE : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : ""))));
+    else if (c.code === "R") corps = /* @__PURE__ */ React.createElement("span", { style: pille("#EFEFEF", "#5E5E5E") }, "Repos");
     else if (!travail && c.code !== "—" && c.code !== "FORM") corps = /* @__PURE__ */ React.createElement("span", { style: pille("#FBEAF0", "#72243E") }, c.code);
     else corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 12.5, color: "var(--text-primary)", marginBottom: 3 } }, c.code), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 3 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...retard > 0 ? ORANGE : VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: c.isOpen ? puce(...VERT) : puce(...c.aVerifier ? ORANGE : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : "")), c.isOpen && onManualClockOut && /* @__PURE__ */ React.createElement(
       "button",
@@ -15244,7 +15246,8 @@ function computeIndividualPointageRows(person, monthPlanning, timeLogs, absences
     const autoObservationCode = code === "R" ? "R" : absenceType === "AUT" ? "AUTRES" : absenceType || (hasShortfallGap ? "RECUP" : "");
     const manualCode = manualObsForPerson ? manualObsForPerson[day] : void 0;
     const finalObservationCode = manualCode !== void 0 && manualCode !== "" ? manualCode : autoObservationCode;
-    const observation = finalObservationCode === "R" ? "Repos" : finalObservationCode === "AUTRES" ? "AUT" : finalObservationCode;
+    const rfInd = typeof window !== "undefined" && window.__pmrRenfortsAll ? window.__pmrRenfortsAll[person + "|" + iso] : null;
+    const observation = finalObservationCode === "R" && rfInd ? "Renfort" : finalObservationCode === "R" ? "Repos" : finalObservationCode === "AUTRES" ? "AUT" : finalObservationCode;
     let cp = 0, amAtCm = 0, autres = 0, covid = 0, formation = 0, injustifie = 0, recup = 0, cpDays = 0;
     const matchesCodeType = (t) => absenceType === t;
     const shortfallHours = Math.max(0, plannedHours - workedHours);
@@ -18659,7 +18662,7 @@ function PlanningChangesBanner({ journal, nom, role }) {
     setVu(n);
   };
   const montrer = items.slice(0, 10);
-  return /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "📅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Votre planning a été modifié"), resume.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, e.texte, " (", heureCourte(e.t), ")")), montrer.map((e) => /* @__PURE__ */ React.createElement("div", { key: e.id, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, dateCourte(e.date), " : ", e.av || "—", " → ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)" } }, e.ap || "—"))), items.length > montrer.length && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)" } }, "… et ", items.length - montrer.length, " autre(s) — voir l'onglet Planning")), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "OK")));
+  return /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "📅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Modification du planning")), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
 const RENF_VUS_LS = "pmr_renf_vus";
 function listeRenforts(ajust) {
@@ -20990,6 +20993,18 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     });
     return out;
   })();
+  if (typeof window !== "undefined") {
+    const hmR = (ms) => {
+      const d = new Date(ms);
+      return String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+    };
+    const tousR = {};
+    (histo.ajust || []).filter((a) => a.type === "renfort" && a.debut > 0).forEach((a) => {
+      const fi = (histo.ajust || []).find((x) => x.type === "renfortfin" && x.nom === a.nom && x.jour === a.jour && x.debut > 0);
+      tousR[a.nom + "|" + a.jour] = hmR(a.debut) + "-" + (fi ? hmR(fi.debut) : "?");
+    });
+    window.__pmrRenfortsAll = tousR;
+  }
   const lectureSeule = (() => {
     if (!session || !(currentRole === "chef" || currentRole === "agent") || estMilena) return false;
     if (TESTEURS_SANS_VERROU.includes(currentAgent)) return false;
@@ -21254,6 +21269,12 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
       out.push({ user: r.nom, role, clockIn: debut, clockOut: sortie, source: "presence", aVerifier, avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
     });
+    const vusP = new Set(histo.liste.map((r) => r.nom + "|" + r.jour));
+    histo.ajust.filter((a) => a.type === "renfort" && a.debut > 0 && a.debut <= Date.now() && !vusP.has(a.nom + "|" + a.jour)).forEach((a) => {
+      const fi = histo.ajust.find((x) => x.type === "renfortfin" && x.nom === a.nom && x.jour === a.jour && x.debut > 0);
+      const role = (USERS.find((u) => u.name === a.nom) || {}).role || "agent";
+      out.push({ user: a.nom, role, clockIn: a.debut, clockOut: fi ? fi.debut : a.debut + 4 * 36e5, source: "presence", aVerifier: true, avance: false, renfort: true });
+    });
     return out;
   }, [histo, plannings, presTick]);
   const timeLogsEff = useMemo(() => {
@@ -21456,7 +21477,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     },
     presence: (currentRole === "rds" || currentRole === "chef") && sessionPres ? { online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent), retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], info: presInfo, onToggleDiscret: basculerDiscret, outils: ajustOutils } : null
   };
-  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AlerteVolToasts, { items: alertesVol, onClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)) }), /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService })), currentRole !== "rds" && /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole }), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
+  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AlerteVolToasts, { items: alertesVol, onClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)) }), /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService })), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole }), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
     const w = fenetreRef.current;
     if (!w || !currentAgent || /do brito|turlas/i.test(String(currentAgent))) return null;
     const dn = /* @__PURE__ */ new Date();
