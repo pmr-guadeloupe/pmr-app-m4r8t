@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.99";
+const AFFICHAGE_VERSION = "3.100";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12796,6 +12796,9 @@ function SharedDayView({
   useEffect(() => {
     if (soloJour && dayOffset !== 0) setDayOffset(0);
   }, [soloJour, dayOffset]);
+  useEffect(() => {
+    if (soloJour && activeTab === "summary") setActiveTab("day");
+  }, [soloJour, activeTab]);
   const _dad = dayAgentData && dayAgentData[dayOffset];
   const bloqueJ = typeof window !== "undefined" && !!window.__pmrRO && window.__pmrRole === "agent" && dayOffset === 0;
   const agentsPresentToday = bloqueJ || dayOffset < 0 ? [] : _dad ? _dad.agentsPresent : agentsPresentTodayP;
@@ -13196,7 +13199,7 @@ function SharedDayView({
     },
     /* @__PURE__ */ React.createElement(Icon, { name: "grid", size: 18 }),
     "Feuille du jour"
-  ), /* @__PURE__ */ React.createElement(
+  ), !soloJour && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => setActiveTab("summary"),
@@ -17842,6 +17845,9 @@ function PresenceAjustPanel({ outils }) {
   const [nomR, setNomR] = useState("");
   const [heureR, setHeureR] = useState("");
   const [heureRF, setHeureRF] = useState("");
+  const [edNom, setEdNom] = useState(null);
+  const [edP, setEdP] = useState("");
+  const [edF, setEdF] = useState("");
   const st = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 8px", fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" };
   const bt = { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 8, padding: "8px 12px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
   const lancer = async (type, nom, hhmm) => {
@@ -17894,9 +17900,62 @@ function PresenceAjustPanel({ outils }) {
   const avances = ajustJour.filter((a) => a.type === "avance");
   const ajJ = JX ? JX.ajust : ajustJour;
   const renforts = ajJ.filter((a) => a.type === "renfort");
+  const supprimerRenfort = async (nom) => {
+    const jr = JX ? JX.jour : void 0;
+    setBusy(true);
+    setMsg("");
+    let r = await onAjuster("renfort", nom, 0, jr);
+    if (r === true) {
+      try {
+        await onAjuster("renfortfin", nom, 0, jr);
+      } catch (e) {
+      }
+    }
+    setBusy(false);
+    setEdNom(null);
+    setMsg(r === true ? "Renfort supprimé." : r || "Échec");
+  };
+  const modifierRenfort = async (nom) => {
+    const mp = String(edP || "").match(/^(\d{2}):(\d{2})$/);
+    const mf = String(edF || "").match(/^(\d{2}):(\d{2})$/);
+    if (!mp || !mf) {
+      setMsg("Indique l'heure de prise et de fin de service.");
+      return;
+    }
+    const jr = JX ? JX.jour : void 0;
+    const base = () => {
+      if (jr) {
+        const [Y, M, D] = jr.split("-").map(Number);
+        return new Date(Y, M - 1, D);
+      }
+      return /* @__PURE__ */ new Date();
+    };
+    const dP = base();
+    dP.setHours(+mp[1], +mp[2], 0, 0);
+    const msP = dP.getTime();
+    const dF = base();
+    dF.setHours(+mf[1], +mf[2], 0, 0);
+    let msF = dF.getTime();
+    if (msF <= msP) msF += 24 * 3600 * 1e3;
+    setBusy(true);
+    setMsg("");
+    let r = await onAjuster("renfort", nom, msP, jr);
+    if (r === true) r = await onAjuster("renfortfin", nom, msF, jr);
+    setBusy(false);
+    if (r === true) {
+      setEdNom(null);
+      setMsg("Heures modifiées.");
+    } else setMsg(r || "Échec");
+  };
   const ligneRenfort = (a) => {
     const fi = ajJ.find((x) => x.type === "renfortfin" && x.nom === a.nom);
-    return /* @__PURE__ */ React.createElement("div", { key: "renfort" + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut), fi && fi.debut > 0 ? " → " + hh(fi.debut) : ""), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("renfort", a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
+    const bm = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "4px 9px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" };
+    return /* @__PURE__ */ React.createElement("div", { key: "renfort" + a.nom, style: { padding: "3px 0" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 13 } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut), fi && fi.debut > 0 ? " → " + hh(fi.debut) : ""), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => {
+      setEdNom(edNom === a.nom ? null : a.nom);
+      setEdP(hh(a.debut));
+      setEdF(fi && fi.debut > 0 ? hh(fi.debut) : "");
+      setMsg("");
+    }, style: bm }, "Modifier"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => supprimerRenfort(a.nom), title: "Supprimer", style: { ...bm, color: "#E0546B" } }, "Supprimer")), edNom === a.nom && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 5, background: "var(--bg-page)", borderRadius: 8, padding: "6px 8px" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement("input", { type: "time", value: edP, onChange: (e) => setEdP(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement("input", { type: "time", value: edF, onChange: (e) => setEdF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => modifierRenfort(a.nom), style: bt }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => setEdNom(null), style: bm }, "Annuler")));
   };
   const ligne = (a) => /* @__PURE__ */ React.createElement("div", { key: a.type + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut)), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer(a.type, a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
   return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--border-color)", paddingTop: 10 } }, (roleRds || roleChef) && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Avancer une prise de service"), /* @__PURE__ */ React.createElement("select", { value: nomA, onChange: (e) => {
@@ -17913,7 +17972,7 @@ function PresenceAjustPanel({ outils }) {
       return;
     }
     lancer("renfort", nomR, heureR);
-  }, style: bt }, "Ajouter")), renforts.map(ligneRenfort)), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: msg === "Enregistré." ? "#22A05B" : "#E0546B" } }, msg));
+  }, style: bt }, "Ajouter")), renforts.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", margin: "10px 0 2px" } }, "Renforts du jour"), renforts.map(ligneRenfort)), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: /^(Enregistré|Renfort supprimé|Heures modifiées)/.test(msg) ? "#22A05B" : "#E0546B" } }, msg));
 }
 function NotifAgent() {
   const c = React.useContext(BarreCtx);
