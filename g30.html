@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.102";
+const AFFICHAGE_VERSION = "3.104";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -19981,14 +19981,33 @@ function PMRAgentApp() {
       const u = JANVIER_2027_CONTRATS[k];
       if (typeof h === "number" && typeof u === "number" && Math.abs(h - u) > 0.01) ecarts.push(nom + " : profil " + h + " h, planning calculé pour " + u + " h");
     });
-    setEcartsContratsJan((o) => JSON.stringify(o) === JSON.stringify(ecarts) ? o : ecarts);
-    if (ecarts.length) return;
+    setEcartsContratsJan((o) => o.length ? [] : o);
+    const horsCalcul = new Set(ecarts.map((e) => e.split(" : ")[0]));
+    let moteur = null;
+    if (horsCalcul.size) {
+      try {
+        const pi = getPreviousMonthInfo(2027, 0);
+        const pk = pi.year + "-" + pi.month;
+        const mc = activeChefs.filter((c) => isPersonActiveForMonth(c, 2027, 0, agentProfiles, CONTRACT_TYPE));
+        const ma = activeAgents.filter((x) => isPersonActiveForMonth(x, 2027, 0, agentProfiles, CONTRACT_TYPE));
+        moteur = generateMonthlyPlanning(2027, 0, mc, ma, agentProfiles, computeAbsencesByPersonForMonth(absences, 2027, 0), plannings[pk], plannings[pk] ? getMonthDays(pi.year, pi.month) : null);
+      } catch (e) {
+        moteur = null;
+      }
+    }
     const nouveau = { ...base };
     let nb = 0;
     Object.keys(JANVIER_2027_SEED).forEach((k) => {
       const nom = parNorm[k];
       if (!nom) return;
       if (k === "BOUDINEELODIE") return;
+      if (horsCalcul.has(nom)) {
+        if (moteur && moteur[nom]) {
+          nouveau[nom] = moteur[nom];
+          nb++;
+        }
+        return;
+      }
       const row = {};
       JANVIER_2027_SEED[k].forEach((c, i) => {
         row[i + 1] = c;
@@ -21630,7 +21649,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       requests,
       onClose: () => setWorkloadAgent(null)
     }
-  ), ecartsContratsJan.length > 0 && roleReel === "rds" && currentRole !== "agent" && !(typeof window !== "undefined" && window.__pmrRO) && /* @__PURE__ */ React.createElement("div", { style: { background: "#E8890C", color: "#fff", padding: "10px 14px", fontWeight: 800, fontSize: 14 } }, "📋 Planning de janvier non posé : les contrats du profil ont changé (", ecartsContratsJan.join(" · "), "). Demande à Claude de refaire le planning d'après les profils."), (() => {
+  ), ecartsContratsJan.length > 0 && roleReel === "rds" && currentRole === "rds" && !(typeof window !== "undefined" && window.__pmrRO) && /* @__PURE__ */ React.createElement("div", { style: { background: "#E8890C", color: "#fff", padding: "10px 14px", fontWeight: 800, fontSize: 14 } }, "📋 Planning de janvier non posé : les contrats du profil ont changé (", ecartsContratsJan.join(" · "), "). Demande à Claude de refaire le planning d'après les profils."), (() => {
     if (roleReel !== "rds" || typeof window !== "undefined" && window.__pmrRO) return null;
     const al = alertesPlanningDe(plannings, /* @__PURE__ */ new Set([...activeChefs || [], ...activeAgents || [], ...addedPeople.map((x) => x.name)]));
     const sig = al.join("|");
