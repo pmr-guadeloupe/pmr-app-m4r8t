@@ -3964,7 +3964,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.122";
+const AFFICHAGE_VERSION = "3.124";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9084,7 +9084,7 @@ function StcrFicheModal({ mission, onValider, onAnnuler }) {
     onValider({ amb: a, porte: p, fin: f, nom: nom.trim(), trace: t });
   };
   const champ = { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 9px", fontSize: 14 };
-  const ligne = (lib, val, set, actif) => /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 8, opacity: actif ? 1 : 0.5 } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, fontSize: 13, fontWeight: 700, color: "var(--text-primary)" } }, lib), /* @__PURE__ */ React.createElement("input", { type: "time", value: val, disabled: !actif, onChange: (e) => {
+  const ligne = (lib, val, set, actif) => /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 8, opacity: actif ? 1 : 0.5 } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, fontSize: 13, fontWeight: 700, color: "var(--text-primary)" } }, lib), /* @__PURE__ */ React.createElement(HeureClavier, { value: val, disabled: !actif, onChange: (e) => {
     setErr("");
     set(e.target.value);
   }, style: champ }), /* @__PURE__ */ React.createElement("button", { disabled: !actif, onClick: () => {
@@ -10465,7 +10465,7 @@ function CorrectionHeure({ mission }) {
   };
   if (!ouvert) return /* @__PURE__ */ React.createElement(React.Fragment, null, marque, /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger l'heure de début / fin (oubli de clic)", style: { marginLeft: 6, background: "none", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: 6, padding: "1px 7px", fontSize: 11, fontWeight: 700, cursor: "pointer" } }, "✎ Heure réelle ?"));
   const champ = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 6px", fontSize: 13, fontFamily: "'JetBrains Mono', monospace" };
-  return /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 6, width: "100%" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 12, color: "var(--text-secondary)" } }, "Début ", /* @__PURE__ */ React.createElement("input", { type: "time", value: debut, onChange: (e) => setDebut(e.target.value), style: champ })), mission.doneAt && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 12, color: "var(--text-secondary)" } }, "Fin ", /* @__PURE__ */ React.createElement("input", { type: "time", value: fin, onChange: (e) => setFin(e.target.value), style: champ })), /* @__PURE__ */ React.createElement("button", { onClick: enregistrer, style: { background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 6, padding: "5px 12px", fontSize: 12, fontWeight: 800, cursor: "pointer" } }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { onClick: (e) => {
+  return /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 6, width: "100%" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 12, color: "var(--text-secondary)" } }, "Début ", /* @__PURE__ */ React.createElement(HeureClavier, { value: debut, onChange: (e) => setDebut(e.target.value), style: champ })), mission.doneAt && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 12, color: "var(--text-secondary)" } }, "Fin ", /* @__PURE__ */ React.createElement(HeureClavier, { value: fin, onChange: (e) => setFin(e.target.value), style: champ })), /* @__PURE__ */ React.createElement("button", { onClick: enregistrer, style: { background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 6, padding: "5px 12px", fontSize: 12, fontWeight: 800, cursor: "pointer" } }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { onClick: (e) => {
     e.stopPropagation();
     setOuvert(false);
   }, style: { background: "none", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "5px 10px", fontSize: 12, cursor: "pointer" } }, "Annuler"), err && /* @__PURE__ */ React.createElement("span", { style: { color: "#E0546B", fontSize: 12, fontWeight: 700 } }, err));
@@ -10990,13 +10990,15 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
     const t = setInterval(() => tickLocal((n) => n + 1), 5e3);
     return () => clearInterval(t);
   }, []);
+  const peutHeure = !readOnly && typeof window !== "undefined" && (window.__pmrRole === "rds" || window.__pmrRole === "chef");
   const startEditing = () => {
+    if (!peutHeure) return;
     const d = new Date(first.time);
     setTimeValue(`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`);
     setEditingTime(true);
   };
   const saveTime = () => {
-    if (!timeValue) return;
+    if (!timeValue || !peutHeure) return;
     const [h, m] = timeValue.split(":").map(Number);
     const d = new Date(first.time);
     d.setHours(h, m, 0, 0);
@@ -11152,7 +11154,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
       const nc = missions.filter((m) => m.conformity === "NC").length;
       const c = missions.filter((m) => m.conformity !== "NC").length;
       return /* @__PURE__ */ React.createElement("span", { title: "Conformes / non conformes", style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 800, color: "var(--text-secondary)", whiteSpace: "nowrap" } }, c, "C/", nc, "NC");
-    })()), editingTime ? /* @__PURE__ */ React.createElement("div", { style: { order: 3, display: "flex", alignItems: "center", gap: 6 } }, /* @__PURE__ */ React.createElement(
+    })()), editingTime && peutHeure ? /* @__PURE__ */ React.createElement("div", { style: { order: 3, display: "flex", alignItems: "center", gap: 6 } }, /* @__PURE__ */ React.createElement(
       "select",
       {
         value: timeValue.split(":")[0],
@@ -11171,9 +11173,9 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
     ), /* @__PURE__ */ React.createElement("button", { onClick: saveTime, style: { background: "#2BA84A", color: "var(--bg-page)", border: "none", borderRadius: 6, padding: "5px 9px", fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 12 })), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditingTime(false), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "5px 9px", fontSize: 11.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "x", size: 12 }))) : /* @__PURE__ */ React.createElement(
       "button",
       {
-        onClick: readOnly ? void 0 : startEditing,
-        title: readOnly ? void 0 : "Modifier l'heure de ce vol",
-        style: { order: 3, background: "none", border: "1px solid transparent", borderRadius: 6, padding: "3px 6px", cursor: readOnly ? "default" : "pointer", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 14, color: "var(--text-secondary)", display: "flex", alignItems: "baseline", gap: 5 }
+        onClick: peutHeure ? startEditing : void 0,
+        title: peutHeure ? "Modifier l'heure de ce vol" : void 0,
+        style: { order: 3, background: "none", border: "1px solid transparent", borderRadius: 6, padding: "3px 6px", cursor: peutHeure ? "pointer" : "default", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 14, color: "var(--text-secondary)", display: "flex", alignItems: "baseline", gap: 5 }
       },
       /* @__PURE__ */ React.createElement(HeureTheo, { flight, kind: first.kind, time: first.time })
     ), /* @__PURE__ */ React.createElement(AtterriBadge, { flight, kind: first.kind, time: first.time, ordre: 8 }), (flightAgents.length > 0 || canEditFlightAgents || flightAgentOverrides && flightAgentOverrides !== EMPTY_OVERRIDES) && /* @__PURE__ */ React.createElement("div", { style: { order: 20, flexBasis: "100%", display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", fontSize: 11.5, color: "var(--text-secondary)" } }, /* @__PURE__ */ React.createElement(NbAgents, { n: flightAgents.length, fini: !missions.some((m) => m.status !== "done" && !m.noShow), onAjouter: canEditFlightAgents ? () => {
@@ -11809,7 +11811,7 @@ function RecapEditHeures({ e }) {
   };
   const champ = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "3px 5px", fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace" };
   if (!ouvert) return /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger l'heure (oubli de clic)", style: { background: "none", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: 6, padding: "3px 7px", fontSize: 12, cursor: "pointer", marginRight: 4 } }, "✎");
-  return /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 5, alignItems: "center", flexWrap: "wrap", marginRight: 4 } }, e.fp && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, "Début ", /* @__PURE__ */ React.createElement("input", { type: "time", value: v1, onChange: (x) => setV1(x.target.value), style: champ })), e.fe && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, e.fp ? "Fin" : "Sortie", " ", /* @__PURE__ */ React.createElement("input", { type: "time", value: v2, onChange: (x) => setV2(x.target.value), style: champ })), /* @__PURE__ */ React.createElement("button", { onClick: enregistrer, style: { background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 6, padding: "4px 9px", fontSize: 12, fontWeight: 800, cursor: "pointer" } }, "OK"), /* @__PURE__ */ React.createElement("button", { onClick: () => setOuvert(false), style: { background: "none", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 8px", fontSize: 12, cursor: "pointer" } }, "✕"), err && /* @__PURE__ */ React.createElement("span", { style: { color: "#E0546B", fontSize: 11.5, fontWeight: 700 } }, err));
+  return /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 5, alignItems: "center", flexWrap: "wrap", marginRight: 4 } }, e.fp && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, "Début ", /* @__PURE__ */ React.createElement(HeureClavier, { value: v1, onChange: (x) => setV1(x.target.value), style: champ })), e.fe && /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11.5, color: "var(--text-secondary)" } }, e.fp ? "Fin" : "Sortie", " ", /* @__PURE__ */ React.createElement(HeureClavier, { value: v2, onChange: (x) => setV2(x.target.value), style: champ })), /* @__PURE__ */ React.createElement("button", { onClick: enregistrer, style: { background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 6, padding: "4px 9px", fontSize: 12, fontWeight: 800, cursor: "pointer" } }, "OK"), /* @__PURE__ */ React.createElement("button", { onClick: () => setOuvert(false), style: { background: "none", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: "4px 8px", fontSize: 12, cursor: "pointer" } }, "✕"), err && /* @__PURE__ */ React.createElement("span", { style: { color: "#E0546B", fontSize: 11.5, fontWeight: 700 } }, err));
 }
 function RecapUndoButton({ id, onUndo }) {
   const [confirming, setConfirming] = useState(false);
@@ -13689,6 +13691,52 @@ function inputStyle() {
     boxSizing: "border-box"
   };
 }
+function HeureClavier({ value, onChange, style, disabled, title }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [ch, setCh] = useState("");
+  const [neuf, setNeuf] = useState(true);
+  const chiffresDe = (v) => {
+    const m = String(v || "").match(/^(\d{1,2}):(\d{2})/);
+    return m ? m[1].padStart(2, "0") + m[2] : "";
+  };
+  const actuel = chiffresDe(value);
+  const ouvrir = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (disabled) return;
+    setCh(actuel);
+    setNeuf(true);
+    setOuvert(true);
+  };
+  const taper = (n) => {
+    let c = neuf ? "" : ch;
+    if (c.length >= 4) return;
+    if (c.length === 0 && n > 2) c = "0";
+    else if (c.length === 1 && c === "2" && n > 3) return;
+    else if (c.length === 2 && n > 5) return;
+    setCh(c + n);
+    setNeuf(false);
+  };
+  const effacer = () => {
+    setCh(neuf ? "" : ch.slice(0, -1));
+    setNeuf(false);
+  };
+  const complet = ch.length === 4 || ch.length === 0 && actuel !== "";
+  const valider = () => {
+    if (!complet) return;
+    if (ch !== actuel) onChange({ target: { value: ch ? ch.slice(0, 2) + ":" + ch.slice(2) : "" } });
+    setOuvert(false);
+  };
+  const aff = (ch + "----").slice(0, 4);
+  const touche = { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 10, height: 54, fontSize: 23, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", touchAction: "manipulation" };
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "pmr-heure", disabled, onClick: ouvrir, title: title || "Entrer l'heure", style: { ...style, cursor: disabled ? "not-allowed" : "pointer", textAlign: "left", whiteSpace: "nowrap" } }, actuel ? actuel.slice(0, 2) + ":" + actuel.slice(2) : "--:--"), ouvert && ReactDOM.createPortal(
+    /* @__PURE__ */ React.createElement("div", { className: "pmr-clavier", onClick: (e) => {
+      e.stopPropagation();
+      setOuvert(false);
+    }, style: { position: "fixed", inset: 0, zIndex: 1e5, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 } }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 16, padding: 16, width: 320, maxWidth: "100%", maxHeight: "96vh", overflowY: "auto", boxSizing: "border-box" } }, /* @__PURE__ */ React.createElement("div", { style: { background: "#1D1B22", color: "#fff", borderRadius: 12, padding: "6px 8px", textAlign: "center", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 50, lineHeight: 1.2, opacity: neuf && ch ? 0.75 : 1 } }, aff.slice(0, 2), /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.6 } }, ":"), aff.slice(2)), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 12 } }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, type: "button", onClick: () => taper(n), style: touche }, n)), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: effacer, "aria-label": "Effacer", style: touche }, "⌫"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => taper(0), style: touche }, "0"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: valider, disabled: !complet, "aria-label": "Valider l'heure", style: { ...touche, background: complet ? "#1F8A4C" : "var(--border-color)", color: "#fff", border: "none", cursor: complet ? "pointer" : "not-allowed" } }, "✓")), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setOuvert(false), style: { ...touche, width: "100%", height: 42, fontSize: 14, marginTop: 10, color: "var(--text-secondary)" } }, "Annuler"))),
+    document.body
+  ));
+}
 function Field({ label, children }) {
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "var(--text-muted)", letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 6 } }, label), children);
 }
@@ -13716,7 +13764,7 @@ const CODES_CREATION = [
   { value: "DEAF", label: "DEAF", color: "#5C9EE0" },
   { value: "STCR", label: "STCR", color: "#D1567A" }
 ];
-function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
+function CreateMissionForm({ onClose, onCreate, currentRole, prefill, requests }) {
   const canCreateArrival = currentRole !== "agent";
   const [kind, setKind] = useState(prefill?.kind || "departure");
   const [phase, setPhase] = useState("hall");
@@ -13725,13 +13773,14 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   const [passenger, setPassenger] = useState("");
   const [flight, setFlight] = useState(prefill?.flight || "");
   const [flightTime, setFlightTime] = useState(() => {
-    const d = prefill?.time ? new Date(prefill.time) : /* @__PURE__ */ new Date();
+    if (!prefill?.time) return "";
+    const d = new Date(prefill.time);
     return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   });
-  const [heureAuto, setHeureAuto] = useState(false);
-  const [heureMain, setHeureMain] = useState(false);
   const [volsJour, setVolsJour] = useState([]);
-  const [volsPret, setVolsPret] = useState(false);
+  const [saisieMain, setSaisieMain] = useState(false);
+  const [listeOuverte, setListeOuverte] = useState(false);
+  const listeRef = useRef(null);
   const [notes, setNotes] = useState("");
   const [luggage, setLuggage] = useState("0");
   const [conformity, setConformity] = useState("NC");
@@ -13741,39 +13790,60 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
       const s = sourceGoogle();
       if (!s.url) return;
       fetch(`${s.url}?token=${encodeURIComponent(s.token)}${cleParam()}&action=vols`).then((r) => r.json()).then((d) => {
-        if (d && Array.isArray(d.vols) && d.vols.length) {
-          setVolsJour(d.vols);
-          setVolsPret(true);
-        }
+        if (d && Array.isArray(d.vols) && d.vols.length) setVolsJour(d.vols);
       }).catch(() => {
       });
     } catch (e) {
     }
   }, []);
   useEffect(() => {
-    const f = flight.replace(/\s+/g, "").toUpperCase();
-    if (f.length < 3 || heureMain) return;
-    const sens = kind === "arrival" ? "Arrivée" : "Départ";
-    const v = volsJour.find((x) => String(x.vol).replace(/\s+/g, "").toUpperCase() === f && x.sens === sens) || volsJour.find((x) => String(x.vol).replace(/\s+/g, "").toUpperCase() === f);
-    if (v && /^\d{1,2}:\d{2}$/.test(v.heure)) {
-      setFlightTime(v.heure.padStart(5, "0"));
-      setHeureAuto(true);
-    } else setHeureAuto(false);
-  }, [flight, kind, volsJour, heureMain]);
-  useEffect(() => {
     if (!canCreateArrival && kind === "arrival") setKind("departure");
   }, [canCreateArrival, kind]);
   const volNorm = flight.replace(/\s+/g, "").toUpperCase();
-  const volDuJour = volsPret && volNorm.length >= 3 ? volsJour.filter((x) => String(x.vol).replace(/\s+/g, "").toUpperCase() === volNorm) : [];
-  const sensVoulu = kind === "arrival" ? "Arrivée" : "Départ";
-  const alerteVol = !volsPret || volNorm.length < 3 ? "" : volDuJour.length === 0 ? "⚠ Ce numéro de vol n'est pas dans la liste de l'aéroport. Vérifie le numéro." : volDuJour.some((x) => x.sens === sensVoulu) ? "" : "⚠ Ce vol existe sur la liste de l'aéroport, mais en " + (sensVoulu === "Arrivée" ? "départ" : "arrivée") + ". Vérifie arrivée / départ.";
-  const valid = passenger.trim() && flight.trim() && flightTime && codes.length > 0;
+  const peutSaisirVol = currentRole === "rds" || currentRole === "chef";
+  const listeVols = useMemo(() => {
+    const sens = kind === "arrival" ? "Arrivée" : "Départ";
+    const net = (v) => String(v || "").replace(/\s+/g, "").toUpperCase();
+    const hh = (t) => {
+      const d = new Date(t);
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
+    const jour = (/* @__PURE__ */ new Date()).toDateString();
+    const l = volsJour.filter((x) => x.sens === sens && net(x.vol) && /^\d{1,2}:\d{2}$/.test(x.heure)).map((x) => ({ vol: net(x.vol), heure: x.heure.padStart(5, "0"), lieu: x.lieu || "" }));
+    const deja = (requests || []).filter((r) => r && r.kind === kind && !r.removed && r.flight && r.time && new Date(r.time).toDateString() === jour).map((r) => ({ vol: net(r.flight), heure: hh(r.time), main: !!r.heureManuelle }));
+    if (prefill?.flight && prefill.kind === kind && prefill.time) deja.push({ vol: net(prefill.flight), heure: hh(prefill.time), main: false });
+    deja.forEach((r) => {
+      const m = l.filter((x) => x.vol === r.vol);
+      if (!m.length) l.push({ vol: r.vol, heure: r.heure, lieu: "" });
+      else if (r.main && m.length === 1) m[0].heure = r.heure;
+    });
+    return l.filter((x, i) => l.findIndex((o) => o.vol === x.vol && o.heure === x.heure) === i).sort((a, b) => a.heure.localeCompare(b.heure));
+  }, [volsJour, requests, kind, prefill]);
+  const volChoisi = listeVols.find((v) => v.vol === volNorm && v.heure === flightTime) || null;
+  const volDeLaListe = saisieMain && volNorm.length >= 3 ? listeVols.find((v) => v.vol === volNorm) : null;
+  useEffect(() => {
+    if (saisieMain || !volNorm || volChoisi) return;
+    const v = listeVols.find((x) => x.vol === volNorm);
+    if (v) setFlightTime(v.heure);
+    else {
+      setFlight("");
+      setFlightTime("");
+    }
+  }, [listeVols, saisieMain, volNorm, volChoisi]);
+  useEffect(() => {
+    if (!listeOuverte || !listeRef.current) return;
+    const d = /* @__PURE__ */ new Date(), h = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const e = [...listeRef.current.querySelectorAll("[data-h]")].find((b) => b.getAttribute("data-h") >= h);
+    if (e) listeRef.current.scrollTop = e.offsetTop;
+  }, [listeOuverte, kind]);
+  const volOk = volNorm.length >= 3 && !!flightTime && !volDeLaListe;
+  const valid = passenger.trim() && volOk && codes.length > 0;
   const courant = () => ({ passenger: passenger.trim(), codes, ownChairs, notes: notes.trim(), luggage, conformity });
   const construire = (p, idUsed) => {
     const [h, m] = flightTime.split(":").map((n) => parseInt(n, 10));
     const ordreType = ["STCR", "WCHC", "WCHS", "WCHR", "MAAS", "BLND", "DPNA", "DEAF"];
     const type0 = ordreType.find((k) => p.codes.includes(k)) || p.codes[0];
-    const type = type0 === "WCHC" ? wchcPourVol("WCHC-INT", flight.trim().toUpperCase(), "") : type0;
+    const type = type0 === "WCHC" ? wchcPourVol("WCHC-INT", volNorm, "") : type0;
     const extras = p.codes.filter((k) => k !== type0 && ["BLND", "DEAF", "DPNA", "MAAS"].includes(k));
     const time = /* @__PURE__ */ new Date();
     time.setHours(h, m, 0, 0);
@@ -13785,7 +13855,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
     return {
       id,
       passenger: p.passenger,
-      flight: flight.trim().toUpperCase(),
+      flight: volNorm,
       place: "",
       kind,
       phase: kind === "departure" ? phase : "planeExit",
@@ -13803,7 +13873,6 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
       createdAt: Date.now()
     };
   };
-  const volOk = flight.trim() && flightTime;
   const ajouterAutre = () => {
     if (!valid) return;
     setLot((l) => [...l, courant()]);
@@ -13832,7 +13901,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
     onClose();
   };
   return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, background: "#0B0F17CC", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60 }, onClick: onClose }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: {
-    background: "#161E2B",
+    background: "var(--bg-page)",
     borderTop: "1px solid var(--border-color)",
     borderRadius: "16px 16px 0 0",
     width: "100%",
@@ -13844,29 +13913,24 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
   } }, /* @__PURE__ */ React.createElement("div", { style: { width: 36, height: 4, background: "var(--border-color)", borderRadius: 4, margin: "0 auto 18px" } }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 18, color: "var(--text-primary)" } }, "Nouvelle mission"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4 } }, /* @__PURE__ */ React.createElement(Icon, { name: "x", size: 20 }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, /* @__PURE__ */ React.createElement(Field, { label: "Arrivée ou départ" }, /* @__PURE__ */ React.createElement(SegmentedControl, { value: kind, onChange: setKind, accent: "#4FA3D1", options: canCreateArrival ? [{ value: "arrival", label: "Arrivée" }, { value: "departure", label: "Départ" }] : [{ value: "departure", label: "Départ" }] }), !canCreateArrival && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)", marginTop: 6 } }, "Seuls les chefs d'équipe et le RDS peuvent créer une mission d'arrivée.")), kind === "departure" && /* @__PURE__ */ React.createElement(Field, { label: "Le PMR se trouve où ?" }, /* @__PURE__ */ React.createElement(SegmentedControl, { value: phase, onChange: setPhase, accent: "#F5A623", options: [
     { value: "hall", label: "À l'accueil" },
     { value: "boarding", label: "À l'embarquement" }
-  ] })), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 } }, /* @__PURE__ */ React.createElement(Field, { label: "N° de vol" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), value: flight, onChange: (e) => {
-    setFlight(e.target.value);
-    setHeureAuto(false);
-  }, placeholder: "ex. AF1148 (ou choisir dans la liste)", autoCapitalize: "characters" }), (() => {
-    const sensTxt = kind === "arrival" ? "Arrivée" : "Départ";
-    const liste = (volsJour || []).filter((x) => x.sens === sensTxt).slice().sort((a, b) => String(a.heure).localeCompare(String(b.heure)));
-    if (!liste.length) return null;
-    return /* @__PURE__ */ React.createElement("select", { value: "", onChange: (e) => {
-      const v = liste.find((x) => x.vol + "|" + x.heure === e.target.value);
-      if (v) {
-        setFlight(String(v.vol).replace(/\s+/g, ""));
-        if (/^\d{1,2}:\d{2}$/.test(v.heure)) {
-          setFlightTime(v.heure.padStart(5, "0"));
-          setHeureAuto(true);
-          setHeureMain(false);
-        }
-      }
-    }, style: { ...inputStyle(), marginTop: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, sensTxt === "Arrivée" ? "↘" : "↗", " Choisir dans la liste des vols (", sensTxt === "Arrivée" ? "arrivées" : "départs", ")"), liste.map((v) => /* @__PURE__ */ React.createElement("option", { key: v.vol + v.heure, value: v.vol + "|" + v.heure }, sensTxt === "Arrivée" ? "↘ Arrivée" : "↗ Départ", " · ", String(v.heure).padStart(5, "0"), " · ", v.vol, v.lieu ? " · " + v.lieu : "")));
-  })()), /* @__PURE__ */ React.createElement(Field, { label: "Heure du vol" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), type: "time", value: flightTime, onChange: (e) => {
-    setFlightTime(e.target.value);
-    setHeureAuto(false);
-    setHeureMain(true);
-  } }))), alerteVol && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#E0546B", background: "#E0546B1F", border: "1px solid #E0546B", borderRadius: 8, padding: "7px 10px", marginTop: -6 } }, alerteVol), heureAuto && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#2BA84A", marginTop: -8 } }, "✓ Heure trouvée automatiquement sur la liste des vols de l'aéroport"), lot.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "8px 10px" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", marginBottom: 6 } }, "Déjà saisis sur le vol ", flight.trim().toUpperCase(), " (", lot.length, ")"), lot.map((p, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "4px 0", fontSize: 14, color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, p.passenger), " · ", p.codes.join(" + ")), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setLot((l) => l.filter((_, k) => k !== i)), title: "Retirer ce passager", style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 6, color: "var(--text-muted)", padding: "2px 7px", cursor: "pointer" } }, "✕")))), /* @__PURE__ */ React.createElement(Field, { label: "Nom du passager" }, /* @__PURE__ */ React.createElement("input", { id: "pmr-nom-passager", style: inputStyle(), value: passenger, onChange: (e) => setPassenger(e.target.value), placeholder: "ex. DUPONT" })), /* @__PURE__ */ React.createElement(Field, { label: "Type de chaise (un ou plusieurs)" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, CODES_CREATION.map((c) => {
+  ] })), !saisieMain ? /* @__PURE__ */ React.createElement(Field, { label: "Vol" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setListeOuverte((o) => !o), style: { ...inputStyle(), border: "2px solid #4FA3D1", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, cursor: "pointer", textAlign: "left", fontSize: 15 } }, volNorm ? /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, volNorm), " · ", flightTime, volChoisi && volChoisi.lieu ? " · " + lieuJoli(volChoisi.lieu) : "") : /* @__PURE__ */ React.createElement("span", null, "Choisir un vol"), /* @__PURE__ */ React.createElement("span", null, listeOuverte ? "▴" : "▾")), listeOuverte && /* @__PURE__ */ React.createElement("div", { ref: listeRef, className: "pmr-liste-vols", style: { position: "relative", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, marginTop: 5, maxHeight: 270, overflowY: "auto" } }, listeVols.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: 12, fontSize: 13.5, color: "var(--text-secondary)" } }, "Aucun vol à afficher pour le moment."), listeVols.map((v) => /* @__PURE__ */ React.createElement("button", { key: v.vol + v.heure, type: "button", "data-h": v.heure, onClick: () => {
+    setFlight(v.vol);
+    setFlightTime(v.heure);
+    setListeOuverte(false);
+  }, style: { width: "100%", display: "flex", gap: 14, alignItems: "center", padding: "12px", border: "none", borderBottom: "1px solid var(--border-color)", background: v.vol === volNorm && v.heure === flightTime ? "var(--bg-highlight)" : "none", color: "var(--text-primary)", fontSize: 15, cursor: "pointer", textAlign: "left", fontFamily: "'Inter', sans-serif" } }, /* @__PURE__ */ React.createElement("b", { style: { width: 48 } }, v.heure), /* @__PURE__ */ React.createElement("b", { style: { width: 68 } }, v.vol), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-secondary)" } }, v.lieu ? lieuJoli(v.lieu) : "")))), listeOuverte && (peutSaisirVol ? /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => {
+    setSaisieMain(true);
+    setListeOuverte(false);
+    setFlight("");
+    setFlightTime("");
+  }, style: { width: "100%", marginTop: 6, padding: "11px 12px", background: "none", border: "1px dashed #4FA3D1", borderRadius: 8, color: "#4FA3D1", fontWeight: 700, fontSize: 13.5, cursor: "pointer", textAlign: "left", fontFamily: "'Inter', sans-serif" } }, "✎ Le vol n'est pas dans la liste") : /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", borderLeft: "4px solid #E0A53A", padding: "6px 10px", marginTop: 8 } }, "Vol absent de la liste ? Prévenez le chef d'équipe ou le RDS."))) : /* @__PURE__ */ React.createElement("div", { style: { border: "2px dashed #4FA3D1", borderRadius: 12, padding: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 14, color: "#4FA3D1", marginBottom: 10 } }, "Vol saisi à la main"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 } }, /* @__PURE__ */ React.createElement(Field, { label: "N° de vol" }, /* @__PURE__ */ React.createElement("input", { id: "pmr-num-vol", style: { ...inputStyle(), fontWeight: 700, fontSize: 15 }, value: flight, onChange: (e) => setFlight(e.target.value.replace(/\s+/g, "").toUpperCase()), placeholder: "ex. AF1148", autoCapitalize: "characters", autoComplete: "off", autoCorrect: "off", spellCheck: false })), /* @__PURE__ */ React.createElement(Field, { label: "Heure du vol" }, /* @__PURE__ */ React.createElement(HeureClavier, { value: flightTime, onChange: (e) => setFlightTime(e.target.value), style: { ...inputStyle(), fontWeight: 700, fontSize: 15 } }))), volDeLaListe && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: "#E0546B", marginTop: 10 } }, "Ce vol est déjà dans la liste (", volDeLaListe.heure, ").", " ", /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => {
+    setFlight(volDeLaListe.vol);
+    setFlightTime(volDeLaListe.heure);
+    setSaisieMain(false);
+  }, style: { background: "#4FA3D1", color: "var(--bg-page)", border: "none", borderRadius: 7, padding: "7px 12px", fontWeight: 700, cursor: "pointer" } }, "Le choisir")), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => {
+    setSaisieMain(false);
+    setFlight("");
+    setFlightTime("");
+  }, style: { background: "none", border: "none", color: "#4FA3D1", fontWeight: 700, fontSize: 13.5, padding: "10px 0 0", cursor: "pointer" } }, "‹ Revenir à la liste des vols")), lot.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "8px 10px" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", marginBottom: 6 } }, "Déjà saisis sur le vol ", volNorm, " (", lot.length, ")"), lot.map((p, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "4px 0", fontSize: 14, color: "var(--text-primary)" } }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, p.passenger), " · ", p.codes.join(" + ")), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setLot((l) => l.filter((_, k) => k !== i)), title: "Retirer ce passager", style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 6, color: "var(--text-muted)", padding: "2px 7px", cursor: "pointer" } }, "✕")))), /* @__PURE__ */ React.createElement(Field, { label: "Nom du passager" }, /* @__PURE__ */ React.createElement("input", { id: "pmr-nom-passager", style: inputStyle(), value: passenger, onChange: (e) => setPassenger(e.target.value), placeholder: "ex. DUPONT" })), /* @__PURE__ */ React.createElement(Field, { label: "Type de chaise (un ou plusieurs)" }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, CODES_CREATION.map((c) => {
     const on = codes.includes(c.value);
     return /* @__PURE__ */ React.createElement("button", { key: c.value, type: "button", onClick: () => setCodes((a) => a.includes(c.value) ? a.filter((x) => x !== c.value) : [...a, c.value]), style: {
       flex: "1 1 30%",
@@ -15634,9 +15698,8 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
     const isAbsenceLike = currentValue && currentValue !== "R";
     const rowBg = idx % 2 === 1 ? "var(--bg-surface-dim)" : "var(--bg-surface)";
     return /* @__PURE__ */ React.createElement("tr", { key: r.day, style: { background: rowBg } }, /* @__PURE__ */ React.createElement("td", { style: { ...cellStyle, fontWeight: 600, position: "sticky", left: 0, background: rowBg, zIndex: 1 } }, r.dateLabel), /* @__PURE__ */ React.createElement("td", { style: { ...cellStyle, ...groupBorder, fontWeight: 700, color: isRest ? "var(--text-muted)" : "var(--text-primary)" } }, r.code), /* @__PURE__ */ React.createElement("td", { style: { ...cellStyle, padding: "3px 6px" } }, r.hasAnySession || onEditTimeLog ? /* @__PURE__ */ React.createElement(
-      "input",
+      HeureClavier,
       {
-        type: "time",
         value: r.debutRaw ? formatClockTime(r.debutRaw) : "",
         onChange: (e) => onEditTimeLog && onEditTimeLog(selectedPerson, selected.year, selected.month, r.day, "clockIn", e.target.value),
         title: "Corriger manuellement l'heure de prise de service",
@@ -15652,9 +15715,8 @@ function IndividualPointageView({ plannings, timeLogs, absences, activeChefs, ac
         }
       }
     ) : "—"), /* @__PURE__ */ React.createElement("td", { style: { ...cellStyle, ...groupBorder, padding: "3px 6px" } }, r.isOpenSession && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 9.5, color: "#2BA84A", fontWeight: 700, marginBottom: 1 } }, "En poste"), r.hasAnySession || onEditTimeLog ? /* @__PURE__ */ React.createElement(
-      "input",
+      HeureClavier,
       {
-        type: "time",
         value: r.finRaw ? formatClockTime(r.finRaw) : "",
         onChange: (e) => onEditTimeLog && onEditTimeLog(selectedPerson, selected.year, selected.month, r.day, "clockOut", e.target.value),
         title: "Corriger manuellement l'heure de fin de service — utile si l'agent a oublié de se déconnecter",
@@ -17941,7 +18003,7 @@ function PresenceAjustPanel({ outils }) {
       setEdP(hh(a.debut));
       setEdF(fi && fi.debut > 0 ? hh(fi.debut) : "");
       setMsg("");
-    }, style: bm }, "Modifier"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => supprimerRenfort(a.nom), title: "Supprimer", style: { ...bm, color: "#E0546B" } }, "Supprimer")), edNom === a.nom && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 5, background: "var(--bg-page)", borderRadius: 8, padding: "6px 8px" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement("input", { type: "time", value: edP, onChange: (e) => setEdP(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement("input", { type: "time", value: edF, onChange: (e) => setEdF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => modifierRenfort(a.nom), style: bt }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => setEdNom(null), style: bm }, "Annuler")));
+    }, style: bm }, "Modifier"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => supprimerRenfort(a.nom), title: "Supprimer", style: { ...bm, color: "#E0546B" } }, "Supprimer")), edNom === a.nom && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 5, background: "var(--bg-page)", borderRadius: 8, padding: "6px 8px" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement(HeureClavier, { value: edP, onChange: (e) => setEdP(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement(HeureClavier, { value: edF, onChange: (e) => setEdF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => modifierRenfort(a.nom), style: bt }, "Enregistrer"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => setEdNom(null), style: bm }, "Annuler")));
   };
   const ligne = (a) => /* @__PURE__ */ React.createElement("div", { key: a.type + a.nom, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "2px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " · ", hh(a.debut)), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer(a.type, a.nom, ""), title: "Retirer", style: { background: "none", border: "none", color: "#E0546B", cursor: "pointer", fontSize: 15 } }, "✕"));
   const peutTout = !!(roleRds || roleChef);
@@ -17953,11 +18015,11 @@ function PresenceAjustPanel({ outils }) {
     setNomA(e.target.value);
     const p = planifies.find((x) => x.nom === e.target.value);
     setHeureA(p ? p.debut : "");
-  }, style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom, " (prévu ", p.debutTxt, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("input", { type: "time", value: heureA, onChange: (e) => setHeureA(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("avance", nomA, heureA), style: bt }, "Valider")), avances.map(ligne)), onglet === "renfort" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Ajouter un Renfort (Agent initialement en repos)"), JX && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, marginBottom: 6 } }, outils.jours.map((j) => /* @__PURE__ */ React.createElement("button", { key: j.off, onClick: () => {
+  }, style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom, " (prévu ", p.debutTxt, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement(HeureClavier, { value: heureA, onChange: (e) => setHeureA(e.target.value), style: { ...st, flex: 1 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => lancer("avance", nomA, heureA), style: bt }, "Valider")), avances.map(ligne)), onglet === "renfort" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Ajouter un Renfort (Agent initialement en repos)"), JX && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, marginBottom: 6 } }, outils.jours.map((j) => /* @__PURE__ */ React.createElement("button", { key: j.off, onClick: () => {
     setOffJ(j.off);
     setNomR("");
     setMsg("");
-  }, style: { flex: 1, background: offJ === j.off ? "#4FA3D1" : "var(--bg-page)", color: offJ === j.off ? "#fff" : "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 4px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, j.label, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, fontWeight: 500 } }, j.court)))), /* @__PURE__ */ React.createElement("select", { value: nomR, onChange: (e) => setNomR(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), (JX ? JX.repos : reposNoms).map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureR, onChange: (e) => setHeureR(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement("input", { type: "time", value: heureRF, onChange: (e) => setHeureRF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => {
+  }, style: { flex: 1, background: offJ === j.off ? "#4FA3D1" : "var(--bg-page)", color: offJ === j.off ? "#fff" : "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 4px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, j.label, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, fontWeight: 500 } }, j.court)))), /* @__PURE__ */ React.createElement("select", { value: nomR, onChange: (e) => setNomR(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), (JX ? JX.repos : reposNoms).map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Prise"), /* @__PURE__ */ React.createElement(HeureClavier, { value: heureR, onChange: (e) => setHeureR(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, "Fin"), /* @__PURE__ */ React.createElement(HeureClavier, { value: heureRF, onChange: (e) => setHeureRF(e.target.value), style: { ...st, flex: 1, minWidth: 90 } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => {
     if (!heureR || !heureRF) {
       setMsg("Indique l'heure de prise et de fin de service.");
       return;
@@ -20921,7 +20983,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       (rs) => rs.map((r) => r.flight === flight && r.kind === kind && r.status !== "done" && estAujourdhui(r) ? !r.noShow && !estPrisEnCharge(r) ? { ...r, infoClosed: true, noShow: true, noShowAuto: true, noShowAutoVu: true } : { ...r, infoClosed: true } : r)
     );
   };
-  const handleUpdateTime = (flight, kind, newTime) => setRequests((rs) => rs.map((r) => r.flight === flight && r.kind === kind && new Date(r.time).toDateString() === new Date(newTime).toDateString() ? { ...r, time: newTime, heureManuelle: true } : r));
+  const handleUpdateTime = (flight, kind, newTime) => (currentRole === "rds" || currentRole === "chef") && !lectureSeule && setRequests((rs) => rs.map((r) => r.flight === flight && r.kind === kind && new Date(r.time).toDateString() === new Date(newTime).toDateString() ? { ...r, time: newTime, heureManuelle: true } : r));
   const [quickAddPrefill, setQuickAddPrefill] = useState(null);
   const handleQuickAddMission = (flight, kind, time) => {
     if (currentRole === "agent" && kind === "arrival") return;
@@ -22169,7 +22231,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       },
       onCreate: handleCreate,
       currentRole,
-      prefill: quickAddPrefill
+      prefill: quickAddPrefill,
+      requests
     }
   )));
 }
