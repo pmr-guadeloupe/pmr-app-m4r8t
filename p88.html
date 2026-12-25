@@ -3954,7 +3954,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.115";
+const AFFICHAGE_VERSION = "3.116";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12055,7 +12055,7 @@ function FlightSummaryCard({ focusAgent, summary, onSelect, agentsPresentToday, 
         c[k] = (c[k] || 0) + n;
       });
       return `${summary.total} PMR` + (Object.keys(c).length ? " (" + Object.keys(c).sort().map((k) => c[k] + " " + k).join(" · ") + ")" : "");
-    })()), /* @__PURE__ */ React.createElement("span", { title: "PMR pris en charge sur ce vol", style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 800, color: summary.pris >= summary.total ? "#2BA84A" : "#4FA3D1", border: "1px solid " + (summary.pris >= summary.total ? "#2BA84A66" : "#4FA3D166"), borderRadius: 6, padding: "1px 7px" } }, summary.pris, "/", summary.total, " PMR"), onQuickAdd && !(typeof window !== "undefined" && window.__pmrRO) && !(isDeparture === false && typeof window !== "undefined" && window.__pmrWho && window.__pmrWho.role === "agent") && /* @__PURE__ */ React.createElement("button", { onClick: (e) => {
+    })()), /* @__PURE__ */ React.createElement("span", { title: "PMR pris en charge sur ce vol", style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 800, color: summary.pris >= summary.total ? "#2BA84A" : "#4FA3D1", border: "1px solid " + (summary.pris >= summary.total ? "#2BA84A66" : "#4FA3D166"), borderRadius: 6, padding: "1px 7px" } }, summary.pris, "/", summary.total, " PMR"), onQuickAdd && !(typeof window !== "undefined" && (window.__pmrRO || window.__pmrAvant)) && !(isDeparture === false && typeof window !== "undefined" && window.__pmrWho && window.__pmrWho.role === "agent") && /* @__PURE__ */ React.createElement("button", { onClick: (e) => {
       e.stopPropagation();
       onQuickAdd(summary.flight, summary.kind, summary.time);
     }, title: `Ajouter un passager sur ${summary.flight}`, style: { display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "1px solid var(--border-color)", color: "#4FA3D1", borderRadius: "50%", width: 24, height: 24, fontSize: 16, fontWeight: 700, cursor: "pointer", lineHeight: "20px", padding: 0 } }, "+"), /* @__PURE__ */ React.createElement("span", { title: "Conformes / non conformes", style: { marginLeft: "auto", fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 800, color: "var(--text-secondary)", whiteSpace: "nowrap" } }, summary.total - summary.nc, "C/", summary.nc, "NC")),
@@ -20661,7 +20661,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   };
   useEffect(() => {
     const h = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const w = window.__pmrWho || {};
       const { id, debut, fin } = ev.detail || {};
       setRequests((rs) => rs.map((r) => {
@@ -20677,7 +20677,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     window.addEventListener("pmr-corriger-heure", h);
     const h2 = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const w = window.__pmrWho || {};
       const { id, champs, agentEntree } = ev.detail || {};
       if (!id || !champs) return;
@@ -20704,7 +20704,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     window.addEventListener("pmr-corriger-champs", h2);
     const h3 = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const { id } = ev.detail || {};
       setRequests((rs) => rs.map((r) => {
         if (r.id !== id || !(r.kind === "departure" && r.phase === "boarding" && r.status === "done")) return r;
@@ -20716,7 +20716,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     window.addEventListener("pmr-annuler-embarq", h3);
     const h4 = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const { id, trace } = ev.detail || {};
       if (!id || !trace) return;
       const dech = { at: Date.now(), par: currentAgent, trace };
@@ -20729,7 +20729,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     window.addEventListener("pmr-finir-porte-avion", h4);
     const h8 = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const { id, amb, porte, fin, nom, trace } = ev.detail || {};
       if (!id) return;
       setRequests((rs) => rs.map((r) => {
@@ -20745,7 +20745,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     window.addEventListener("pmr-stcr-fiche", h8);
     const h5 = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const w = window.__pmrWho || {};
       const { key, texte } = ev.detail || {};
       if (!key || w.role !== "chef" && w.role !== "rds") return;
@@ -20758,14 +20758,14 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     window.addEventListener("pmr-porte", h5);
     const h6 = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const { id } = ev.detail || {};
       if (!id) return;
       setRequests((rs) => rs.map((r) => r.id === id ? { ...r, accueil: r.accueil ? 0 : Date.now() } : r));
     };
     window.addEventListener("pmr-toggle-accueil", h6);
     const h7 = (ev) => {
-      if (window.__pmrRO) return;
+      if (window.__pmrRO || window.__pmrAvant) return;
       const w = window.__pmrWho || {};
       const { flight, ids } = ev.detail || {};
       if (!flight || !Array.isArray(ids) || !ids.length || w.role !== "chef" && w.role !== "rds") return;
@@ -21159,6 +21159,25 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     return !travaille;
   })();
   window.__pmrRO = lectureSeule;
+  const avantService = (() => {
+    if (!session || currentRole !== "agent" || estMilena || lectureSeule || TESTEURS_SANS_VERROU.includes(currentAgent)) return "";
+    const d = /* @__PURE__ */ new Date();
+    const jourA = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const rfA = renfortsJour.find((x2) => x2.nom === currentAgent);
+    let st = rfA ? rfA.startMin : null;
+    if (st == null) {
+      const p = parseShiftCode(planningToday[currentAgent]);
+      const m = p && p.hours > 0 && String(p.start || "").match(/^(\d{2})h(\d{2})$/);
+      if (m) st = +m[1] * 60 + +m[2];
+    }
+    if (st == null) return "";
+    const av = (histo.ajust || []).find((a) => a.type === "avance" && a.nom === currentAgent && a.jour === jourA && a.debut > 0);
+    const debutMs = av ? av.debut : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, st, 0, 0).getTime();
+    if (Date.now() >= debutMs) return "";
+    const x = new Date(debutMs);
+    return String(x.getHours()).padStart(2, "0") + "h" + String(x.getMinutes()).padStart(2, "0");
+  })();
+  window.__pmrAvant = !!avantService;
   const accesRefuse = (() => {
     if (!session || currentRole !== "agent" || estMilena || TESTEURS_SANS_VERROU.includes(currentAgent) || !histoPret) return null;
     const maintD = /* @__PURE__ */ new Date();
@@ -21698,7 +21717,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     notifs: currentRole === "agent" ? alertesVol : null,
     onNotifClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)),
     onNotifLu: confirmerLu,
-    onCreer: lectureSeule ? null : () => setShowCreate(true),
+    onCreer: lectureSeule || avantService ? null : () => setShowCreate(true),
     apresMission,
     onUrgent: () => {
       setRoleTab("today");
@@ -21707,7 +21726,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     },
     presence: (currentRole === "rds" || currentRole === "chef") && sessionPres ? { online: pres.liste.filter((l) => l.enLigne && l.nom !== currentAgent), retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], info: presInfo, onToggleDiscret: basculerDiscret, outils: ajustOutils } : null
   };
-  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AlerteVolToasts, { items: alertesVol, onClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)) }), /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService })), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole }), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
+  return /* @__PURE__ */ React.createElement(BarreCtx.Provider, { value: barreVal }, /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", background: "var(--bg-page)", fontFamily: "'Inter', sans-serif", color: "var(--text-primary)", paddingBottom: 40 } }, (currentRole === "rds" || currentRole === "chef") && sessionPres && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AlerteVolToasts, { items: alertesVol, onClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)) }), /* @__PURE__ */ React.createElement(PresenceBanner, { retards: currentRole === "rds" || chefsPresentToday.includes(currentAgent) ? presRetards : [], oublis: presOublis, horsService: presHorsService })), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
     const w = fenetreRef.current;
     if (!w || !currentAgent || /do brito|turlas/i.test(String(currentAgent))) return null;
     const dn = /* @__PURE__ */ new Date();
@@ -22109,7 +22128,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       onAutoDispatchAllDay: handleAutoDispatchAllDay,
       canEditFlightAgents: currentRole === "chef" || currentRole === "rds",
       canCloseFlights: (currentRole === "chef" || currentRole === "rds") && !lectureSeule,
-      readOnly: lectureSeule,
+      readOnly: lectureSeule || !!avantService,
       showFlightDispatchPanel: rdsTab === "overview",
       onPickup: handlePickup,
       onFinish: handleFinish,
@@ -22201,7 +22220,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       onAutoDispatchAllDay: handleAutoDispatchAllDay,
       canEditFlightAgents: currentRole === "chef" || currentRole === "rds",
       canCloseFlights: (currentRole === "chef" || currentRole === "rds") && !lectureSeule,
-      readOnly: lectureSeule,
+      readOnly: lectureSeule || !!avantService,
       showFlightDispatchPanel: true,
       onPickup: handlePickup,
       onFinish: handleFinish,
@@ -22260,7 +22279,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       onAutoDispatchAllDay: handleAutoDispatchAllDay,
       canEditFlightAgents: currentRole === "chef" || currentRole === "rds",
       canCloseFlights: (currentRole === "chef" || currentRole === "rds") && !lectureSeule,
-      readOnly: lectureSeule,
+      readOnly: lectureSeule || !!avantService,
       showFlightDispatchPanel: true,
       onPickup: handlePickup,
       onFinish: handleFinish,
