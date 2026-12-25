@@ -3954,7 +3954,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.110";
+const AFFICHAGE_VERSION = "3.113";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15195,7 +15195,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
         const prise = first ? formatClockTime(first.clockIn) : "00:00";
         const fin = last ? last.clockOut ? formatClockTime(last.clockOut) : "En poste" : "00:00";
         const isOpen = !!(last && !last.clockOut);
-        days[d] = { code: code || "—", prise, fin, isOpen, aSession: !!first, aVerifier: !!(last && last.aVerifier), silencieux: last && last.silencieuxDepuis ? last.silencieuxDepuis : 0 };
+        days[d] = { code: code || "—", prise, fin, isOpen, aSession: !!first, aVerifier: !!(last && last.aVerifier), silencieux: last && last.silencieuxDepuis ? last.silencieuxDepuis : 0, anticipe: !!(last && last.anticipe), oubli: !!(last && last.oubli) };
       });
       return { name, days };
     });
@@ -15204,7 +15204,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
     if (!c) return /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—");
     const pille = (bg, fg) => ({ display: "inline-block", padding: "2px 8px", borderRadius: 999, fontSize: 11, fontWeight: 600, background: bg, color: fg, whiteSpace: "nowrap" });
     const puce = (bg, fg) => ({ display: "inline-block", padding: "1px 6px", borderRadius: 4, fontSize: 11, fontWeight: 600, background: bg, color: fg, fontFamily: "'JetBrains Mono', monospace", marginRight: 3, whiteSpace: "nowrap" });
-    const VERT = ["#C0DD97", "#173404"], ORANGE = ["#FAC775", "#412402"];
+    const VERT = ["#C0DD97", "#173404"], ORANGE = ["#FAC775", "#412402"], BLEU = ["#BBD7F7", "#0F2F57"], VIOLET = ["#CECBF6", "#26215C"];
     const pr = parseShiftCode(c.code);
     const travail = !!(pr && pr.hours > 0 && c.code !== "FORM");
     const futur = new Date(selected.year, selected.month, day) > new Date(now2.getFullYear(), now2.getMonth(), now2.getDate());
@@ -15216,15 +15216,15 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
     const prevu = travail ? hm(pr.start) : null;
     const prise = c.aSession ? hm(c.prise) : null;
     const retard = travail && prevu != null && prise != null ? prise - prevu : 0;
-    const pasConnecte = travail && aujourdhui && !c.aSession && prevu != null && now2.getHours() * 60 + now2.getMinutes() > prevu + 5;
+    const pasConnecte = !/turlas/i.test(String(name)) && travail && aujourdhui && !c.aSession && prevu != null && now2.getHours() * 60 + now2.getMinutes() > prevu + 5;
     let corps;
     const rfJ = typeof window !== "undefined" && window.__pmrRenfortsAll ? window.__pmrRenfortsAll[name + "|" + selected.year + "-" + String(selected.month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0")] : null;
     const abJ = typeof window !== "undefined" && window.__pmrAbsentsAll ? window.__pmrAbsentsAll[name + "|" + selected.year + "-" + String(selected.month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0")] : null;
     if (abJ) corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: pille("#F7C1C1", "#501313") }, "Absent(e)"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 } }, c.code));
-    else if (rfJ && !travail) corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: pille("#FAC775", "#412402") }, "Renfort"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 } }, rfJ), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: puce(...c.isOpen ? VERT : c.aVerifier ? ORANGE : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : ""))));
+    else if (rfJ && !travail) corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: pille("#FAC775", "#412402") }, "Renfort"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 } }, rfJ), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: puce(...c.isOpen ? VERT : c.aVerifier ? ORANGE : c.oubli ? VIOLET : c.anticipe ? BLEU : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : ""))), c.oubli && !c.isOpen && !c.aVerifier && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#5B4FC4", fontWeight: 600, marginTop: 2 } }, "oubli de déconnexion"));
     else if (c.code === "R") corps = /* @__PURE__ */ React.createElement("span", { style: pille("#EFEFEF", "#5E5E5E") }, "Repos");
     else if (!travail && c.code !== "—" && c.code !== "FORM") corps = /* @__PURE__ */ React.createElement("span", { style: pille("#FBEAF0", "#72243E") }, c.code);
-    else corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 12.5, color: "var(--text-primary)", marginBottom: 3 } }, c.code), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 3 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...retard > 0 ? ORANGE : VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: c.isOpen ? puce(...VERT) : puce(...c.aVerifier ? ORANGE : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : "")), c.isOpen && onManualClockOut && /* @__PURE__ */ React.createElement(
+    else corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 12.5, color: "var(--text-primary)", marginBottom: 3 } }, c.code), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 3 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...retard > 0 ? ORANGE : VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: c.isOpen ? puce(...VERT) : puce(...c.aVerifier ? ORANGE : c.oubli ? VIOLET : c.anticipe ? BLEU : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : "")), c.isOpen && onManualClockOut && /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: () => onManualClockOut(name),
@@ -15232,7 +15232,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
         style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 5, padding: "1px 5px", fontSize: 9.5, fontWeight: 700, color: "#E0546B", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
       },
       "⏻"
-    )), retard > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "retard ", retard, " min"), c.aVerifier && !c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, c.silencieux ? "Tablette silencieuse depuis " + c.fin + ", fin à vérifier" : "fin à vérifier"), c.aVerifier && c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "après la fin prévue"), pasConnecte && /* @__PURE__ */ React.createElement("span", { style: pille(ORANGE[0], ORANGE[1]) }, "pas connecté"));
+    )), retard > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "retard ", retard, " min"), c.aVerifier && !c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, c.silencieux ? "Tablette silencieuse depuis " + c.fin + ", fin à vérifier" : "fin à vérifier"), c.oubli && !c.isOpen && !c.aVerifier && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#5B4FC4", fontWeight: 600, marginTop: 2 } }, "oubli de déconnexion"), c.isOpen && !!c.silencieux && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", fontWeight: 600, marginTop: 2 } }, "pas de signal depuis ", formatClockTime(c.silencieux)), c.aVerifier && c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "après la fin prévue"), pasConnecte && /* @__PURE__ */ React.createElement("span", { style: pille(ORANGE[0], ORANGE[1]) }, "pas connecté"));
     return /* @__PURE__ */ React.createElement("div", { style: { opacity: futur ? 0.5 : 1 } }, corps);
   };
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, monthOptions.map((o) => /* @__PURE__ */ React.createElement(
@@ -19702,11 +19702,11 @@ function PMRAgentApp() {
     setSession(ns);
     return true;
   };
-  const deconnexion = async () => {
+  const deconnexion = async (mode) => {
     try {
       if (typeof window !== "undefined" && window.__pmrPingActif) {
         window.__pmrPingActif = false;
-        await Promise.race([appelRobot({ action: "presence_sortie" }), new Promise((res) => setTimeout(res, 4e3))]);
+        if (mode !== "auto") await Promise.race([appelRobot({ action: "presence_sortie" }), new Promise((res) => setTimeout(res, 4e3))]);
       }
     } catch (e) {
     }
@@ -21262,7 +21262,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (!questionPres) return;
     const t = setTimeout(() => {
       setQuestionPres(false);
-      deconnexion();
+      deconnexion("auto");
     }, 20 * 6e4);
     return () => clearTimeout(t);
   }, [questionPres]);
@@ -21423,6 +21423,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       aj[a.type + "|" + a.nom + "|" + a.jour] = a.debut;
     });
     histo.liste.forEach((r) => {
+      if (/turlas/i.test(String(r.nom))) return;
       const [Y, M, D] = r.jour.split("-").map(Number);
       const mp = plannings[`${Y}-${M - 1}`] || {};
       const code = mp[r.nom] ? mp[r.nom][D] : void 0;
@@ -21434,8 +21435,12 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         const m = String(pr.start).match(/^(\d{2})h(\d{2})$/);
         const prevu = m ? new Date(Y, M - 1, D, +m[1], +m[2], 0, 0).getTime() : r.premier;
         debut = avance ? avance : Math.max(prevu, r.premier);
+        if (!avance) (r.coupures || []).forEach((c) => {
+          if (c[0] <= prevu && c[1] > prevu && c[1] > debut) debut = c[1];
+        });
       } else if (renfort) debut = renfort;
       if (debut == null) return;
+      if (debut > Date.now() || r.dernier < debut) return;
       const finR = !(pr && pr.hours > 0) && renfort ? aj["renfortfin|" + r.nom + "|" + r.jour] : null;
       const so = Number(r.sortie) || 0;
       const deco = so > 0 && so >= r.dernier;
@@ -21459,7 +21464,16 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
       if (!deco) {
         if (r.jour === jourAujStr) {
-          if (Date.now() - r.dernier > 30 * 6e4) {
+          const finRef = finR || finPrevueMs;
+          const muet = Date.now() - r.dernier > 30 * 6e4;
+          if (muet && finRef && Date.now() <= finRef) {
+            enLigne = true;
+            sortie = null;
+            silencieuxDepuis = r.dernier;
+          } else if (muet && finRef && r.dernier < finRef) {
+            enLigne = false;
+            sortie = Math.max(r.dernier, debut);
+          } else if (muet) {
             enLigne = false;
             sortie = Math.max(r.dernier, debut);
             aVerifier = true;
@@ -21469,13 +21483,18 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
             sortie = null;
             aVerifier = !!(finPrevueMs && Date.now() > finPrevueMs || finR && Date.now() > finR);
           }
+        } else if ((finR || finPrevueMs) && r.dernier < (finR || finPrevueMs)) {
+          sortie = Math.max(r.dernier, debut);
+          enLigne = false;
         } else {
           sortie = finPrevueMs ? Math.max(finPrevueMs, debut) : finR ? Math.max(finR, debut) : Math.max(r.dernier, debut);
           enLigne = false;
           aVerifier = true;
         }
       }
-      out.push({ user: r.nom, role, clockIn: debut, clockOut: sortie, source: "presence", aVerifier, silencieuxDepuis, avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
+      const finVoulue = finR || finPrevueMs;
+      const anticipe = !!(sortie && finVoulue && Math.floor(sortie / 6e4) < Math.floor(finVoulue / 6e4));
+      out.push({ user: r.nom, role, clockIn: debut, clockOut: sortie, source: "presence", aVerifier, silencieuxDepuis, anticipe, oubli: anticipe && !deco, avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
     });
     const vusP = new Set(histo.liste.map((r) => r.nom + "|" + r.jour));
     histo.ajust.filter((a) => a.type === "renfort" && a.debut > 0 && a.debut <= Date.now() && !vusP.has(a.nom + "|" + a.jour)).forEach((a) => {
@@ -21701,7 +21720,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       setQuestionPres(false);
       deconnexion();
     }, style: { flex: "1 1 150px", minHeight: 52, borderRadius: 12, border: "none", background: "#1B2A4A", color: "#fff", fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" } }, "Me déconnecter"))));
-    if (nm > w.endMin && nm <= w.endMin + 120 && finVuPar !== cleJ) return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 450, background: "#1B2A4A", color: "#fff", padding: "12px 14px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -4px 14px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: "1 1 220px", fontWeight: 700, fontSize: 15 } }, "Ta vacation est terminée. Te déconnecter ?"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    if (nm >= w.endMin && nm <= w.endMin + 120 && finVuPar !== cleJ) return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 450, background: "#1B2A4A", color: "#fff", padding: "12px 14px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -4px 14px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: "1 1 220px", fontWeight: 700, fontSize: 15 } }, "Ton service est terminé, pense à te déconnecter."), /* @__PURE__ */ React.createElement("button", { onClick: () => {
       deconnexion();
     }, style: { minHeight: 44, padding: "0 18px", borderRadius: 10, border: "none", background: "#fff", color: "#1B2A4A", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" } }, "Me déconnecter"), /* @__PURE__ */ React.createElement("button", { onClick: () => setFinVuPar(cleJ), style: { minHeight: 44, padding: "0 18px", borderRadius: 10, border: "1.5px solid #fff", background: "transparent", color: "#fff", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" } }, "Je reste"));
     return null;
