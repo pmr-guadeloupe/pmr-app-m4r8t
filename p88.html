@@ -3954,7 +3954,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.106";
+const AFFICHAGE_VERSION = "3.107";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12239,6 +12239,7 @@ function QuickRecapPanel({ requests, filterKey, onClose, onSelectFlight, agentNo
 function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, agentsPresentToday, chefsPresentToday, agentWindows, onAutoDispatchAllDay, allFlightsMeta, onAddFlightAgent, onRemoveFlightAgent, canEdit, onViewAgentWorkload, sansAgent, onGoToFlight }) {
   const [expanded, setExpanded] = useState(false);
   const [volChoix, setVolChoix] = useState(null);
+  const [modalSans, setModalSans] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState(null);
   const [vueProg, setVueProg] = useState(() => {
     try {
@@ -12303,9 +12304,19 @@ function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, a
     /* @__PURE__ */ React.createElement(Icon, { name: "users", size: 16 }),
     /* @__PURE__ */ React.createElement("span", { className: "hd-long" }, "Dispatch des vols par agent / vols sans agent"),
     /* @__PURE__ */ React.createElement("span", { className: "hd-short" }, "Par agent"),
-    remaining > 0 && /* @__PURE__ */ React.createElement("span", { style: { background: "#F5A623", color: "#fff", borderRadius: 999, padding: "0 8px", fontSize: 12 } }, remaining),
+    remaining > 0 && /* @__PURE__ */ React.createElement("span", { role: "button", title: "Voir les vols sans agent", onClick: (e) => {
+      e.stopPropagation();
+      if (Array.isArray(sansAgent) && sansAgent.length) setModalSans(true);
+      else setExpanded((x) => !x);
+    }, style: { background: "#F5A623", color: "#fff", borderRadius: 999, padding: "1px 9px", fontSize: 12, cursor: "pointer" } }, remaining),
     /* @__PURE__ */ React.createElement(Icon, { name: expanded ? "chevronUp" : "chevronDown", size: 13 })
-  )), expanded && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 } }, counts.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Aucun agent présent aujourd'hui.") : counts.map(([name, n]) => {
+  )), modalSans && Array.isArray(sansAgent) && /* @__PURE__ */ React.createElement("div", { onClick: () => {
+    setModalSans(false);
+    setVolChoix(null);
+  }, style: { position: "fixed", inset: 0, zIndex: 400, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 } }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 14, width: "100%", maxWidth: 520, maxHeight: "86vh", overflowY: "auto", padding: "14px 16px" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 16, fontFamily: "'Space Grotesk', sans-serif" } }, "Vols sans agent (", sansAgent.length, ")"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    setModalSans(false);
+    setVolChoix(null);
+  }, style: { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "5px 12px", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, "Fermer")), sansAgent.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Tous les vols ont un agent."), sansAgent.map((fm) => /* @__PURE__ */ React.createElement("div", { key: fm.flightKey, style: { borderTop: "1px solid var(--border-color)", padding: "10px 0" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 14 } }, /* @__PURE__ */ React.createElement("span", null, fm.kind === "departure" ? "↗ Départ" : "↘ Arrivée"), /* @__PURE__ */ React.createElement("span", null, fm.flight), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-secondary)" } }, new Date(fm.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, [...agentsPresentToday || [], ...chefsPresentToday || []].map((nm) => /* @__PURE__ */ React.createElement("button", { key: nm, disabled: !canEdit || !onAddFlightAgent, onClick: () => onAddFlightAgent(fm.flightKey, nm, []), style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 999, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, nm))))))), expanded && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 } }, counts.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Aucun agent présent aujourd'hui.") : counts.map(([name, n]) => {
     const w = agentWindows?.[name];
     return /* @__PURE__ */ React.createElement(
       "button",
