@@ -383,6 +383,8 @@ function Icon({ name, size = 16, style }) {
       return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("path", { d: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" }), /* @__PURE__ */ React.createElement("path", { d: "M13.7 21a2 2 0 0 1-3.4 0" }));
     case "check":
       return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("polyline", { points: "4 12 9 17 20 6" }));
+    case "avion":
+      return /* @__PURE__ */ React.createElement("svg", { ...common, style: { ...style, transform: "rotate(-45deg)" } }, /* @__PURE__ */ React.createElement("path", { d: "M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z" }));
     case "flightBoard":
       return /* @__PURE__ */ React.createElement("svg", { ...common }, /* @__PURE__ */ React.createElement("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), /* @__PURE__ */ React.createElement("line", { x1: "3", y1: "9", x2: "21", y2: "9" }), /* @__PURE__ */ React.createElement("line", { x1: "7", y1: "13", x2: "12", y2: "13" }), /* @__PURE__ */ React.createElement("line", { x1: "7", y1: "16.5", x2: "12", y2: "16.5" }), /* @__PURE__ */ React.createElement("line", { x1: "15", y1: "13", x2: "17", y2: "13" }), /* @__PURE__ */ React.createElement("line", { x1: "15", y1: "16.5", x2: "17", y2: "16.5" }));
     case "planeTakeoff":
@@ -3962,7 +3964,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.119";
+const AFFICHAGE_VERSION = "3.120";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12667,7 +12669,7 @@ function FollowRail({ width, children }) {
     }, 60);
   };
   const H = typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh") ? "100dvh" : "100vh";
-  return /* @__PURE__ */ React.createElement("div", { className: "pmr-rail" + (reduitR ? " pmr-mini" : ""), style: { width: (reduitR ? 46 : width) + 6, flexShrink: 0, alignSelf: "flex-start", position: "sticky", top: 8, zIndex: 30, display: "flex", flexDirection: "column", gap: 6, maxHeight: `calc(${H} - 16px)`, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "auto", WebkitOverflowScrolling: "touch", touchAction: "pan-y", scrollbarWidth: "thin", paddingRight: 6, paddingTop: 8, marginTop: -8, paddingBottom: 8 } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-split{flex-wrap:nowrap !important;align-items:stretch !important;overflow:hidden !important;padding-bottom:0 !important;box-sizing:border-box}.pmr-split>.pmr-rail{position:static !important;max-height:100% !important;margin-top:0 !important;align-self:stretch !important;overscroll-behavior:contain !important}.pmr-split>:not(.pmr-rail):not(style){height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0;padding-bottom:24px;box-sizing:border-box}@media (max-height: 950px){.pmr-rail > button{min-height:44px !important;padding-top:3px !important;padding-bottom:3px !important}.pmr-rail > div[style*='height: 14px']{height:6px !important}}"), /* @__PURE__ */ React.createElement("style", null, ".pmr-mini>button:not(.pmr-rt){font-size:0 !important;width:46px !important;min-height:44px !important;padding:4px 2px !important;gap:0 !important;justify-content:center !important;flex-shrink:0}"), /* @__PURE__ */ React.createElement("button", { className: "pmr-rt", onClick: basculerR, "aria-expanded": !reduitR, "aria-label": reduitR ? "Ouvrir le menu" : "Réduire le menu", title: reduitR ? "Ouvrir le menu avec les noms" : "Réduire le menu aux icônes", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 4, width: reduitR ? 46 : width, minHeight: 40, flexShrink: 0, padding: "4px 2px", background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("svg", { width: reduitR ? 20 : 14, height: reduitR ? 20 : 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("polyline", { points: reduitR ? "9 5 16 12 9 19" : "15 5 8 12 15 19" })), !reduitR && "Réduire"), children);
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-rail" + (reduitR ? " pmr-mini" : ""), style: { width: (reduitR ? 46 : width) + 6, flexShrink: 0, alignSelf: "flex-start", position: "sticky", top: 8, zIndex: 30, display: "flex", flexDirection: "column", gap: 6, maxHeight: `calc(${H} - 16px)`, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "auto", WebkitOverflowScrolling: "touch", touchAction: "pan-y", scrollbarWidth: "thin", paddingRight: 6, paddingTop: 8, marginTop: -8, paddingBottom: 8 } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-split{flex-wrap:nowrap !important;align-items:stretch !important;overflow:hidden !important;padding-bottom:0 !important;box-sizing:border-box}.pmr-split>.pmr-rail{position:static !important;max-height:100% !important;margin-top:0 !important;align-self:stretch !important;overscroll-behavior:contain !important}.pmr-split>:not(.pmr-rail):not(style){height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0;padding-bottom:24px;box-sizing:border-box}@media (max-height: 950px){.pmr-rail > button{min-height:44px !important;padding-top:3px !important;padding-bottom:3px !important}.pmr-rail > div[style*='height: 14px']{height:6px !important}}"), /* @__PURE__ */ React.createElement("style", null, ".pmr-mini>.pmr-titre{display:none}.pmr-mini>.pmr-trait{width:46px}.pmr-mini>button:not(.pmr-rt){font-size:0 !important;width:46px !important;min-height:44px !important;padding:4px 2px !important;gap:0 !important;justify-content:center !important;flex-shrink:0}"), /* @__PURE__ */ React.createElement("button", { className: "pmr-rt", onClick: basculerR, "aria-expanded": !reduitR, "aria-label": reduitR ? "Ouvrir le menu" : "Réduire le menu", title: reduitR ? "Ouvrir le menu avec les noms" : "Réduire le menu aux icônes", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 4, width: reduitR ? 46 : width, minHeight: 40, flexShrink: 0, padding: "4px 2px", background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("svg", { width: reduitR ? 20 : 14, height: reduitR ? 20 : 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("polyline", { points: reduitR ? "9 5 16 12 9 19" : "15 5 8 12 15 19" })), !reduitR && "Réduire"), children);
 }
 function VueEmbarquement({ requests, onPickup, onFinish, readOnly }) {
   const [, tick] = useState(0);
@@ -12719,7 +12721,7 @@ const TITRES_PAGES = {
   overview: ["grid", "Feuille du jour"],
   day: ["grid", "Feuille du jour"],
   summary: ["fileText", "Résumé par vol"],
-  vols: ["flightBoard", "Vols du jour : arrivées et départs"],
+  vols: ["avion", "Vols du jour : arrivées et départs"],
   embarq: ["planeTakeoff", "Embarquement : passagers à reprendre"],
   mine: ["user", "Mes prises en charge"],
   recap: ["fileText", "Mes prises en charge"],
@@ -12806,45 +12808,79 @@ function VueVols({ requests }) {
   };
   return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement("input", { value: filtre, onChange: (e) => setFiltre(e.target.value), placeholder: "Chercher un vol ou une ville…", style: { flex: 1, minWidth: 180, background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "8px 12px", fontSize: 13 } }), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 12.5, color: "var(--text-secondary)", display: "flex", gap: 6, alignItems: "center", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: seulPmr, onChange: (e) => setSeulPmr(e.target.checked) }), "Seulement les vols avec PMR"), /* @__PURE__ */ React.createElement("button", { onClick: charge, style: { background: "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 9, padding: "7px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "var(--text-muted)", marginBottom: 12 } }, "Source : site de l'aéroport", data && data.maj ? ` · mis à jour à ${data.maj}` : ""), erreur && /* @__PURE__ */ React.createElement("div", { style: { color: "#E0546B", fontSize: 13, fontWeight: 600, marginBottom: 10 } }, erreur), !data && !erreur && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Chargement…"), data && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 14, flexWrap: "wrap" } }, colonne("Arrivée", "Arrivées", "planeLanding", "#9BD14B"), colonne("Départ", "Départs", "planeTakeoff", "#2E90FA")));
 }
-function agentRailBtns(roleTab, setRoleTab, avecToday) {
-  const items = [
-    ...avecToday ? [{ key: "today", label: "Feuille du jour", icon: "grid" }] : [],
-    { key: "planning", label: "Planning", icon: "calendar" },
-    { key: "pointages", label: "Mon pointage", icon: "clock" },
-    { key: "stats", label: "Mes statistiques", icon: "barChart" }
-  ];
-  const reposAgent = typeof window !== "undefined" && !!window.__pmrRO && window.__pmrRole === "agent";
-  const itemsVus = reposAgent ? items.filter((t) => t.key === "planning") : items;
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { height: 14 } }), itemsVus.map((t) => {
-    const on = roleTab === t.key;
-    return /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRoleTab(t.key), title: t.label, style: {
+function IconeProfil({ role, size = 15 }) {
+  return /* @__PURE__ */ React.createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { flex: "none" } }, role === "rds" ? /* @__PURE__ */ React.createElement("path", { d: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z M9 12l2 2 4-4" }) : role === "chef" ? /* @__PURE__ */ React.createElement("g", null, /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "8", r: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" }), /* @__PURE__ */ React.createElement("circle", { cx: "17", cy: "9", r: "2.3" }), /* @__PURE__ */ React.createElement("path", { d: "M16 14.2c2.8.3 5 2.6 5 5.8" })) : /* @__PURE__ */ React.createElement("g", null, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "8", r: "4" }), /* @__PURE__ */ React.createElement("path", { d: "M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" })));
+}
+const LARGEUR_MENU = 88;
+function MenuGroupes({ groupes, actif, onChoix, couleur = "#4FA3D1", badges = {} }) {
+  const vus = groupes.filter((g) => g.items.length > 0);
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, vus.map((g, ix) => /* @__PURE__ */ React.createElement(React.Fragment, { key: g.titre }, ix > 0 && /* @__PURE__ */ React.createElement("div", { className: "pmr-trait", style: { borderTop: "1px solid var(--border-color)", margin: "4px 0 1px", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("div", { className: "pmr-titre", style: { fontSize: 10, lineHeight: 1.15, fontWeight: 700, textTransform: "uppercase", textAlign: "center", color: "var(--text-secondary)", flexShrink: 0, width: LARGEUR_MENU } }, g.titre), g.items.map((t) => {
+    const on = actif === t.key;
+    return /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => onChoix(t.key), title: t.aide || t.label, "aria-label": t.label, "aria-current": on ? "page" : void 0, style: {
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
-      gap: 4,
-      width: 76,
-      padding: "10px 4px",
-      background: on ? "#4FA3D1" : "var(--bg-surface)",
-      color: on ? "var(--bg-page)" : "var(--text-secondary)",
-      border: `1px solid ${on ? "#4FA3D1" : "var(--border-color)"}`,
-      borderRadius: 10,
-      fontSize: 11,
-      lineHeight: 1.15,
+      justifyContent: "center",
+      gap: 3,
+      width: LARGEUR_MENU,
+      minHeight: 56,
+      flexShrink: 0,
+      padding: "6px 2px",
+      fontSize: 11.5,
+      lineHeight: 1.1,
       fontWeight: 700,
-      cursor: "pointer",
       textAlign: "center",
-      fontFamily: "'Space Grotesk', sans-serif"
-    } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 18 }), t.label);
-  }));
+      fontFamily: "'Space Grotesk', sans-serif",
+      background: on ? couleur : "var(--bg-surface)",
+      color: on ? "var(--bg-page)" : "var(--text-secondary)",
+      border: `1px solid ${on ? couleur : "var(--border-color)"}`,
+      borderRadius: 9,
+      cursor: "pointer",
+      position: "relative"
+    } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, t.label), badges[t.key] > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: 2, right: 2, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, badges[t.key]));
+  }))));
+}
+function MenuAgent({ roleTab, setRoleTab, jour, setJour }) {
+  const repos = typeof window !== "undefined" && !!window.__pmrRO && window.__pmrRole === "agent";
+  const surJour = !!setJour;
+  const exploitation = [
+    { key: "mine", label: "Ma programmation", icon: "user" },
+    { key: "recap", label: "Mes prises en charge", icon: "wheelchair" },
+    { key: "day", label: "Feuille du jour", icon: "grid" },
+    { key: "vols", label: "Vols", icon: "avion" }
+  ];
+  const perso = [
+    { key: "planning", label: "Planning", icon: "calendar" },
+    { key: "pointages", label: "Mon pointage", icon: "clock" },
+    { key: "stats", label: "Mes stats", icon: "barChart" }
+  ];
+  const groupes = [
+    { titre: "Exploitation", items: repos && !surJour ? [] : exploitation },
+    { titre: "Espace personnel", items: repos ? perso.filter((t) => t.key === "planning") : perso }
+  ];
+  const choisir = (k) => {
+    if (perso.some((t) => t.key === k)) {
+      setRoleTab(k);
+      return;
+    }
+    if (surJour) {
+      setJour(k);
+      return;
+    }
+    window.__pmrOngletJour = k;
+    setRoleTab("today");
+  };
+  return /* @__PURE__ */ React.createElement(MenuGroupes, { groupes, actif: surJour ? jour : roleTab, onChoix: choisir });
 }
 function AgentPage({ roleTab, setRoleTab, children }) {
-  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(FollowRail, { width: 76 }, agentRailBtns(roleTab, setRoleTab, true)), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, children));
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuAgent, { roleTab, setRoleTab })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, children));
 }
 function SharedDayView({
   onGoToDay,
   externalTab,
   hideTabBar,
-  extraRail,
+  roleTab,
+  setRoleTab,
   requests,
   agentsPresentToday: agentsPresentTodayP,
   chefsPresentToday: chefsPresentTodayP,
@@ -12885,7 +12921,12 @@ function SharedDayView({
   showMineTab,
   onViewAgentWorkload
 }) {
-  const [activeTabLocal, setActiveTab] = useState("day");
+  const [ongletDemande] = useState(() => {
+    const k = typeof window !== "undefined" && window.__pmrOngletJour || null;
+    if (k) window.__pmrOngletJour = null;
+    return k;
+  });
+  const [activeTabLocal, setActiveTab] = useState(ongletDemande || "day");
   const activeTab = externalTab || activeTabLocal;
   const [highlightFlight, setHighlightFlight] = useState(null);
   const [quickFilter, setQuickFilter] = useState(null);
@@ -13125,7 +13166,7 @@ function SharedDayView({
     window.__pmrVols = { arr: _volsArr, dep: _volsDep };
   } catch (e) {
   }
-  const autoMine = useRef(false);
+  const autoMine = useRef(!!ongletDemande);
   useEffect(() => {
     if (autoMine.current || externalTab || !showMineTab) return;
     const w = typeof window !== "undefined" && window.__pmrWho || null;
@@ -13271,137 +13312,7 @@ function SharedDayView({
       sansAgent,
       onGoToFlight: handleGoToFlight
     }
-  ))), !soloJour && activeTab !== "embarq" && /* @__PURE__ */ React.createElement("div", { className: "pmr-outils-collants", style: { position: "sticky", top: 0, zIndex: 25, background: "var(--bg-page)", padding: "4px 0 6px", margin: "-6px 0 10px" } }, outilsLigne), bloqueJ && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "12px 14px", marginBottom: 14, fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } }, "🔒 Tu es de repos aujourd'hui : le détail du jour est masqué."), dayOffset !== 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 13 }), dayOffset < 0 ? "Journée passée — lecture seule, consultation uniquement." : "Aperçu en lecture seule — vous ne pouvez pas agir sur cette journée avant qu'elle n'arrive."), false, quickFilter && /* @__PURE__ */ React.createElement("div", { id: "pmr-quick-panel" }, /* @__PURE__ */ React.createElement(QuickRecapPanel, { requests: dayFilteredRequests, filterKey: quickFilter, onClose: () => setQuickFilter(null), onSelectFlight: handleGoToFlight, agentNom: soloJour ? window.__pmrMe : null, overrides: flightAgentOverrides })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start" } }, !hideTabBar && /* @__PURE__ */ React.createElement(FollowRail, { width: 76 }, /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => setActiveTab("day"),
-      title: "Feuille du jour",
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 4,
-        width: 76,
-        padding: "10px 4px",
-        background: activeTab === "day" ? "#4FA3D1" : "var(--bg-surface)",
-        color: activeTab === "day" ? "var(--bg-page)" : "var(--text-secondary)",
-        border: `1px solid ${activeTab === "day" ? "#4FA3D1" : "var(--border-color)"}`,
-        borderRadius: 10,
-        fontSize: 11,
-        lineHeight: 1.15,
-        fontWeight: 700,
-        cursor: "pointer",
-        textAlign: "center",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: "grid", size: 18 }),
-    "Feuille du jour"
-  ), !soloJour && /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => setActiveTab("summary"),
-      title: "Résumé par vol",
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 4,
-        width: 76,
-        padding: "10px 4px",
-        background: activeTab === "summary" ? "#4FA3D1" : "var(--bg-surface)",
-        color: activeTab === "summary" ? "var(--bg-page)" : "var(--text-secondary)",
-        border: `1px solid ${activeTab === "summary" ? "#4FA3D1" : "var(--border-color)"}`,
-        borderRadius: 10,
-        fontSize: 11,
-        lineHeight: 1.15,
-        fontWeight: 700,
-        cursor: "pointer",
-        textAlign: "center",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: "fileText", size: 18 }),
-    "Résumé par vol"
-  ), /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => setActiveTab("vols"),
-      title: "Vols",
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 4,
-        width: 76,
-        padding: "10px 4px",
-        background: activeTab === "vols" ? "#4FA3D1" : "var(--bg-surface)",
-        color: activeTab === "vols" ? "var(--bg-page)" : "var(--text-secondary)",
-        border: `1px solid ${activeTab === "vols" ? "#4FA3D1" : "var(--border-color)"}`,
-        borderRadius: 10,
-        fontSize: 11,
-        lineHeight: 1.15,
-        fontWeight: 700,
-        cursor: "pointer",
-        textAlign: "center",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: "flightBoard", size: 18 }),
-    "Vols"
-  ), showMineTab && /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => setActiveTab("mine"),
-      title: "Ma programmation",
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 4,
-        width: 76,
-        padding: "10px 4px",
-        background: activeTab === "mine" ? "#4FA3D1" : "var(--bg-surface)",
-        color: activeTab === "mine" ? "var(--bg-page)" : "var(--text-secondary)",
-        border: `1px solid ${activeTab === "mine" ? "#4FA3D1" : "var(--border-color)"}`,
-        borderRadius: 10,
-        fontSize: 11,
-        lineHeight: 1.15,
-        fontWeight: 700,
-        cursor: "pointer",
-        textAlign: "center",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: "user", size: 18 }),
-    "Ma programmation"
-  ), showMineTab && /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => setActiveTab("recap"),
-      title: "Mes prises en charge",
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 4,
-        width: 76,
-        padding: "10px 4px",
-        background: activeTab === "recap" ? "#4FA3D1" : "var(--bg-surface)",
-        color: activeTab === "recap" ? "var(--bg-page)" : "var(--text-secondary)",
-        border: `1px solid ${activeTab === "recap" ? "#4FA3D1" : "var(--border-color)"}`,
-        borderRadius: 10,
-        fontSize: 11,
-        lineHeight: 1.15,
-        fontWeight: 700,
-        cursor: "pointer",
-        textAlign: "center",
-        fontFamily: "'Space Grotesk', sans-serif"
-      }
-    },
-    /* @__PURE__ */ React.createElement(Icon, { name: "wheelchair", size: 18 }),
-    "Mes prises en charge"
-  ), extraRail), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, !externalTab && /* @__PURE__ */ React.createElement(TitrePage, { cle: activeTab }), activeTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests: dayFilteredRequests }), activeTab === "embarq" && /* @__PURE__ */ React.createElement(VueEmbarquement, { requests: dayFilteredRequests, onPickup, onFinish, readOnly }), activeTab === "summary" && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, !masquerProgrammationCollegues && /* @__PURE__ */ React.createElement(Repliable, { id: "agentsdispos", titre: `Agents disponibles (${agentsPresentToday.length + chefsPresentToday.length})` }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "10px 14px", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 8, fontFamily: "'Space Grotesk', sans-serif" } }, "Agents disponibles (", agentsPresentToday.length + chefsPresentToday.length, ")", /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 500, fontSize: 11.5, color: "var(--text-muted)", marginLeft: 8 } }, focusAgent ? `${focusAgent} : vert = sur le vol, pointillé bleu = libre, grisé = hors horaires (on peut quand même l'ajouter). Re-clique pour fermer.` : "Clique sur un agent pour voir où il est programmé.")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, agentsPresentToday.length + chefsPresentToday.length === 0 ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Personne de programmé ce jour.") : [...agentsPresentToday.map((n) => [n, false]), ...chefsPresentToday.map((n) => [n, true])].sort((x, y) => (agentWindows?.[x[0]]?.startMin ?? 9999) - (agentWindows?.[y[0]]?.startMin ?? 9999)).map(([n, chef]) => {
+  ))), !soloJour && activeTab !== "embarq" && /* @__PURE__ */ React.createElement("div", { className: "pmr-outils-collants", style: { position: "sticky", top: 0, zIndex: 25, background: "var(--bg-page)", padding: "4px 0 6px", margin: "-6px 0 10px" } }, outilsLigne), bloqueJ && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "12px 14px", marginBottom: 14, fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } }, "🔒 Tu es de repos aujourd'hui : le détail du jour est masqué."), dayOffset !== 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 13 }), dayOffset < 0 ? "Journée passée — lecture seule, consultation uniquement." : "Aperçu en lecture seule — vous ne pouvez pas agir sur cette journée avant qu'elle n'arrive."), false, quickFilter && /* @__PURE__ */ React.createElement("div", { id: "pmr-quick-panel" }, /* @__PURE__ */ React.createElement(QuickRecapPanel, { requests: dayFilteredRequests, filterKey: quickFilter, onClose: () => setQuickFilter(null), onSelectFlight: handleGoToFlight, agentNom: soloJour ? window.__pmrMe : null, overrides: flightAgentOverrides })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start" } }, !hideTabBar && /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuAgent, { roleTab, setRoleTab, jour: activeTab, setJour: setActiveTab })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, !externalTab && /* @__PURE__ */ React.createElement(TitrePage, { cle: activeTab }), activeTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests: dayFilteredRequests }), activeTab === "embarq" && /* @__PURE__ */ React.createElement(VueEmbarquement, { requests: dayFilteredRequests, onPickup, onFinish, readOnly }), activeTab === "summary" && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, !masquerProgrammationCollegues && /* @__PURE__ */ React.createElement(Repliable, { id: "agentsdispos", titre: `Agents disponibles (${agentsPresentToday.length + chefsPresentToday.length})` }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "10px 14px", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 8, fontFamily: "'Space Grotesk', sans-serif" } }, "Agents disponibles (", agentsPresentToday.length + chefsPresentToday.length, ")", /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 500, fontSize: 11.5, color: "var(--text-muted)", marginLeft: 8 } }, focusAgent ? `${focusAgent} : vert = sur le vol, pointillé bleu = libre, grisé = hors horaires (on peut quand même l'ajouter). Re-clique pour fermer.` : "Clique sur un agent pour voir où il est programmé.")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, agentsPresentToday.length + chefsPresentToday.length === 0 ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Personne de programmé ce jour.") : [...agentsPresentToday.map((n) => [n, false]), ...chefsPresentToday.map((n) => [n, true])].sort((x, y) => (agentWindows?.[x[0]]?.startMin ?? 9999) - (agentWindows?.[y[0]]?.startMin ?? 9999)).map(([n, chef]) => {
     const w = agentWindows?.[n];
     return /* @__PURE__ */ React.createElement(
       "div",
@@ -21811,7 +21722,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
       setAlerteVue(sig);
     }, style: { background: "#fff", color: "#B35F00", border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: 800, fontSize: 14, cursor: "pointer" } }, "J'ai vu")) : null;
-  })(), /* @__PURE__ */ React.createElement("div", { onClick: basculerEntete, role: "button", title: enteteReduit ? "Agrandir l'en-tête" : "Réduire l'en-tête", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "7px 10px", cursor: "pointer", background: "var(--bg-surface)", borderBottom: "1px solid var(--border-color)", color: "var(--text-secondary)", fontSize: 13.5, fontWeight: 800, userSelect: "none" } }, enteteReduit ? "▾ Agrandir l'en-tête" : "▴ Réduire l'en-tête (plus de place pour les PEC)"), /* @__PURE__ */ React.createElement("div", { className: "pmr-hdrwrap", style: { padding: 0, borderBottom: enteteReduit ? "0 solid transparent" : "1px solid var(--border-color)", maxHeight: enteteReduit ? 0 : 1200, overflow: enteteReduit ? "hidden" : "visible", opacity: enteteReduit ? 0 : 1, transition: "max-height 0.3s ease, opacity 0.2s ease, padding 0.3s ease" } }, /* @__PURE__ */ React.createElement("div", { className: "pmr-hdr" }, /* @__PURE__ */ React.createElement("div", { style: { background: "#fff", borderRadius: 8, padding: "4px 8px", display: "flex", alignItems: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles", style: { height: 36, objectFit: "contain", display: "block" } })), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { className: "pmr-ttl", style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 21, lineHeight: 1.1, color: "#fff" } }, "Assistance PHMR"), /* @__PURE__ */ React.createElement("div", { className: "pmr-sub", style: { fontSize: 12.5, color: "#E3E9F5", marginTop: 2 } }, "Aéroport international Maryse Condé (PTP)")), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), /* @__PURE__ */ React.createElement("div", { className: "pmr-datebox", style: { display: "flex", flexDirection: "column", alignItems: "center", padding: "0 16px", borderLeft: "1px solid rgba(255,255,255,0.3)", borderRight: "1px solid rgba(255,255,255,0.3)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "#C9D2E6", textTransform: "uppercase", letterSpacing: "0.08em" } }, /* @__PURE__ */ React.createElement("span", { className: "pmr-long" }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })), /* @__PURE__ */ React.createElement("span", { className: "pmr-short" }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }))), /* @__PURE__ */ React.createElement("div", { className: "pmr-hour", style: { fontSize: 26, lineHeight: 1.1, color: "#fff" } }, /* @__PURE__ */ React.createElement(HeureCourte, null))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), estMilena && /* @__PURE__ */ React.createElement("span", { className: "pmr-vue", title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, [["rds", "RDS", /* @__PURE__ */ React.createElement("path", { key: "a", d: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z M9 12l2 2 4-4" })], ["chef", "CE", /* @__PURE__ */ React.createElement("g", { key: "b" }, /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "8", r: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" }), /* @__PURE__ */ React.createElement("circle", { cx: "17", cy: "9", r: "2.3" }), /* @__PURE__ */ React.createElement("path", { d: "M16 14.2c2.8.3 5 2.6 5 5.8" }))], ["agent", "Agent", /* @__PURE__ */ React.createElement("g", { key: "c" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "8", r: "4" }), /* @__PURE__ */ React.createElement("path", { d: "M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" }))]].map(([k, l, ico], i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: k }, i === 2 && /* @__PURE__ */ React.createElement("span", { className: "pmr-vsep" }), /* @__PURE__ */ React.createElement("button", { className: currentRole === k ? "on" : "", onClick: () => setVueRole(k), "aria-label": l }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", style: { flex: "none" } }, ico), /* @__PURE__ */ React.createElement("span", { className: "pmr-vtxt" }, l))))), peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne.", style: { display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 14px", margin: "0 12px", borderRadius: 8, background: discretPref ? "transparent" : "#fff", border: "1.5px solid " + (discretPref ? "rgba(255,255,255,0.6)" : "#fff"), color: discretPref ? "#fff" : "#14532D", fontSize: 14, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#B9A8C2" : "#22C55E" } }), discretPref ? "Hors ligne" : "En ligne"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("b", { className: "pmr-nom", style: { fontSize: 14.5, fontFamily: "'Space Grotesk', sans-serif" } }, authenticatedAs), /* @__PURE__ */ React.createElement("span", { style: { padding: "4px 10px", borderRadius: 999, background: "#fff", color: currentRole === "rds" ? "#A3152A" : currentRole === "chef" ? "#7A5600" : "#14587F", fontSize: 12.5, fontWeight: 700 } }, currentRole === "rds" ? "RDS" : currentRole === "chef" ? "CE" : "Agent")), activeSessionStart && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600, color: "#C9D2E6" }, title: "Prise de service = heure de connexion sur cet appareil" }, /* @__PURE__ */ React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: "#4ADE80" } }), "Connecté à ", formatTime(activeSessionStart))), session && /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: menuEntete === "compte" ? 66 : "auto" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setMenuEntete(menuEntete === "compte" ? null : "compte"), title: "Mon compte", "aria-label": "Mon compte", style: { display: "flex", alignItems: "center", gap: 4, minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.32)", background: "rgba(255,255,255,0.17)", color: "#fff", cursor: "pointer" } }, /* @__PURE__ */ React.createElement(Icon, { name: "user", size: 18 }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, opacity: 0.8 } }, "▾")), /* @__PURE__ */ React.createElement("div", { style: { display: menuEntete === "compte" ? "flex" : "none", right: 12, position: "fixed", top: 72, zIndex: 70, minWidth: 240, maxWidth: "calc(100vw - 24px)", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", padding: 8, flexDirection: "column", gap: 8 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  })(), /* @__PURE__ */ React.createElement("div", { onClick: basculerEntete, role: "button", title: enteteReduit ? "Agrandir l'en-tête" : "Réduire l'en-tête", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "7px 10px", cursor: "pointer", background: "var(--bg-surface)", borderBottom: "1px solid var(--border-color)", color: "var(--text-secondary)", fontSize: 13.5, fontWeight: 800, userSelect: "none" } }, enteteReduit ? "▾ Agrandir l'en-tête" : "▴ Réduire l'en-tête (plus de place pour les PEC)"), /* @__PURE__ */ React.createElement("div", { className: "pmr-hdrwrap", style: { padding: 0, borderBottom: enteteReduit ? "0 solid transparent" : "1px solid var(--border-color)", maxHeight: enteteReduit ? 0 : 1200, overflow: enteteReduit ? "hidden" : "visible", opacity: enteteReduit ? 0 : 1, transition: "max-height 0.3s ease, opacity 0.2s ease, padding 0.3s ease" } }, /* @__PURE__ */ React.createElement("div", { className: "pmr-hdr" }, /* @__PURE__ */ React.createElement("div", { style: { background: "#fff", borderRadius: 8, padding: "4px 8px", display: "flex", alignItems: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles", style: { height: 36, objectFit: "contain", display: "block" } })), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { className: "pmr-ttl", style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 21, lineHeight: 1.1, color: "#fff" } }, "Assistance PHMR"), /* @__PURE__ */ React.createElement("div", { className: "pmr-sub", style: { fontSize: 12.5, color: "#E3E9F5", marginTop: 2 } }, "Aéroport international Maryse Condé (PTP)")), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), /* @__PURE__ */ React.createElement("div", { className: "pmr-datebox", style: { display: "flex", flexDirection: "column", alignItems: "center", padding: "0 16px", borderLeft: "1px solid rgba(255,255,255,0.3)", borderRight: "1px solid rgba(255,255,255,0.3)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "#C9D2E6", textTransform: "uppercase", letterSpacing: "0.08em" } }, /* @__PURE__ */ React.createElement("span", { className: "pmr-long" }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })), /* @__PURE__ */ React.createElement("span", { className: "pmr-short" }, (/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }))), /* @__PURE__ */ React.createElement("div", { className: "pmr-hour", style: { fontSize: 26, lineHeight: 1.1, color: "#fff" } }, /* @__PURE__ */ React.createElement(HeureCourte, null))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), estMilena && /* @__PURE__ */ React.createElement("span", { className: "pmr-vue", title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, [["rds", "RDS", /* @__PURE__ */ React.createElement("path", { key: "a", d: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z M9 12l2 2 4-4" })], ["chef", "CE", /* @__PURE__ */ React.createElement("g", { key: "b" }, /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "8", r: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" }), /* @__PURE__ */ React.createElement("circle", { cx: "17", cy: "9", r: "2.3" }), /* @__PURE__ */ React.createElement("path", { d: "M16 14.2c2.8.3 5 2.6 5 5.8" }))], ["agent", "Agent", /* @__PURE__ */ React.createElement("g", { key: "c" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "8", r: "4" }), /* @__PURE__ */ React.createElement("path", { d: "M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" }))]].map(([k, l, ico], i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: k }, i === 2 && /* @__PURE__ */ React.createElement("span", { className: "pmr-vsep" }), /* @__PURE__ */ React.createElement("button", { className: currentRole === k ? "on" : "", onClick: () => setVueRole(k), "aria-label": l }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", style: { flex: "none" } }, ico), /* @__PURE__ */ React.createElement("span", { className: "pmr-vtxt" }, l))))), peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne.", style: { display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 14px", margin: "0 12px", borderRadius: 8, background: discretPref ? "transparent" : "#fff", border: "1.5px solid " + (discretPref ? "rgba(255,255,255,0.6)" : "#fff"), color: discretPref ? "#fff" : "#14532D", fontSize: 14, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#B9A8C2" : "#22C55E" } }), discretPref ? "Hors ligne" : "En ligne"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("b", { className: "pmr-nom", style: { fontSize: 14.5, fontFamily: "'Space Grotesk', sans-serif" } }, authenticatedAs), /* @__PURE__ */ React.createElement("span", { style: { padding: "4px 10px", borderRadius: 999, background: "#fff", color: currentRole === "rds" ? "#A3152A" : currentRole === "chef" ? "#7A5600" : "#14587F", fontSize: 12.5, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement(IconeProfil, { role: currentRole }), currentRole === "rds" ? "RDS" : currentRole === "chef" ? "CE" : "Agent")), activeSessionStart && /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600, color: "#C9D2E6" }, title: "Prise de service = heure de connexion sur cet appareil" }, /* @__PURE__ */ React.createElement("span", { style: { width: 8, height: 8, borderRadius: "50%", background: "#4ADE80" } }), "Connecté à ", formatTime(activeSessionStart))), session && /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: menuEntete === "compte" ? 66 : "auto" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setMenuEntete(menuEntete === "compte" ? null : "compte"), title: "Mon compte", "aria-label": "Mon compte", style: { display: "flex", alignItems: "center", gap: 4, minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.32)", background: "rgba(255,255,255,0.17)", color: "#fff", cursor: "pointer" } }, /* @__PURE__ */ React.createElement(Icon, { name: "user", size: 18 }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, opacity: 0.8 } }, "▾")), /* @__PURE__ */ React.createElement("div", { style: { display: menuEntete === "compte" ? "flex" : "none", right: 12, position: "fixed", top: 72, zIndex: 70, minWidth: 240, maxWidth: "calc(100vw - 24px)", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", padding: 8, flexDirection: "column", gap: 8 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setMenuEntete(null);
     setShowChangePassword(true);
   }, style: { display: "flex", alignItems: "center", minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid var(--border-color)", background: "var(--bg-surface)", color: "var(--text-primary)", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "Mon mot de passe"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
@@ -22001,65 +21912,30 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     },
     "Version ",
     AFFICHAGE_VERSION
-  ))), currentRole === "rds" ? /* @__PURE__ */ React.createElement("div", { ref: splitRef, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: 78 }, [
-    { key: "overview", label: "Feuille du jour", icon: "grid" },
-    { key: "summary", label: "Résumé par vol", icon: "fileText" },
-    { key: "vols", label: "Vols (arrivées et départs)", icon: "flightBoard" },
-    { key: "mine", label: "Mes prises en charge", icon: "wheelchair" },
-    { key: "team", label: "Prises en charge équipe", icon: "users" },
-    { key: "stcr", label: "Récap STCR", icon: "stretcher" },
-    { key: "phmr", label: "Export PHMR", icon: "download" },
-    { key: "presence", label: "Heures du mois", icon: "hourglass" }
-  ].map((t) => /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRdsTab(t.key), title: t.label, "aria-label": t.label, style: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    width: 78,
-    minHeight: 58,
-    padding: "6px 2px",
-    fontSize: 11.5,
-    lineHeight: 1.1,
-    fontWeight: 700,
-    textAlign: "center",
-    fontFamily: "'Space Grotesk', sans-serif",
-    background: rdsTab === t.key ? t.key === "embarq" ? "#E0546B" : "#E0546B" : t.key === "embarq" && nbEmbarq > 0 ? "#E0546B33" : "var(--bg-surface)",
-    color: rdsTab === t.key ? t.key === "embarq" ? "#1B2433" : "var(--bg-page)" : t.key === "embarq" && nbEmbarq > 0 ? "#E0546B" : "var(--text-secondary)",
-    border: `${t.key === "embarq" && nbEmbarq > 0 ? 2 : 1}px solid ${t.key === "embarq" && (nbEmbarq > 0 || rdsTab === "embarq") ? "#E0546B" : rdsTab === t.key ? "#E0546B" : "var(--border-color)"}`,
-    borderRadius: 9,
-    cursor: "pointer",
-    position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "embarq" && nbEmbarq > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#A8283B", color: "#fff", borderRadius: 999, minWidth: 20, height: 20, display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 700, padding: "0 5px" } }, nbEmbarq))), /* @__PURE__ */ React.createElement("div", { style: { height: 14 } }), [
-    { key: "planning", label: "Planning d'équipe", icon: "calendar" },
-    { key: "absences", label: "Absences (codes d'absence)", icon: "calendarX" },
-    { key: "pointages", label: "Pointages & heures contractuelles", icon: "clock" },
-    { key: "stats", label: "Statistiques", icon: "barChart" },
-    { key: "profiles", label: "Profils des agents (ajouter / modifier une personne)", icon: "user" },
-    { key: "codes", label: "Codes horaires", icon: "settings" },
-    { key: "mail", label: "Boîte mail", icon: "mail" },
-    { key: "historique", label: "Historique (archive, recherche, export Excel)", icon: "history" }
-  ].map((t) => /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRdsTab(t.key), title: t.label, "aria-label": t.label, style: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    width: 78,
-    minHeight: 58,
-    padding: "6px 2px",
-    fontSize: 11.5,
-    lineHeight: 1.1,
-    fontWeight: 700,
-    textAlign: "center",
-    fontFamily: "'Space Grotesk', sans-serif",
-    background: rdsTab === t.key ? "#E0546B" : "var(--bg-surface)",
-    color: rdsTab === t.key ? "var(--bg-page)" : "var(--text-secondary)",
-    border: `1px solid ${rdsTab === t.key ? "#E0546B" : "var(--border-color)"}`,
-    borderRadius: 9,
-    cursor: "pointer",
-    position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, { overview: "Feuille du jour", summary: "Résumé par vol", vols: "Vols", embarq: "Embarquement", mine: "Mes prises en charge", presence: "Heures du mois", planning: "Planning", pointages: "Pointages", stats: "Stats", profiles: "Profils", codes: "Codes horaires", mail: "Boîte mail", historique: "Historique" }[t.key] || t.label), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, pointage: { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations } }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Pointage équipe"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
+  ))), currentRole === "rds" ? /* @__PURE__ */ React.createElement("div", { ref: splitRef, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: rdsTab, onChoix: setRdsTab, couleur: "#E0546B", badges: { mail: nbMailsAVerifier }, groupes: [
+    { titre: "Exploitation", items: [
+      { key: "overview", label: "Feuille du jour", icon: "grid" },
+      { key: "summary", label: "Résumé par vol", icon: "fileText" },
+      { key: "vols", label: "Vols", icon: "avion", aide: "Vols (arrivées et départs)" },
+      { key: "team", label: "Prises en charge équipe", icon: "users" },
+      { key: "mail", label: "Boîte mail", icon: "mail" },
+      { key: "stcr", label: "Récap STCR", icon: "stretcher" },
+      { key: "phmr", label: "Export PHMR", icon: "download" }
+    ] },
+    { titre: "Espace personnel", items: [{ key: "mine", label: "Mes prises en charge", icon: "wheelchair" }] },
+    { titre: "Gestion d'équipe", items: [
+      { key: "planning", label: "Planning", icon: "calendar", aide: "Planning d'équipe" },
+      { key: "absences", label: "Absences", icon: "calendarX", aide: "Absences (codes d'absence)" },
+      { key: "pointages", label: "Pointages", icon: "clock", aide: "Pointages & heures contractuelles" },
+      { key: "presence", label: "Heures du mois", icon: "hourglass" },
+      { key: "stats", label: "Statistiques", icon: "barChart" }
+    ] },
+    { titre: "Administration", items: [
+      { key: "profiles", label: "Profils", icon: "user", aide: "Profils des agents (ajouter / modifier une personne)" },
+      { key: "codes", label: "Codes horaires", icon: "settings" },
+      { key: "historique", label: "Historique", icon: "history", aide: "Historique (archive, recherche, export Excel)" }
+    ] }
+  ] })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement(TitrePage, { cle: rdsTab }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, pointage: { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations } }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Pointage équipe"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: handleClockOut, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -22185,40 +22061,26 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       showAgentStatus: true,
       onViewAgentWorkload: currentRole === "chef" || currentRole === "rds" ? setWorkloadAgent : void 0
     }
-  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement("div", { ref: splitRef, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: 78 }, [
-    { key: "today", label: "Feuille du jour", icon: "grid" },
-    { key: "summary", label: "Résumé par vol", icon: "fileText" },
-    { key: "vols", label: "Vols", icon: "flightBoard" },
-    { key: "mine", label: "Ma programmation", icon: "user" },
-    { key: "recap", label: "Mes prises en charge", icon: "wheelchair" },
-    { key: "team", label: "Prises en charge équipe", icon: "users" },
-    { sep: true },
-    { key: "presence", label: "Heures du mois", icon: "hourglass" },
-    { key: "workload", label: "Équilibrage", icon: "scale" },
-    { key: "pointages", label: "Pointages", icon: "clock" },
-    { key: "stats", label: "Mes statistiques", icon: "barChart" },
-    { key: "planning", label: "Planning d'équipe", icon: "calendar" },
-    { key: "mail", label: "Boîte mail", icon: "mail" }
-  ].filter((t) => !(lectureSeule && ["mine", "recap", "team", "workload", "mail"].includes(t.key))).map((t, ix) => t.sep ? /* @__PURE__ */ React.createElement("div", { key: "sep" + ix, style: { height: 14 } }) : /* @__PURE__ */ React.createElement("button", { key: t.key, onClick: () => setRoleTab(t.key), title: t.label, "aria-label": t.label, style: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    width: 78,
-    minHeight: 58,
-    padding: "6px 2px",
-    fontSize: 11.5,
-    lineHeight: 1.1,
-    fontWeight: 700,
-    textAlign: "center",
-    background: roleTab === t.key ? "#4FA3D1" : "var(--bg-surface)",
-    color: roleTab === t.key ? "var(--bg-page)" : "var(--text-secondary)",
-    border: `1px solid ${roleTab === t.key ? "#4FA3D1" : "var(--border-color)"}`,
-    borderRadius: 9,
-    cursor: "pointer",
-    position: "relative"
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: t.icon, size: 20 }), /* @__PURE__ */ React.createElement("span", null, t.label), t.key === "embarq" && nbEmbarq > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#A8283B", color: "#fff", borderRadius: 999, minWidth: 20, height: 20, display: "grid", placeItems: "center", fontSize: 11.5, fontWeight: 700, padding: "0 5px" } }, nbEmbarq), t.key === "mail" && nbMailsAVerifier > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -6, right: -6, background: "#E5604D", color: "#fff", borderRadius: 10, padding: "1px 6px", fontSize: 11, fontWeight: 700 } }, nbMailsAVerifier)))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, roleTab === "mail" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "mail" }), roleTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), roleTab === "planning" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "planning" }), roleTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement("div", { ref: splitRef, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: roleTab, onChoix: setRoleTab, badges: { mail: nbMailsAVerifier }, groupes: [
+    { titre: "Exploitation", items: [
+      { key: "today", label: "Feuille du jour", icon: "grid" },
+      { key: "summary", label: "Résumé par vol", icon: "fileText" },
+      { key: "vols", label: "Vols", icon: "avion" },
+      { key: "team", label: "Prises en charge équipe", icon: "users" },
+      { key: "workload", label: "Équilibrage", icon: "scale" },
+      { key: "mail", label: "Boîte mail", icon: "mail" }
+    ] },
+    { titre: "Espace personnel", items: [
+      { key: "mine", label: "Ma programmation", icon: "user" },
+      { key: "recap", label: "Mes prises en charge", icon: "wheelchair" },
+      { key: "stats", label: "Mes statistiques", icon: "barChart" }
+    ] },
+    { titre: "Gestion d'équipe", items: [
+      { key: "planning", label: "Planning d'équipe", icon: "calendar" },
+      { key: "pointages", label: "Pointages", icon: "clock" },
+      { key: "presence", label: "Heures du mois", icon: "hourglass" }
+    ] }
+  ].map((g) => ({ ...g, items: g.items.filter((t) => !(lectureSeule && ["mine", "recap", "team", "workload", "mail"].includes(t.key))) })) })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 145 } }, roleTab === "mail" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "mail" }), roleTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), roleTab === "planning" && /* @__PURE__ */ React.createElement(TitrePage, { cle: "planning" }), roleTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -22297,7 +22159,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true, renfortsPlan })) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
-      extraRail: currentRole === "agent" ? agentRailBtns(roleTab, setRoleTab, false) : null,
+      roleTab,
+      setRoleTab,
       requests,
       agentsPresentToday,
       chefsPresentToday,
