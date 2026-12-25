@@ -3954,7 +3954,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.109";
+const AFFICHAGE_VERSION = "3.110";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -13957,7 +13957,7 @@ function CreateMissionForm({ onClose, onCreate, currentRole, prefill }) {
           setHeureMain(false);
         }
       }
-    }, style: { ...inputStyle(), marginTop: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "▼ Choisir dans la liste des vols (", sensTxt === "Arrivée" ? "arrivées" : "départs", ")"), liste.map((v) => /* @__PURE__ */ React.createElement("option", { key: v.vol + v.heure, value: v.vol + "|" + v.heure }, String(v.heure).padStart(5, "0"), " · ", v.vol, v.lieu ? " · " + v.lieu : "")));
+    }, style: { ...inputStyle(), marginTop: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, sensTxt === "Arrivée" ? "↘" : "↗", " Choisir dans la liste des vols (", sensTxt === "Arrivée" ? "arrivées" : "départs", ")"), liste.map((v) => /* @__PURE__ */ React.createElement("option", { key: v.vol + v.heure, value: v.vol + "|" + v.heure }, sensTxt === "Arrivée" ? "↘ Arrivée" : "↗ Départ", " · ", String(v.heure).padStart(5, "0"), " · ", v.vol, v.lieu ? " · " + v.lieu : "")));
   })()), /* @__PURE__ */ React.createElement(Field, { label: "Heure du vol" }, /* @__PURE__ */ React.createElement("input", { style: inputStyle(), type: "time", value: flightTime, onChange: (e) => {
     setFlightTime(e.target.value);
     setHeureAuto(false);
