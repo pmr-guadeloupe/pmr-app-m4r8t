@@ -3954,7 +3954,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.107";
+const AFFICHAGE_VERSION = "3.109";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11190,7 +11190,10 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
         style: { display: "flex", alignItems: "center", gap: 3, background: "none", border: "1px dashed #4FA3D1", borderRadius: 5, padding: "1px 7px", cursor: "pointer", color: "#4FA3D1", fontWeight: 600 }
       },
       "Dispatch automatique"
-    ), canEditFlightAgents && /* @__PURE__ */ React.createElement("span", { style: { position: "relative" } }, /* @__PURE__ */ React.createElement(
+    ), canEditFlightAgents && /* @__PURE__ */ React.createElement("span", { style: { position: "relative" } }, flightAgents.length === 0 && missions.some((m) => m.status !== "done" && !m.noShow) && /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      setSelectedToAdd([]);
+      setShowAddAgent(true);
+    }, title: "Aucun agent prévu sur ce vol : toucher pour en ajouter", style: { background: "#F5A623", color: "#fff", border: "none", borderRadius: 999, padding: "1px 9px", marginRight: 6, fontSize: 11.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" } }, "● Sans agent"), /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: () => {
@@ -12080,7 +12083,10 @@ function FlightSummaryCard({ focusAgent, summary, onSelect, agentsPresentToday, 
         style: { display: "flex", alignItems: "center", gap: 3, background: "none", border: "1px dashed #4FA3D1", borderRadius: 5, padding: "1px 7px", cursor: "pointer", color: "#4FA3D1", fontWeight: 600 }
       },
       "Dispatch automatique"
-    ), canEditFlightAgents && /* @__PURE__ */ React.createElement("span", { style: { position: "relative" } }, /* @__PURE__ */ React.createElement(
+    ), canEditFlightAgents && /* @__PURE__ */ React.createElement("span", { style: { position: "relative" } }, flightAgents.length === 0 && !summary.isComplete && /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      setSelectedToAdd([]);
+      setShowAddAgent(true);
+    }, title: "Aucun agent prévu sur ce vol : toucher pour en ajouter", style: { background: "#F5A623", color: "#fff", border: "none", borderRadius: 999, padding: "4px 11px", marginRight: 6, fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" } }, "● Sans agent"), /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: () => {
@@ -12316,7 +12322,10 @@ function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, a
   }, style: { position: "fixed", inset: 0, zIndex: 400, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 } }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 14, width: "100%", maxWidth: 520, maxHeight: "86vh", overflowY: "auto", padding: "14px 16px" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 16, fontFamily: "'Space Grotesk', sans-serif" } }, "Vols sans agent (", sansAgent.length, ")"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setModalSans(false);
     setVolChoix(null);
-  }, style: { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "5px 12px", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, "Fermer")), sansAgent.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Tous les vols ont un agent."), sansAgent.map((fm) => /* @__PURE__ */ React.createElement("div", { key: fm.flightKey, style: { borderTop: "1px solid var(--border-color)", padding: "10px 0" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 14 } }, /* @__PURE__ */ React.createElement("span", null, fm.kind === "departure" ? "↗ Départ" : "↘ Arrivée"), /* @__PURE__ */ React.createElement("span", null, fm.flight), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-secondary)" } }, new Date(fm.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, [...agentsPresentToday || [], ...chefsPresentToday || []].map((nm) => /* @__PURE__ */ React.createElement("button", { key: nm, disabled: !canEdit || !onAddFlightAgent, onClick: () => onAddFlightAgent(fm.flightKey, nm, []), style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 999, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, nm))))))), expanded && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 } }, counts.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Aucun agent présent aujourd'hui.") : counts.map(([name, n]) => {
+  }, style: { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "5px 12px", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, "Fermer")), sansAgent.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Tous les vols ont un agent."), sansAgent.map((fm) => /* @__PURE__ */ React.createElement("div", { key: fm.flightKey, style: { borderTop: "1px solid var(--border-color)", padding: "10px 0" } }, /* @__PURE__ */ React.createElement("div", { role: "button", onClick: () => {
+    setModalSans(false);
+    if (onGoToFlight) onGoToFlight(fm.flight, fm.kind);
+  }, title: "Aller à ce vol", style: { cursor: "pointer", display: "flex", alignItems: "center", gap: 8, marginBottom: 2, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 14 } }, /* @__PURE__ */ React.createElement("span", null, fm.kind === "departure" ? "↗ Départ" : "↘ Arrivée"), /* @__PURE__ */ React.createElement("span", null, fm.flight), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-secondary)" } }, new Date(fm.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))))))), expanded && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 } }, counts.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Aucun agent présent aujourd'hui.") : counts.map(([name, n]) => {
     const w = agentWindows?.[name];
     return /* @__PURE__ */ React.createElement(
       "button",
@@ -15186,7 +15195,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
         const prise = first ? formatClockTime(first.clockIn) : "00:00";
         const fin = last ? last.clockOut ? formatClockTime(last.clockOut) : "En poste" : "00:00";
         const isOpen = !!(last && !last.clockOut);
-        days[d] = { code: code || "—", prise, fin, isOpen, aSession: !!first, aVerifier: !!(last && last.aVerifier) };
+        days[d] = { code: code || "—", prise, fin, isOpen, aSession: !!first, aVerifier: !!(last && last.aVerifier), silencieux: last && last.silencieuxDepuis ? last.silencieuxDepuis : 0 };
       });
       return { name, days };
     });
@@ -15223,7 +15232,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
         style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 5, padding: "1px 5px", fontSize: 9.5, fontWeight: 700, color: "#E0546B", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
       },
       "⏻"
-    )), retard > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "retard ", retard, " min"), c.aVerifier && !c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "fin à vérifier"), c.aVerifier && c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "après la fin prévue"), pasConnecte && /* @__PURE__ */ React.createElement("span", { style: pille(ORANGE[0], ORANGE[1]) }, "pas connecté"));
+    )), retard > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "retard ", retard, " min"), c.aVerifier && !c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, c.silencieux ? "Tablette silencieuse depuis " + c.fin + ", fin à vérifier" : "fin à vérifier"), c.aVerifier && c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "après la fin prévue"), pasConnecte && /* @__PURE__ */ React.createElement("span", { style: pille(ORANGE[0], ORANGE[1]) }, "pas connecté"));
     return /* @__PURE__ */ React.createElement("div", { style: { opacity: futur ? 0.5 : 1 } }, corps);
   };
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, monthOptions.map((o) => /* @__PURE__ */ React.createElement(
@@ -21444,6 +21453,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       const role = (USERS.find((u) => u.name === r.nom) || {}).role || "agent";
       let sortie = enLigne ? null : deco ? Math.max(so, debut) : finR && Date.now() > finR ? Math.max(finR, debut) : Math.max(r.dernier, debut);
       let aVerifier = false;
+      let silencieuxDepuis = 0;
       let finPrevueMs = null;
       if (pr && pr.hours > 0 && code !== "FORM" && pr.start && pr.end && !finR) {
         const ms0 = String(pr.start).match(/^(\d{2})h(\d{2})$/);
@@ -21459,16 +21469,23 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
       if (!deco) {
         if (r.jour === jourAujStr) {
-          enLigne = true;
-          sortie = null;
-          aVerifier = !!(finPrevueMs && Date.now() > finPrevueMs || finR && Date.now() > finR);
+          if (Date.now() - r.dernier > 30 * 6e4) {
+            enLigne = false;
+            sortie = Math.max(r.dernier, debut);
+            aVerifier = true;
+            silencieuxDepuis = r.dernier;
+          } else {
+            enLigne = true;
+            sortie = null;
+            aVerifier = !!(finPrevueMs && Date.now() > finPrevueMs || finR && Date.now() > finR);
+          }
         } else {
           sortie = finPrevueMs ? Math.max(finPrevueMs, debut) : finR ? Math.max(finR, debut) : Math.max(r.dernier, debut);
           enLigne = false;
           aVerifier = true;
         }
       }
-      out.push({ user: r.nom, role, clockIn: debut, clockOut: sortie, source: "presence", aVerifier, avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
+      out.push({ user: r.nom, role, clockIn: debut, clockOut: sortie, source: "presence", aVerifier, silencieuxDepuis, avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
     });
     const vusP = new Set(histo.liste.map((r) => r.nom + "|" + r.jour));
     histo.ajust.filter((a) => a.type === "renfort" && a.debut > 0 && a.debut <= Date.now() && !vusP.has(a.nom + "|" + a.jour)).forEach((a) => {
