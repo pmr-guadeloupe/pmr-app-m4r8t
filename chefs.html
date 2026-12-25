@@ -3912,7 +3912,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.101";
+const AFFICHAGE_VERSION = "3.102";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -15144,7 +15144,9 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
     const pasConnecte = travail && aujourdhui && !c.aSession && prevu != null && now2.getHours() * 60 + now2.getMinutes() > prevu + 5;
     let corps;
     const rfJ = typeof window !== "undefined" && window.__pmrRenfortsAll ? window.__pmrRenfortsAll[name + "|" + selected.year + "-" + String(selected.month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0")] : null;
-    if (rfJ && !travail) corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: pille("#FAC775", "#412402") }, "Renfort"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 } }, rfJ), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: puce(...c.isOpen ? VERT : c.aVerifier ? ORANGE : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : ""))));
+    const abJ = typeof window !== "undefined" && window.__pmrAbsentsAll ? window.__pmrAbsentsAll[name + "|" + selected.year + "-" + String(selected.month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0")] : null;
+    if (abJ) corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: pille("#F7C1C1", "#501313") }, "Absent(e)"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 } }, c.code));
+    else if (rfJ && !travail) corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: pille("#FAC775", "#412402") }, "Renfort"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 } }, rfJ), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: puce(...c.isOpen ? VERT : c.aVerifier ? ORANGE : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : ""))));
     else if (c.code === "R") corps = /* @__PURE__ */ React.createElement("span", { style: pille("#EFEFEF", "#5E5E5E") }, "Repos");
     else if (!travail && c.code !== "—" && c.code !== "FORM") corps = /* @__PURE__ */ React.createElement("span", { style: pille("#FBEAF0", "#72243E") }, c.code);
     else corps = /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 12.5, color: "var(--text-primary)", marginBottom: 3 } }, c.code), c.aSession && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 3 } }, /* @__PURE__ */ React.createElement("span", { style: puce(...retard > 0 ? ORANGE : VERT) }, c.prise), /* @__PURE__ */ React.createElement("span", { style: c.isOpen ? puce(...VERT) : puce(...c.aVerifier ? ORANGE : VERT) }, c.isOpen ? "en poste" : c.fin + (c.aVerifier ? " ?" : "")), c.isOpen && onManualClockOut && /* @__PURE__ */ React.createElement(
@@ -15155,7 +15157,7 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, onImport
         style: { background: "none", border: "1px solid var(--border-color)", borderRadius: 5, padding: "1px 5px", fontSize: 9.5, fontWeight: 700, color: "#E0546B", cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
       },
       "⏻"
-    )), retard > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "retard ", retard, " min"), c.aVerifier && !c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "fin à vérifier"), pasConnecte && /* @__PURE__ */ React.createElement("span", { style: pille(ORANGE[0], ORANGE[1]) }, "pas connecté"));
+    )), retard > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "retard ", retard, " min"), c.aVerifier && !c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "fin à vérifier"), c.aVerifier && c.isOpen && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#854F0B", fontWeight: 600, marginTop: 2 } }, "après la fin prévue"), pasConnecte && /* @__PURE__ */ React.createElement("span", { style: pille(ORANGE[0], ORANGE[1]) }, "pas connecté"));
     return /* @__PURE__ */ React.createElement("div", { style: { opacity: futur ? 0.5 : 1 } }, corps);
   };
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, monthOptions.map((o) => /* @__PURE__ */ React.createElement(
@@ -17105,7 +17107,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
             width: 62
           }
         }
-      ), renfortsPlan && renfortsPlan[person + "|" + d.day] && /* @__PURE__ */ React.createElement("div", { title: "Renfort " + renfortsPlan[person + "|" + d.day], style: { fontSize: 8.5, fontWeight: 800, color: "#fff", background: "#E0872B", borderRadius: 4, marginTop: 2, padding: "1px 2px", whiteSpace: "nowrap" } }, "RENF ", renfortsPlan[person + "|" + d.day]), /* @__PURE__ */ React.createElement("div", { style: {
+      ), renfortsPlan && renfortsPlan[person + "|" + d.day] && /* @__PURE__ */ React.createElement("div", { title: renfortsPlan[person + "|" + d.day] === "ABSENT" ? "Absent(e)" : "Renfort " + renfortsPlan[person + "|" + d.day], style: { fontSize: 8.5, fontWeight: 800, color: "#fff", background: renfortsPlan[person + "|" + d.day] === "ABSENT" ? "#E0546B" : "#E0872B", borderRadius: 4, marginTop: 2, padding: "1px 2px", whiteSpace: "nowrap" } }, renfortsPlan[person + "|" + d.day] === "ABSENT" ? "ABSENT(E)" : "RENF " + renfortsPlan[person + "|" + d.day]), /* @__PURE__ */ React.createElement("div", { style: {
         fontSize: 7.5,
         color: "var(--text-muted)",
         fontFamily: "'JetBrains Mono', monospace",
@@ -17849,6 +17851,7 @@ function PresenceAjustPanel({ outils }) {
   const [heureR, setHeureR] = useState("");
   const [heureRF, setHeureRF] = useState("");
   const [edNom, setEdNom] = useState(null);
+  const [nomAbs, setNomAbs] = useState("");
   const [edP, setEdP] = useState("");
   const [edF, setEdF] = useState("");
   const st = { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 8px", fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" };
@@ -17975,7 +17978,22 @@ function PresenceAjustPanel({ outils }) {
       return;
     }
     lancer("renfort", nomR, heureR);
-  }, style: bt }, "Ajouter")), renforts.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", margin: "10px 0 2px" } }, "Renforts du jour"), renforts.map(ligneRenfort)), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: /^(Enregistré|Renfort supprimé|Heures modifiées)/.test(msg) ? "#22A05B" : "#E0546B" } }, msg));
+  }, style: bt }, "Ajouter")), renforts.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", margin: "10px 0 2px" } }, "Renforts du jour"), renforts.map(ligneRenfort)), (roleRds || roleChef) && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--border-color)", paddingTop: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13, marginBottom: 6 } }, "Noter une absence (aujourd'hui)"), /* @__PURE__ */ React.createElement("select", { value: nomAbs, onChange: (e) => setNomAbs(e.target.value), style: { ...st, width: "100%", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "— personne —"), planifies.filter((p) => !ajustJour.some((a) => a.type === "absent" && a.nom === p.nom && a.debut > 0)).map((p) => /* @__PURE__ */ React.createElement("option", { key: p.nom, value: p.nom }, p.nom))), /* @__PURE__ */ React.createElement("button", { disabled: busy || !nomAbs, onClick: async () => {
+    setBusy(true);
+    setMsg("");
+    const r = await onAjuster("absent", nomAbs, Date.now(), void 0);
+    setBusy(false);
+    if (r === true) {
+      setNomAbs("");
+      setMsg("Absence enregistrée.");
+    } else setMsg(r || "Échec");
+  }, style: bt }, "Absent(e)"), ajustJour.filter((a) => a.type === "absent" && a.debut > 0).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--text-muted)", margin: "10px 0 2px" } }, "Absents du jour"), ajustJour.filter((a) => a.type === "absent" && a.debut > 0).map((a) => /* @__PURE__ */ React.createElement("div", { key: "abs" + a.nom, style: { display: "flex", alignItems: "center", gap: 6, fontSize: 13, padding: "3px 0" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, a.nom, " ", /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, padding: "2px 8px", borderRadius: 8, background: "#F7C1C1", color: "#501313" } }, "Absent(e)")), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: async () => {
+    setBusy(true);
+    setMsg("");
+    const r = await onAjuster("absent", a.nom, 0, void 0);
+    setBusy(false);
+    setMsg(r === true ? "Absence annulée." : r || "Échec");
+  }, style: { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "4px 9px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, "Annuler l'absence")))), msg && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 8, fontSize: 12.5, color: /^(Enregistré|Renfort supprimé|Heures modifiées|Absence)/.test(msg) ? "#22A05B" : "#E0546B" } }, msg));
 }
 function NotifAgent() {
   const c = React.useContext(BarreCtx);
@@ -18702,7 +18720,7 @@ function RenfortNotice({ liste, nom, role }) {
     setVus(n);
   };
   const dt = (j) => j.slice(8, 10) + "/" + j.slice(5, 7);
-  return /* @__PURE__ */ React.createElement("div", { style: { background: "#E0872B1F", borderBottom: "2px solid #E0872B", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "➕"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, role === "agent" || items.every((r) => r.nom === nom) ? "Vous êtes appelé(e) en renfort" : "Renfort prévu"), items.slice(0, 8).map((r) => /* @__PURE__ */ React.createElement("div", { key: r.cle, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, r.nom === nom ? "" : r.nom + " · ", "le ", dt(r.jour), " de ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)" } }, r.de), " à ", /* @__PURE__ */ React.createElement("b", { style: { color: "var(--text-primary)" } }, r.a), r.auteur && r.auteur !== nom ? " (posé par " + r.auteur + ")" : ""))), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#E0872B", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
+  return /* @__PURE__ */ React.createElement("div", { style: { background: "#E0872B1F", borderBottom: "2px solid #E0872B", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "➕"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Modification du planning")), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#E0872B", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
 function JournalPlanningView({ journal, renforts }) {
   const liste = (journal || []).slice(0, 80);
@@ -19603,7 +19621,14 @@ function PMRAgentApp() {
     setSession(ns);
     return true;
   };
-  const deconnexion = () => {
+  const deconnexion = async () => {
+    try {
+      if (typeof window !== "undefined" && window.__pmrPingActif) {
+        window.__pmrPingActif = false;
+        await Promise.race([appelRobot({ action: "presence_sortie" }), new Promise((res) => setTimeout(res, 4e3))]);
+      }
+    } catch (e) {
+    }
     ecrireSession(null);
     setSession(null);
     setAuthenticatedAs("");
@@ -20967,6 +20992,12 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     return next;
   });
   const [histo, setHisto] = useState({ liste: [], ajust: [] });
+  const [histoPret, setHistoPret] = useState(false);
+  const [histoDelai, setHistoDelai] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setHistoDelai(true), 8e3);
+    return () => clearTimeout(t);
+  }, []);
   const jourTxt = (off) => {
     const d0 = /* @__PURE__ */ new Date();
     d0.setDate(d0.getDate() + off);
@@ -20988,7 +21019,12 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   };
   const renfortsParJ = [0, 1, 2].map(renfortsDe);
   const renfortsJour = renfortsParJ[0];
-  const renfortsCle = renfortsParJ.map((l) => l.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",")).join("|");
+  const jourAujStr = (() => {
+    const d = /* @__PURE__ */ new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  })();
+  const absentsJour = new Set((histo.ajust || []).filter((a) => a.type === "absent" && a.debut > 0 && a.jour === jourAujStr).map((a) => a.nom));
+  const renfortsCle = renfortsParJ.map((l) => l.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",")).join("|") + "|A:" + Array.from(absentsJour).join(",");
   const listeRenf = listeRenforts(histo.ajust);
   const renfortsPlan = (() => {
     const out = {};
@@ -21000,6 +21036,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     (histo.ajust || []).filter((a) => a.type === "renfort" && a.debut > 0 && String(a.jour).startsWith(pref)).forEach((a) => {
       const fi = (histo.ajust || []).find((x) => x.type === "renfortfin" && x.nom === a.nom && x.jour === a.jour && x.debut > 0);
       out[a.nom + "|" + Number(String(a.jour).slice(8, 10))] = hm(a.debut) + "-" + (fi ? hm(fi.debut) : "?");
+    });
+    (histo.ajust || []).filter((a) => a.type === "absent" && a.debut > 0 && String(a.jour).startsWith(pref)).forEach((a) => {
+      out[a.nom + "|" + Number(String(a.jour).slice(8, 10))] = "ABSENT";
     });
     return out;
   })();
@@ -21014,6 +21053,11 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       tousR[a.nom + "|" + a.jour] = hmR(a.debut) + "-" + (fi ? hmR(fi.debut) : "?");
     });
     window.__pmrRenfortsAll = tousR;
+    const tousA = {};
+    (histo.ajust || []).filter((a) => a.type === "absent" && a.debut > 0).forEach((a) => {
+      tousA[a.nom + "|" + a.jour] = true;
+    });
+    window.__pmrAbsentsAll = tousA;
   }
   const lectureSeule = (() => {
     if (!session || !(currentRole === "chef" || currentRole === "agent") || estMilena) return false;
@@ -21021,10 +21065,48 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const code = planningToday[currentAgent];
     if (code == null || String(code).trim() === "") return false;
     const p = parseShiftCode(code);
-    const travaille = p && p.hours > 0 && code !== "FORM" || renfortsJour.some((r) => r.nom === currentAgent);
+    const travaille = (p && p.hours > 0 && code !== "FORM" || renfortsJour.some((r) => r.nom === currentAgent)) && !absentsJour.has(currentAgent);
     return !travaille;
   })();
   window.__pmrRO = lectureSeule;
+  const accesRefuse = (() => {
+    if (!session || currentRole !== "agent" || estMilena || TESTEURS_SANS_VERROU.includes(currentAgent) || !histoPret) return null;
+    const maintD = /* @__PURE__ */ new Date();
+    const nowMin = maintD.getHours() * 60 + maintD.getMinutes();
+    const hmT = (min) => String(Math.floor(min / 60)).padStart(2, "0") + "h" + String(min % 60).padStart(2, "0");
+    if (absentsJour.has(currentAgent)) return { titre: "Tu es noté(e) absent(e) aujourd'hui", detail: "Contacte le RDS si c'est une erreur." };
+    const rf = renfortsJour.find((r) => r.nom === currentAgent);
+    if (rf) return nowMin < rf.startMin - 30 ? { titre: "Tu pourras te connecter à " + hmT(rf.startMin - 30), detail: "Renfort prévu à " + hmT(rf.startMin) + "." } : null;
+    const code = String(planningToday[currentAgent] || "").trim();
+    if (!code) return null;
+    const p = parseShiftCode(code);
+    const absCode = /^(CP|AM|AT|AUT|CH|CM)[0-9]*$/.test(code) || code === "R" || code === "D";
+    const travaille = !!(p && p.hours > 0 && code !== "FORM");
+    if (!travaille && (absCode || p && code !== "FORM")) {
+      try {
+        const veille = new Date(maintD.getFullYear(), maintD.getMonth(), maintD.getDate() - 1);
+        const mpv = plannings[veille.getFullYear() + "-" + veille.getMonth()] || {};
+        const cv = mpv[currentAgent] ? mpv[currentAgent][veille.getDate()] : null;
+        const pv = parseShiftCode(cv);
+        if (pv && pv.hours > 0 && pv.start && pv.end) {
+          const ms = String(pv.start).match(/^(\d{2})h(\d{2})$/);
+          const me = String(pv.end).match(/^(\d{2})h(\d{2})$/);
+          if (ms && me && +me[1] * 60 + +me[2] <= +ms[1] * 60 + +ms[2] && nowMin <= +me[1] * 60 + +me[2] + 30) return null;
+        }
+      } catch (e) {
+      }
+      return { titre: "Tu ne travailles pas aujourd'hui", detail: "Planning du jour : " + (code === "R" ? "Repos" : code) + ". Contacte le RDS si c'est une erreur." };
+    }
+    if (travaille && p.start) {
+      const m = String(p.start).match(/^(\d{2})h(\d{2})$/);
+      if (m) {
+        const st = +m[1] * 60 + +m[2];
+        if (nowMin < st - 30) return { titre: "Tu pourras te connecter à " + hmT(st - 30), detail: "Ta prise de service est à " + p.start + "." };
+      }
+    }
+    return null;
+  })();
+  const attenteAcces = !!session && currentRole === "agent" && !estMilena && !TESTEURS_SANS_VERROU.includes(currentAgent) && !histoPret && !histoDelai;
   useEffect(() => {
     if (lectureSeule && currentRole === "agent" && roleTab !== "planning") setRoleTab("planning");
     if (lectureSeule && currentRole === "chef" && ["mine", "recap", "team", "workload", "mail"].includes(roleTab)) setRoleTab("today");
@@ -21035,11 +21117,11 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   }).map((n) => n + " (" + String(planningToday[n]).trim() + ")");
   const agentsPresentToday = activeAgents.filter((a) => {
     const parsed = parseShiftCode(planningToday[a]);
-    return parsed && parsed.hours > 0 && planningToday[a] !== "FORM" || renfortsJour.some((r) => r.nom === a);
+    return (parsed && parsed.hours > 0 && planningToday[a] !== "FORM" || renfortsJour.some((r) => r.nom === a)) && !absentsJour.has(a);
   });
   const chefsPresentToday = activeChefs.filter((c) => {
     const parsed = parseShiftCode(planningToday[c]);
-    return parsed && parsed.hours > 0 && planningToday[c] !== "FORM" || renfortsJour.some((r) => r.nom === c);
+    return (parsed && parsed.hours > 0 && planningToday[c] !== "FORM" || renfortsJour.some((r) => r.nom === c)) && !absentsJour.has(c);
   });
   const agentWindows = useMemo(() => {
     const windows = {};
@@ -21105,11 +21187,14 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const [presTick, setPresTick] = useState(0);
   const sessionPres = session || (!VERSION_GENERALE && currentRole === "rds" ? { cle: "rds", doitChanger: false } : null);
   const presCle = sessionPres && !sessionPres.doitChanger ? sessionPres.cle : null;
+  const pingOk = !attenteAcces && !accesRefuse;
   useEffect(() => {
-    if (!presCle) return;
+    if (!presCle || !pingOk) return;
     let stop = false;
+    let premiere = true;
     const tour = async () => {
       const corps = { action: "presence_ping" };
+      if (premiere) corps.premierePing = true;
       if (discretRef.current !== null && /do brito|turlas/i.test(String(currentAgent || ""))) corps.discret = discretRef.current;
       let muet = false;
       try {
@@ -21127,7 +21212,11 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
       const r = muet ? null : await appelRobot(corps);
       if (stop) return;
-      if (r && r.ok) setPresInfo({ peutDiscret: !!r.peutDiscret, discret: !!r.discret });
+      if (r && r.ok) {
+        premiere = false;
+        window.__pmrPingActif = true;
+        setPresInfo({ peutDiscret: !!r.peutDiscret, discret: !!r.discret });
+      }
       if (currentRole === "rds" || currentRole === "chef") {
         const l = await appelRobot({ action: "presence_liste" });
         if (!stop && l && l.ok) setPres({ liste: l.liste || [], suivis: l.suivis || [] });
@@ -21145,7 +21234,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       clearInterval(id);
       document.removeEventListener("visibilitychange", vis);
     };
-  }, [presCle, currentRole, discretPref]);
+  }, [presCle, currentRole, discretPref, pingOk]);
   const presRetards = useMemo(() => {
     const d = /* @__PURE__ */ new Date();
     const nowMin = d.getHours() * 60 + d.getMinutes();
@@ -21227,6 +21316,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
     });
     setHisto({ liste, ajust });
+    if (res.some((r) => r && r.ok)) setHistoPret(true);
   };
   const histoRef = useRef(histoCharger);
   histoRef.current = histoCharger;
@@ -21257,10 +21347,13 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       } else if (renfort) debut = renfort;
       if (debut == null) return;
       const finR = !(pr && pr.hours > 0) && renfort ? aj["renfortfin|" + r.nom + "|" + r.jour] : null;
-      let enLigne = Date.now() - r.dernier < 3 * 6e4 && !(finR && Date.now() > finR);
+      const so = Number(r.sortie) || 0;
+      const deco = so > 0 && so >= r.dernier;
+      let enLigne = Date.now() - r.dernier < 3 * 6e4 && !(finR && Date.now() > finR) && !deco;
       const role = (USERS.find((u) => u.name === r.nom) || {}).role || "agent";
-      let sortie = enLigne ? null : finR && Date.now() > finR ? Math.max(finR, debut) : Math.max(r.dernier, debut);
+      let sortie = enLigne ? null : deco ? Math.max(so, debut) : finR && Date.now() > finR ? Math.max(finR, debut) : Math.max(r.dernier, debut);
       let aVerifier = false;
+      let finPrevueMs = null;
       if (pr && pr.hours > 0 && code !== "FORM" && pr.start && pr.end && !finR) {
         const ms0 = String(pr.start).match(/^(\d{2})h(\d{2})$/);
         const me0 = String(pr.end).match(/^(\d{2})h(\d{2})$/);
@@ -21270,11 +21363,18 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
           if (eMin <= sMin) eMin += 24 * 60;
           const finPrevue = new Date(Y, M - 1, D, 0, 0, 0, 0).getTime() + eMin * 6e4;
           const finReelle = enLigne ? Date.now() : Math.max(r.dernier, debut);
-          if (finReelle > finPrevue + 120 * 6e4) {
-            sortie = Math.max(finPrevue, debut);
-            enLigne = false;
-            aVerifier = true;
-          }
+          finPrevueMs = finPrevue;
+        }
+      }
+      if (!deco) {
+        if (r.jour === jourAujStr) {
+          enLigne = true;
+          sortie = null;
+          aVerifier = !!(finPrevueMs && Date.now() > finPrevueMs || finR && Date.now() > finR);
+        } else {
+          sortie = finPrevueMs ? Math.max(finPrevueMs, debut) : finR ? Math.max(finR, debut) : Math.max(r.dernier, debut);
+          enLigne = false;
+          aVerifier = true;
         }
       }
       out.push({ user: r.nom, role, clockIn: debut, clockOut: sortie, source: "presence", aVerifier, avance: !!(avance && pr && pr.hours > 0), renfort: !!(renfort && !(pr && pr.hours > 0)) });
@@ -21444,6 +21544,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   }
   if (session && session.doitChanger) {
     return /* @__PURE__ */ React.createElement(FirstPasswordScreen, { nom: authenticatedAs, onSave: handleChangeOwnPassword, onLogout: deconnexion });
+  }
+  if (accesRefuse) {
+    return /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-page)", color: "var(--text-primary)", fontFamily: "'Space Grotesk', sans-serif", padding: 20 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 16, padding: "28px 22px", maxWidth: 380, textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 20, fontWeight: 800, marginBottom: 8 } }, accesRefuse.titre), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14.5, color: "var(--text-secondary)", marginBottom: 18 } }, accesRefuse.detail), /* @__PURE__ */ React.createElement("button", { onClick: deconnexion, style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 10, padding: "11px 20px", fontWeight: 800, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit" } }, "Se déconnecter")));
   }
   const apresMission = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AllerVol, null), (currentRole === "rds" || currentRole === "chef") && !lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "relative" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowHisto((v) => !v), title: "Derniers mails d'ajout de PMR", style: { display: "flex", alignItems: "center", gap: 6, background: ajoutsAlerteJ.length ? "#D92D20" : "var(--bg-surface)", color: ajoutsAlerteJ.length ? "#fff" : "var(--text-secondary)", border: "1px solid " + (ajoutsAlerteJ.length ? "#D92D20" : "var(--border-color)"), borderRadius: 10, minHeight: 44, padding: "0 14px", fontSize: 13.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", animation: ajoutsAlerteJ.length ? "accueilBlink 1.1s ease-in-out infinite" : "none" } }, "🔔 ", /* @__PURE__ */ React.createElement("span", { className: "hd-long" }, "PMR ajouté", ajoutsAlerteJ.length > 1 ? "s" : ""), /* @__PURE__ */ React.createElement("span", { className: "hd-short" }, "Ajouté", ajoutsAlerteJ.length > 1 ? "s" : ""), ajoutsAlerteJ.length ? " (" + ajoutsAlerteJ.length + ")" : ""), showHisto && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { onClick: () => setShowHisto(false), style: { position: "fixed", inset: 0, zIndex: 299, background: "rgba(0,0,0,0.45)" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", left: "50%", transform: "translateX(-50%)", top: 70, zIndex: 300, width: "min(560px, 94vw)", maxHeight: "78vh", overflowY: "auto", background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 12px 32px rgba(0,0,0,0.5)", padding: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'Space Grotesk', sans-serif", fontSize: 15 } }, "Derniers ajouts de PMR reçus par mail"), ajoutsAlerteJ.length > 0 && /* @__PURE__ */ React.createElement("button", { onClick: () => setAjoutsAlerte([]), style: { marginLeft: "auto", marginRight: 10, background: "#D92D20", color: "#fff", border: "none", borderRadius: 8, padding: "6px 12px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowHisto(false), style: { background: "none", border: "none", color: "var(--text-muted)", fontSize: 22, cursor: "pointer" } }, "×")), ajoutsHistoJ.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Aucun ajout récent.") : ajoutsHistoJ.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.key + "|" + a.quand, style: { padding: "10px 0", borderTop: "1px solid var(--border-color)", fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, a.flight, " · ", a.kind === "arrival" ? "arrivée" : "départ", " ", new Date(a.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), " ", /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 500, color: "var(--text-muted)", fontSize: 12 } }, "· reçu à ", new Date(a.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))), /* @__PURE__ */ React.createElement("div", { style: { margin: "3px 0" } }, "+", a.noms.length, " : ", a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", ")), (() => {
     const kv = a.flight + "-" + a.kind;
