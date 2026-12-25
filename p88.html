@@ -3954,7 +3954,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.113";
+const AFFICHAGE_VERSION = "3.115";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -21257,7 +21257,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const fenetreRef = useRef(null);
   fenetreRef.current = agentWindows && currentAgent ? agentWindows[currentAgent] : null;
   const [questionPres, setQuestionPres] = useState(false);
-  const [finVuPar, setFinVuPar] = useState("");
+  const [confirmDeco, setConfirmDeco] = useState(false);
   useEffect(() => {
     if (!questionPres) return;
     const t = setTimeout(() => {
@@ -21712,7 +21712,6 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (!w || !currentAgent || /do brito|turlas/i.test(String(currentAgent))) return null;
     const dn = /* @__PURE__ */ new Date();
     const nm = dn.getHours() * 60 + dn.getMinutes();
-    const cleJ = dn.toDateString() + "|" + currentAgent;
     if (questionPres) return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, padding: 24, maxWidth: 420, width: "100%", textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.5)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 22, marginBottom: 8 } }, "Tu es toujours là ?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, color: "var(--text-secondary)", marginBottom: 18 } }, "Ta vacation est terminée et la tablette n'a pas été touchée depuis 30 minutes. Sans réponse, elle se déconnectera toute seule dans 20 minutes."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
       dernierToucherRef.current = Date.now();
       setQuestionPres(false);
@@ -21720,9 +21719,11 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       setQuestionPres(false);
       deconnexion();
     }, style: { flex: "1 1 150px", minHeight: 52, borderRadius: 12, border: "none", background: "#1B2A4A", color: "#fff", fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" } }, "Me déconnecter"))));
-    if (nm >= w.endMin && nm <= w.endMin + 120 && finVuPar !== cleJ) return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 450, background: "#1B2A4A", color: "#fff", padding: "12px 14px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -4px 14px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: "1 1 220px", fontWeight: 700, fontSize: 15 } }, "Ton service est terminé, pense à te déconnecter."), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    const finTxt = String(Math.floor(w.endMin / 60) % 24).padStart(2, "0") + "h" + String(w.endMin % 60).padStart(2, "0");
+    if (nm >= w.endMin) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("style", null, "body{padding-bottom:96px}"), /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 450, background: "#A32D2D", color: "#fff", padding: "12px 14px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -4px 14px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: "1 1 220px", fontWeight: 700, fontSize: 15 } }, "Ton service est terminé depuis ", finTxt, ", pense à te déconnecter."), /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDeco(true), style: { minHeight: 48, borderRadius: 12, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", padding: "0 18px", border: "none", background: "#fff", color: "#791F1F" } }, "Me déconnecter")), confirmDeco && /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, padding: 24, maxWidth: 420, width: "100%", textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.5)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 22, marginBottom: 8 } }, "Te déconnecter ?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, color: "var(--text-secondary)", marginBottom: 18 } }, "Ta fin de service sera envoyée au RDS."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDeco(false), style: { minHeight: 48, borderRadius: 12, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", flex: "1 1 150px", border: "1.5px solid var(--border-color)", background: "var(--bg-surface)", color: "var(--text-primary)" } }, "Annuler"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      setConfirmDeco(false);
       deconnexion();
-    }, style: { minHeight: 44, padding: "0 18px", borderRadius: 10, border: "none", background: "#fff", color: "#1B2A4A", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" } }, "Me déconnecter"), /* @__PURE__ */ React.createElement("button", { onClick: () => setFinVuPar(cleJ), style: { minHeight: 44, padding: "0 18px", borderRadius: 10, border: "1.5px solid #fff", background: "transparent", color: "#fff", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" } }, "Je reste"));
+    }, style: { minHeight: 48, borderRadius: 12, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", flex: "1 1 150px", border: "none", background: "#A32D2D", color: "#fff" } }, "Oui")))));
     return null;
   })(), (currentRole === "rds" || currentRole === "chef") && alertesAF.filter((a) => !alertesAFVues[a.cle]).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 59, background: "#B35F00", color: "#fff", padding: "10px 14px", boxShadow: "0 3px 12px rgba(0,0,0,0.35)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 15 } }, "⚠ Mails Air France manquants"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
     const nv = { ...alertesAFVues };
