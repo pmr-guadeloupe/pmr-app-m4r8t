@@ -719,6 +719,19 @@ function pfAnnulesDe(ov, nom, lusLocal) {
   });
   return out;
 }
+function pfAnnulesParChef(ov) {
+  const out = [];
+  Object.keys(ov || {}).forEach((k) => {
+    if (k.indexOf("LU|QPF|") !== 0) return;
+    const kv = k.slice(7), flight = kv.slice(0, kv.lastIndexOf("-"));
+    (ov[k] || []).forEach((e) => {
+      const t = String(e).split("@"), i = t[0].indexOf("~");
+      if (t[2] !== "C" || i < 1) return;
+      out.push({ id: kv + "|" + t[1] + "|" + t[0], t: Number(t[1]) || 0, flight, agent: t[0].slice(0, i), pax: t[0].slice(i + 1), chef: t[3] || "" });
+    });
+  });
+  return out.sort((a, b) => b.t - a.t);
+}
 function notifsAgent(histo, ov, nom, lusLocal, heureVol, ms) {
   if (!nom) return [];
   const out = pfAnnulesDe(ov, nom, lusLocal).filter((x) => !x.lu);
@@ -4136,7 +4149,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.136";
+const AFFICHAGE_VERSION = "3.137";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -19066,6 +19079,38 @@ function PlanningChangesBanner({ journal, nom, role }) {
   const montrer = items.slice(0, 10);
   return /* @__PURE__ */ React.createElement("div", { style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "📅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, role === "rds" ? "Modification du planning" : "Planning modifié")), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
+const PFA_VUS_LS = "pmr_pfa_vus";
+function PfAnnuleNotice({ liste }) {
+  const [vus, setVus] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(PFA_VUS_LS) || "[]") || [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const items = liste.filter((x) => !vus.includes(x.id));
+  const cles = items.map((x) => x.id).join(",");
+  const sonnes = useRef(/* @__PURE__ */ new Set());
+  useEffect(() => {
+    const neufs = items.filter((x) => !sonnes.current.has(x.id));
+    if (!neufs.length) return;
+    neufs.forEach((x) => sonnes.current.add(x.id));
+    try {
+      if (localStorage.getItem("pmr_sound_v1") !== "off") playAlertBeep("cascade");
+    } catch (e) {
+    }
+  }, [cles]);
+  if (!items.length) return null;
+  const ok = () => {
+    const n = [...vus, ...items.map((x) => x.id)].slice(-200);
+    try {
+      localStorage.setItem(PFA_VUS_LS, JSON.stringify(n));
+    } catch (e) {
+    }
+    setVus(n);
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pfa", style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 18 }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, items.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { padding: "2px 0" } }, /* @__PURE__ */ React.createElement("b", null, "PF annulé par le chef d'équipe", x.chef ? " " + x.chef : ""), /* @__PURE__ */ React.createElement("div", null, "Vol ", x.flight, " · ", x.pax, " · PF fait par ", x.agent, " · ", formatClockTime(x.t))))), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, minHeight: 40, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
+}
 const RENF_VUS_LS = "pmr_renf_vus";
 function listeRenforts(ajust) {
   const hm = (ms) => {
@@ -21169,7 +21214,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     }));
     const w = typeof window !== "undefined" && window.__pmrWho || {};
     if ((w.role === "rds" || w.role === "chef") && r0.pfAgent && r0.pfAgent !== w.nom) {
-      const k = "LU|QPF|" + r0.flight + "-" + r0.kind, e = r0.pfAgent + "~" + r0.passenger + "@" + Date.now() + "@" + (w.role === "rds" ? "R" : "C");
+      const k = "LU|QPF|" + r0.flight + "-" + r0.kind, e = r0.pfAgent + "~" + r0.passenger + "@" + Date.now() + "@" + (w.role === "rds" ? "R" : "C") + "@" + (w.nom || "");
       setFlightAgentOverrides((prev) => ({ ...prev || {}, [k]: [...(prev || {})[k] || [], e] }));
     }
   };
@@ -22216,7 +22261,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (b) e.currentTarget.querySelectorAll("button").forEach((x) => {
       if (x !== b) x.click();
     });
-  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
+  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), currentRole === "rds" && /* @__PURE__ */ React.createElement(PfAnnuleNotice, { liste: pfAnnulesParChef(flightAgentOverrides) }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
     const w = fenetreRef.current;
     if (!w || !currentAgent || /do brito|turlas/i.test(String(currentAgent))) return null;
     const dn = /* @__PURE__ */ new Date();
