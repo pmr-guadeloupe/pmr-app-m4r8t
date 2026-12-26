@@ -4055,7 +4055,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.128";
+const AFFICHAGE_VERSION = "3.129";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11767,12 +11767,8 @@ function MineBloc({ arr, dep, columnProps, toggleDansEntete }) {
     { id: "sec-dep", title: "Départs / Embarquement", n: dep.reduce((s, g) => s + g.length, 0), icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 15, style: { flex: "none" } }) }
   ] }), /* @__PURE__ */ React.createElement(FlightColumn, { secId: "sec-arr", title: "Arrivées", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "#9BD14B" }), groups: arr, emptyLabel: "Aucune arrivée pour le moment.", ...columnProps }), /* @__PURE__ */ React.createElement(FlightColumn, { secId: "sec-dep", title: "Départs / Embarquement", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "#2E90FA" }), groups: dep, emptyLabel: "Aucun départ pour le moment.", ...columnProps })));
 }
-function FlightColumn({ noSort, pleine, secId, title, icon, groups, emptyLabel, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateTime, onFinishGroup, onReopenGroup, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, onQuickAddMission, highlightFlight, readOnly, agentOptions, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, canCloseFlights, onViewAgentWorkload }) {
-  const volsAero = useVolsAero();
-  const sortedGroups = useMemo(() => noSort ? groups : [...groups].sort((a, b) => sortTimeFor(a[0]) - sortTimeFor(b[0])), [groups, volsAero, noSort]);
-  const colRef = useRef(null);
+function useHautColonne(colRef, indep) {
   const [mh, setMh] = useState(null);
-  const indep = !!secId && !pleine && typeof window !== "undefined" && window.innerWidth >= 600;
   useEffect(() => {
     if (!indep) return;
     let raf = 0;
@@ -11780,21 +11776,36 @@ function FlightColumn({ noSort, pleine, secId, title, icon, groups, emptyLabel, 
       raf = 0;
       const el = colRef.current;
       if (!el) return;
-      const t = el.getBoundingClientRect().top;
-      setMh(Math.max(320, Math.round(window.innerHeight - Math.max(t, 0) - 8)));
+      const vv = window.visualViewport;
+      let bas = window.innerHeight;
+      if (vv && vv.scale < 1.05) bas = Math.min(bas, vv.offsetTop + vv.height);
+      for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        if (getComputedStyle(p).overflowY !== "visible") bas = Math.min(bas, p.getBoundingClientRect().bottom);
+      }
+      setMh(Math.max(320, Math.floor(bas - Math.max(el.getBoundingClientRect().top, 0) - 8)));
     };
     const plan = () => {
       if (!raf) raf = requestAnimationFrame(calc);
     };
     calc();
+    const t = setInterval(plan, 1e3);
     window.addEventListener("scroll", plan, { passive: true, capture: true });
     window.addEventListener("resize", plan);
     return () => {
+      clearInterval(t);
       window.removeEventListener("scroll", plan, { capture: true });
       window.removeEventListener("resize", plan);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [indep]);
+  return mh;
+}
+function FlightColumn({ noSort, pleine, secId, title, icon, groups, emptyLabel, onPickup, onFinish, onCancel, onSkipPhase, onGoBackPhase, onConfirmPF, onToggleNoShow, onToggleSalon, onUpdateTime, onFinishGroup, onReopenGroup, onUpdateBaggage, onAssignPhoto, onEditMission, onPlaneContact, onQuickAddMission, highlightFlight, readOnly, agentOptions, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, canCloseFlights, onViewAgentWorkload }) {
+  const volsAero = useVolsAero();
+  const sortedGroups = useMemo(() => noSort ? groups : [...groups].sort((a, b) => sortTimeFor(a[0]) - sortTimeFor(b[0])), [groups, volsAero, noSort]);
+  const colRef = useRef(null);
+  const indep = !!secId && !pleine && typeof window !== "undefined" && window.innerWidth >= 600;
+  const mh = useHautColonne(colRef, indep);
   return /* @__PURE__ */ React.createElement("div", { ref: colRef, style: { flex: pleine || typeof window !== "undefined" && window.innerWidth < 600 ? "1 1 100%" : "1 1 calc(50% - 6px)", minWidth: 0, ...indep ? { "--haut-titre": "0px" } : {}, ...indep && mh ? { maxHeight: mh, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" } : {} } }, indep ? /* @__PURE__ */ React.createElement("div", { id: secId }) : /* @__PURE__ */ React.createElement("div", { id: secId, style: { height: 36, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 } }, icon, title, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", groups.reduce((s, g) => s + g.length, 0), ")")), sortedGroups.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)" } }, emptyLabel) : sortedGroups.map((g) => /* @__PURE__ */ React.createElement(
     FlightGroup,
     {
@@ -12246,30 +12257,8 @@ function FlightSummaryCard({ focusAgent, summary, onSelect, agentsPresentToday, 
 }
 function ColIndep({ header, children }) {
   const colRef = useRef(null);
-  const [mh, setMh] = useState(null);
   const indep = typeof window !== "undefined" && window.innerWidth >= 600;
-  useEffect(() => {
-    if (!indep) return;
-    let raf = 0;
-    const calc = () => {
-      raf = 0;
-      const el = colRef.current;
-      if (!el) return;
-      const t = el.getBoundingClientRect().top;
-      setMh(Math.max(320, Math.round(window.innerHeight - Math.max(t, 0) - 8)));
-    };
-    const plan = () => {
-      if (!raf) raf = requestAnimationFrame(calc);
-    };
-    calc();
-    window.addEventListener("scroll", plan, { passive: true, capture: true });
-    window.addEventListener("resize", plan);
-    return () => {
-      window.removeEventListener("scroll", plan, { capture: true });
-      window.removeEventListener("resize", plan);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [indep]);
+  const mh = useHautColonne(colRef, indep);
   return /* @__PURE__ */ React.createElement("div", { ref: colRef, style: { flex: 1, minWidth: 120, ...indep && mh ? { maxHeight: mh, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" } : {} } }, /* @__PURE__ */ React.createElement("div", { style: indep ? { position: "sticky", top: 0, zIndex: 3, background: "var(--bg-page)" } : {} }, header), children);
 }
 function FlightSummaryView({ focusAgent, requests, onSelectFlight, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents, onInfoCloseGroup, onReopenGroup, onViewAgentWorkload, onQuickAddMission }) {
