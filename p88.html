@@ -717,6 +717,23 @@ function pfAnnulesDe(ov, nom, lusLocal) {
       out.push({ id: "PFA|" + suite, t: ms, kind: kv.slice(p + 1), flight, titre: "PF annulé sur le vol " + flight, detail: pax + " · Annulé par " + (t[2] === "R" ? "le RDS" : "le chef d'équipe"), lu: heureLu(ov, "PFA", suite, nom, lusLocal) });
     });
   });
+  if (nom) heuresCorrigees(ov).filter((x) => x.agent === nom).forEach((x) => {
+    const suite = x.kv + "|" + x.t + "|" + x.pax;
+    out.push({ id: "HCA|" + suite, t: x.t, kind: x.kind, flight: x.flight, titre: "Heure corrigée sur le vol " + x.flight, detail: x.pax + " · " + x.detail + " · Corrigée par le chef d'équipe" + (x.chef ? " " + x.chef : ""), lu: heureLu(ov, "HCA", suite, nom, lusLocal) });
+  });
+  return out;
+}
+function heuresCorrigees(ov) {
+  const out = [];
+  Object.keys(ov || {}).forEach((k) => {
+    if (k.indexOf("LU|QHC|") !== 0) return;
+    const kv = k.slice(7), p = kv.lastIndexOf("-");
+    (ov[k] || []).forEach((e) => {
+      const t = String(e).split("@"), q = t[0].split("~");
+      if (q.length < 3) return;
+      out.push({ id: "HC|" + kv + "|" + t[1] + "|" + t[0], kv, type: "HC", t: Number(t[1]) || 0, flight: kv.slice(0, p), kind: kv.slice(p + 1), agent: q[0], pax: q[1], detail: q[2], chef: t[3] || "" });
+    });
+  });
   return out;
 }
 function pfAnnulesParChef(ov) {
@@ -4149,7 +4166,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.139";
+const AFFICHAGE_VERSION = "3.140";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -12132,6 +12149,190 @@ function RecapSubTable({ title, icon, entries: entriesBrut, onUndo }) {
   };
   return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14, color: "var(--text-primary)", marginBottom: 10 } }, icon, title, /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12 } }, "(", entries.length, ")")), entries.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-muted)" } }, "Aucune entrée pour le moment.") : /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 13 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, (estDepart ? ["Vol", "Passager", "Chaise", "Accueil", "Salle / salon", "Début embarq.", "Siège", "Particularités", "Agent", ""] : ["Vol", "Passager", "Chaise", "Prise en charge", "Fin d'assistance", "Particularités", "Agent", ""]).map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { textAlign: "left", color: "var(--text-muted)", fontWeight: 600, fontSize: 11, letterSpacing: 0.4, textTransform: "uppercase", padding: "0 10px 8px 0", borderBottom: "1px solid var(--border-color)" } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, entries.map((e, i) => /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: "var(--text-primary)", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.flight), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: "var(--text-primary)", fontWeight: 600, fontSize: 14, borderBottom: "1px solid var(--border-color)" } }, e.passenger), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, e.type ? /* @__PURE__ */ React.createElement(Chip, { color: (ASSISTANCE_TYPES[e.type] || {}).color || "#5C9EE0" }, typeCourt(e.type)) : /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—")), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[0] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[0] ? 700 : 500, fontStyle: e.slots[0] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 0)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[1] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[1] ? 700 : 500, fontStyle: e.slots[1] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 1)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[2] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[2] ? 700 : 500, fontStyle: e.slots[2] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 2)), estDepart && /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.slots[3] ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.slots[3] ? 700 : 500, fontStyle: e.slots[3] ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, celluleHeure(e, 3)), !estDepart && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.pickup ? "var(--text-primary)" : "var(--text-muted)", fontWeight: e.pickup ? 700 : 500, fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.pickup && !e.seatOnly ? /* @__PURE__ */ React.createElement("span", null, formatTime(e.pickup), (e.agents || []).length > 1 && e.agentPickup && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, fontWeight: 600, color: "#5C9EE0", fontFamily: "'Inter', sans-serif" } }, abbreviateAgentName(e.agentPickup))) : "—"), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", color: e.end ? "var(--text-primary)" : "var(--text-secondary)", fontWeight: e.end ? 700 : 500, fontStyle: e.end ? "normal" : "italic", fontFamily: "'JetBrains Mono', monospace", borderBottom: "1px solid var(--border-color)" } }, e.end ? /* @__PURE__ */ React.createElement("span", null, formatTime(e.end), (e.agents || []).length > 1 && e.agentEnd && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, fontWeight: 600, color: "#5C9EE0", fontFamily: "'Inter', sans-serif" } }, abbreviateAgentName(e.agentEnd))) : e.handedOff ? "—" : "en cours")), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", borderBottom: "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, flexWrap: "wrap" } }, e.notes && e.notes.includes("CMP") && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCMP"), e.notes && (e.notes.includes("WCBD") || e.notes.includes("CLB")) && /* @__PURE__ */ React.createElement(Chip, { color: "#C7A24F" }, "WCBD"), e.passageFacilite && /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, "PF"), e.noShow && /* @__PURE__ */ React.createElement(Chip, { color: "#E0546B" }, "No Show"), !e.passageFacilite && !e.noShow && !(e.notes && (e.notes.includes("CMP") || e.notes.includes("WCBD") || e.notes.includes("CLB"))) && /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—"))), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 10px 7px 0", whiteSpace: "nowrap", borderBottom: "1px solid var(--border-color)" } }, e.agents && e.agents.length > 1 ? /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—") : e.agent ? /* @__PURE__ */ React.createElement(Chip, { color: "#5C9EE0" }, e.agent) : /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)" } }, "—")), /* @__PURE__ */ React.createElement("td", { style: { padding: "7px 0 7px 0", borderBottom: "1px solid var(--border-color)" } }, !estDepart && /* @__PURE__ */ React.createElement(RecapEditHeures, { e }), /* @__PURE__ */ React.createElement(RecapUndoButton, { id: e.id, onUndo })))))));
 }
+function etapesPec(r, ens) {
+  const dep = r.kind === "departure", et = dep ? [null, null, null, null] : [null, null];
+  const pose = (i, v, a, f) => {
+    if (v && !et[i]) et[i] = { v, a, f };
+  };
+  ens.forEach((e) => {
+    if (e.label === "Passage facilité") pose(0, e.pickup, e.agent, r.pfAt != null ? "pfAt" : "firstDoneAt");
+    else if (!dep) {
+      pose(0, e.pickup, e.agent, e.fp);
+      pose(1, e.end, e.agent, e.fe);
+    } else if (e.label === "Départ") {
+      pose(0, e.pickup, e.agent, r.hallAssignedAt != null ? "hallAssignedAt" : "assignedAt");
+      pose(1, e.end, e.agent, "firstDoneAt");
+    } else if (e.label === "Embarquement") {
+      if (!e.seatOnly) pose(2, e.pickup, e.agent, "assignedAt");
+      pose(3, e.end, e.agent, "doneAt");
+    } else pose(2, e.pickup, e.agent, "cardAt");
+  });
+  return et;
+}
+function lignesMesPec(requests, nom) {
+  const out = [];
+  requests.forEach((r) => {
+    const ens = buildLogEntriesForRequest(r);
+    if (ens.some((e) => e.agent === nom)) out.push({ r, et: etapesPec(r, ens) });
+  });
+  return out;
+}
+function heuresChangees(avant, apres, auteur) {
+  const a = etapesPec(avant, buildLogEntriesForRequest(avant)), n = {}, hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const noms = avant.kind === "departure" ? ["Accueil", "Salle / salon", "Début embarq.", avant.finPorteAvion ? "Fin porte avion" : "Fin au siège"] : ["Prise en charge avion", "Fin d'assistance"];
+  a.forEach((x, i) => {
+    if (!x || !x.f || !x.a || x.a === auteur || !apres[x.f] || hm(apres[x.f]) === hm(x.v)) return;
+    (n[x.a] = n[x.a] || []).push(noms[i] + " " + hm(x.v) + " → " + hm(apres[x.f]));
+  });
+  return Object.keys(n).map((agent) => ({ agent, detail: n[agent].join(", ") }));
+}
+const PEC_ICONES = {
+  arr: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M3 20h18" }), /* @__PURE__ */ React.createElement("path", { d: "M4 9.5l2.2 4.3 12.6 3.4c1 .3 2-.3 2.2-1.2.2-.9-.3-1.7-1.2-2l-4.3-1.2L11.5 5.500l-2-.5.7 6.2-3.8-1L5.2 8z" })),
+  dep: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M3 20h18" }), /* @__PURE__ */ React.createElement("path", { d: "M4.5 13.500l3 1.5 12-4.300c.9-.3 1.4-1.3 1-2.2-.3-.8-1.2-1.2-2-.9l-4.2 1.500L8 4.800l-1.9.7 3.6 5.3-3.6 1.3-2-1.3-1.2.4z" })),
+  pers: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "7.5", r: "4" }), /* @__PURE__ */ React.createElement("path", { d: "M4.5 21v-1.500a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5V21z" })),
+  vide: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "4.5", width: "14", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M9 4.500V3h6v1.500a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 11h6" })),
+  plein: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "4.5", width: "14", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M9 4.500V3h6v1.500a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 11h6M9 14.500h6M9 18h4" })),
+  crayon: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M4 20l1-4.500L16.5 4a1.8 1.8 0 0 1 2.6 0l.9.9a1.8 1.8 0 0 1 0 2.600L8.5 19z" }), /* @__PURE__ */ React.createElement("path", { d: "M14.5 6l3.5 3.5" })),
+  retour: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M9 14L4 9l5-5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 9h10a6 6 0 0 1 0 12h-3" })),
+  haut: /* @__PURE__ */ React.createElement("path", { d: "M5 15.500l7-7 7 7" }),
+  bas: /* @__PURE__ */ React.createElement("path", { d: "M5 8.500l7 7 7-7" })
+};
+function PecIcone({ n, t, c }) {
+  return /* @__PURE__ */ React.createElement("svg", { "aria-hidden": "true", width: t, height: t, viewBox: "0 0 24 24", fill: "none", stroke: c || "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", style: { flex: "none", display: "block" } }, PEC_ICONES[n]);
+}
+function lirePecTheme() {
+  const c = getComputedStyle(document.body), v = (n, d) => {
+    const x = c.getPropertyValue(n).trim();
+    return /^#[0-9a-f]{6}$/i.test(x) ? x : d;
+  };
+  const lum = (h) => {
+    const q = [1, 3, 5].map((k) => {
+      const x = parseInt(h.slice(k, k + 2), 16) / 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+  };
+  const sur = (h) => 1.05 / (lum(h) + 0.05) >= 4.2 ? "#FFFFFF" : "#0E1929";
+  const dep = v("--c-dep", "#174078"), arr = v("--c-arr", "#5C82B8");
+  return { dep, arr, surDep: sur(dep), surArr: sur(arr), nuit: lum(v("--bg-surface", "#FFFFFF")) < 0.2 };
+}
+function usePecTheme() {
+  const [t, setT] = useState(lirePecTheme);
+  useEffect(() => {
+    const o = new MutationObserver(() => setT(lirePecTheme()));
+    o.observe(document.body, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    setT(lirePecTheme());
+    return () => o.disconnect();
+  }, []);
+  return t;
+}
+const PEC_CAT = { WCHR: ["var(--text-primary)", "var(--bg-highlight)"], WCHS: ["#8A5000", "#FFE7A8"], WCHC: ["#A32D2D", "#FBDDDD"], DEAF: ["#0B5CAD", "#CDEAFE"], BLND: ["#5B34A8", "#E9DFFB"], DPNA: ["#0B6B5B", "#CDF1EA"], MAAS: ["#6B5310", "#F4E9C6"], STCR: ["#8E1F47", "#FADAE5"] };
+function PecLigne({ l, dep, cols, P, nom, onUndo, premier, th }) {
+  const { r, et } = l;
+  const [mode, setMode] = useState("");
+  const [vals, setVals] = useState([]);
+  const [err, setErr] = useState("");
+  const w = typeof window !== "undefined" && window.__pmrWho || {};
+  const hhmm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const ref = (et.find(Boolean) || {}).v, memeJour = ref && new Date(ref).toDateString() === (/* @__PURE__ */ new Date()).toDateString();
+  const mien = (x) => x && x.a === nom ? x : null;
+  const peut = (x) => !!mien(x) && !!x.f && (w.role === "rds" || memeJour && (w.role === "chef" || x.a === w.nom));
+  const corrigeable = !!w.nom && !window.__pmrRO && !window.__pmrAvant && et.some(peut);
+  const NOMS = dep ? ["Accueil", "Salle / salon", "Début embarq.", r.finPorteAvion ? "Fin porte avion" : "Fin au siège"] : ["Prise en charge avion", "Fin d'assistance"];
+  const ouvrir = () => {
+    setVals(et.map((x) => x ? hhmm(x.v) : ""));
+    setErr("");
+    setMode(mode === "edit" ? "" : "edit");
+  };
+  const enregistrer = () => {
+    const champs = {};
+    let prec = null;
+    for (let i = 0; i < et.length; i++) {
+      const x = et[i];
+      if (!x) continue;
+      let v = x.v;
+      if (peut(x) && vals[i] !== hhmm(x.v)) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(vals[i] || "");
+        if (!m || +m[1] > 23 || +m[2] > 59) {
+          setErr("Heure invalide.");
+          return;
+        }
+        const d = new Date(x.v);
+        d.setHours(+m[1], +m[2], 0, 0);
+        v = d.getTime();
+        if (v > Date.now()) {
+          setErr("Impossible : une heure dans le futur.");
+          return;
+        }
+      }
+      if (prec != null && v <= prec) {
+        if (Math.floor(v / 6e4) === Math.floor(prec / 6e4)) {
+          if (v !== x.v || Object.keys(champs).length) v = prec + 3e3;
+        } else if (v !== x.v || Object.keys(champs).length) {
+          setErr(peut(x) ? NOMS[i] + " ne peut pas être avant l'étape d'avant (" + hhmm(prec) + ")." : "L'étape suivante a déjà été faite à " + hhmm(v) + ".");
+          return;
+        }
+      }
+      if (v !== x.v) champs[x.f] = Math.min(v, Date.now());
+      prec = v;
+    }
+    if (Object.keys(champs).length) window.dispatchEvent(new CustomEvent("pmr-corriger-champs", { detail: { id: r.id, champs, agentEntree: nom } }));
+    setMode("");
+  };
+  const obs = String(r.observation || "").trim(), type = typeCourt(r.type) || "—", cat = PEC_CAT[type] || ["var(--text-secondary)", "var(--bg-surface-dim)"], n = String(r.notes || "");
+  const puce = (t, a, b) => /* @__PURE__ */ React.createElement("span", { key: t, style: { display: "inline-block", background: b, color: a, borderRadius: 6, padding: "1px 7px", marginRight: 5, fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" } }, t);
+  const rond = (c) => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, boxSizing: "border-box", border: "1.5px solid " + c, borderRadius: 10, background: "var(--bg-surface)", color: c, cursor: "pointer", padding: 0 });
+  const petit = (a, b) => ({ background: b, color: a, border: "1.5px solid " + (b === "transparent" ? "var(--border-color)" : b), borderRadius: 9, height: 38, padding: "0 7px", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" });
+  const bande = { padding: "10px 12px", borderTop: "1px dashed var(--border-color)", background: "var(--bg-page)", color: "var(--text-primary)" };
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pec", style: { borderTop: premier ? "none" : "1px solid var(--border-color)" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, padding: "9px 12px", alignItems: "center", textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 9, textAlign: "left", minWidth: 0, color: "var(--text-secondary)" } }, !P && /* @__PURE__ */ React.createElement(PecIcone, { n: "pers", t: 24 }), /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 800, fontSize: P ? 15 : 17, lineHeight: 1.2, color: "var(--text-primary)", overflowWrap: "anywhere" } }, r.passenger, " ", r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { style: { background: cat[1], color: cat[0], borderRadius: 9, padding: P ? "6px 8px" : "6px 12px", fontWeight: 800, fontSize: P ? 13 : 15 } }, type)), et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: P ? 4 : 7, background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 9, padding: P ? "8px 2px" : "8px 6px", fontWeight: 800, fontSize: P ? 15 : 17, lineHeight: 1.2 } }, x ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("svg", { "aria-hidden": "true", width: P ? 15 : 19, height: P ? 15 : 19, viewBox: "0 0 24 24", style: { flex: "none" } }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "11", fill: "#13803A" }), /* @__PURE__ */ React.createElement("path", { d: "M7 12.5l3.3 3.3L17 9", fill: "none", stroke: "#fff", strokeWidth: "2.8", strokeLinecap: "round", strokeLinejoin: "round" })), hhmm(x.v)) : "—"))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    if (obs) setMode(mode === "obs" ? "" : "obs");
+  }, title: obs ? "Lire l'observation" : "Aucune observation", "aria-label": obs ? "Lire l'observation" : "Aucune observation", style: { background: "none", border: "none", padding: 4, cursor: obs ? "pointer" : "default", color: obs ? th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" : "var(--text-muted)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: obs ? "plein" : "vide", t: P ? 24 : 27 }))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: P && mode === "undo" ? 4 : 6, justifyContent: "flex-end" } }, mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    setMode("");
+    onUndo(r.id);
+  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, corrigeable && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger une heure", "aria-label": "Corriger une heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: 20 })), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: 20 }))))), mode === "undo" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: 14, fontWeight: 700, textAlign: "right" } }, "Annuler cette prise en charge ?"), mode === "obs" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: 15 } }, /* @__PURE__ */ React.createElement("b", null, "Observation :"), " ", obs), mode === "edit" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" } }, et.map((x, i) => peut(x) && /* @__PURE__ */ React.createElement("label", { key: i, style: { fontSize: 13, fontWeight: 700, color: "var(--text-secondary)" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "block", marginBottom: 4 } }, NOMS[i]), /* @__PURE__ */ React.createElement(HeureClavier, { value: vals[i], onChange: (ev) => {
+    const t = ev.target.value;
+    setVals((o) => o.map((y, k) => k === i ? t : y));
+  }, style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "8px 8px", fontSize: 16, fontWeight: 700, width: 76, boxSizing: "border-box", textAlign: "center" } }))), /* @__PURE__ */ React.createElement("button", { onClick: enregistrer, style: { ...petit("#fff", "#13803A"), padding: "0 18px" } }, "OK"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), style: { ...petit("var(--text-primary)", "transparent"), padding: "0 12px" } }, "Fermer"), err && /* @__PURE__ */ React.createElement("span", { role: "alert", style: { color: "#C4402F", fontSize: 14, fontWeight: 700, alignSelf: "center" } }, err)));
+}
+function MesPecParVol({ requests, nom, onUndo }) {
+  const boite = useRef(null);
+  const [larg, setLarg] = useState(700);
+  const [fermes, setFermes] = useState({});
+  useEffect(() => {
+    const m = () => {
+      if (boite.current) setLarg(boite.current.clientWidth);
+    };
+    m();
+    let o = null;
+    try {
+      o = new ResizeObserver(m);
+      o.observe(boite.current);
+    } catch (e) {
+      window.addEventListener("resize", m);
+    }
+    return () => {
+      if (o) o.disconnect();
+      window.removeEventListener("resize", m);
+    };
+  }, []);
+  const vols = useMemo(() => {
+    const m = {};
+    lignesMesPec(requests, nom).forEach((l) => {
+      const k = l.r.flight + "|" + l.r.kind;
+      (m[k] = m[k] || { k, vol: l.r.flight, dep: l.r.kind === "departure", t: l.r.time, l: [] }).l.push(l);
+      if (l.r.time < m[k].t) m[k].t = l.r.time;
+    });
+    const debut = (l) => (l.et.find((x) => x && x.a === nom) || {}).v || 0;
+    return Object.values(m).map((g) => ({ ...g, l: g.l.sort((a, b) => debut(a) - debut(b)) })).sort((a, b) => a.dep === b.dep ? a.t - b.t || a.vol.localeCompare(b.vol) : a.dep ? 1 : -1);
+  }, [requests, nom]);
+  const P = larg < 800, th = usePecTheme();
+  return /* @__PURE__ */ React.createElement("div", { ref: boite }, vols.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16, fontSize: 13, color: "var(--text-muted)" } }, "Aucune prise en charge enregistrée pour le moment."), vols.map((g) => {
+    const f = g.dep ? [th.dep, "var(--bg-highlight)", th.surDep] : [th.arr, "var(--bg-surface-dim)", th.surArr], clos = !!fermes[g.k];
+    const cols = g.dep ? P ? "minmax(0,1fr) 66px repeat(3,74px) 96px 32px 82px" : "minmax(0,1.5fr) 100px repeat(3,minmax(92px,.8fr)) minmax(124px,1fr) 104px 84px" : P ? "minmax(0,1fr) 66px 132px 100px 82px 82px" : "minmax(0,1.5fr) 100px minmax(160px,1fr) minmax(120px,1fr) 104px 84px";
+    const T = g.dep ? ["Passager", P ? "Cat." : "Catégorie", "Accueil", P ? "Salle/salon" : "Salle / salon", P ? "Embarq." : "Début embarq.", /* @__PURE__ */ React.createElement(React.Fragment, null, "Fin au siège /", /* @__PURE__ */ React.createElement("br", null), "Fin porte avion"), P ? "Obs." : "Observations", ""] : ["Passager", P ? "Cat." : "Catégorie", "Prise en charge avion", "Fin d'assistance", "Observations", ""];
+    return /* @__PURE__ */ React.createElement("div", { key: g.k, className: "pmr-pecvol", style: { border: "1px solid var(--border-color)", borderRadius: 14, overflow: "hidden", marginBottom: 18, background: "var(--bg-surface)" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setFermes((o) => ({ ...o, [g.k]: !o[g.k] })), "aria-expanded": !clos, title: clos ? "Ouvrir ce vol" : "Replier ce vol", style: { width: "100%", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", background: f[0], color: f[2], display: "flex", alignItems: "center", gap: 12, padding: "11px 16px", fontSize: 18, fontWeight: 800 } }, /* @__PURE__ */ React.createElement(PecIcone, { n: g.dep ? "dep" : "arr", t: 24 }), /* @__PURE__ */ React.createElement("span", null, g.dep ? "Départs" : "Arrivées", " – ", g.vol, " (", g.l.length, ")"), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, padding: "4px 13px", fontSize: 14, whiteSpace: "nowrap" } }, g.l.length, " PMR"), /* @__PURE__ */ React.createElement(PecIcone, { n: clos ? "bas" : "haut", t: 22 })), !clos && /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { minWidth: g.dep ? 640 : 590 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, background: f[1], color: "var(--text-primary)", padding: "8px 12px", fontSize: P ? 12 : 14, fontWeight: 700, alignItems: "center", textAlign: "center", lineHeight: 1.25 } }, T.map((t, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { textAlign: i ? "center" : "left", whiteSpace: "nowrap" } }, t))), g.l.map((l, i) => /* @__PURE__ */ React.createElement(PecLigne, { key: l.r.id, l, dep: g.dep, cols, P, nom, onUndo, premier: !i, th })))));
+  }), vols.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, justifyContent: "flex-end", flexWrap: "wrap", fontSize: 13, color: "var(--text-secondary)" } }, [["vide", "var(--text-muted)", "Aucune observation"], ["plein", th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)", "Observation renseignée"]].map((x) => /* @__PURE__ */ React.createElement("span", { key: x[0], style: { display: "flex", gap: 7, alignItems: "center" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: x[0], t: 24, c: x[1] }), x[2]))));
+}
 function RecapTable({ requests, onUndo, filterAgent }) {
   const entries = useMemo(() => {
     const all = buildFullLog(requests);
@@ -13494,7 +13695,7 @@ function SharedDayView({
       /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, fontWeight: 700, color: "#4FA3D1", fontFamily: "'JetBrains Mono', monospace" } }, codesJour[n] || ""),
       w && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 10.5, color: "var(--text-muted)", fontFamily: "'JetBrains Mono', monospace" } }, formatMinutesToHHMM(w.startMin), "–", formatMinutesToHHMM(w.endMin))
     );
-  })))), /* @__PURE__ */ React.createElement(FlightSummaryView, { focusAgent, requests: dayFilteredRequests, onSelectFlight: handleGoToFlight, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents: canEditFlightAgentsToday, onInfoCloseGroup, onReopenGroup, onViewAgentWorkload, onQuickAddMission })), activeTab === "mine" && showMineTab && /* @__PURE__ */ React.createElement(React.Fragment, null, mineRequests.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: "var(--text-muted)", padding: "50px 20px", fontSize: 13.5, background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 26, style: { marginBottom: 10, opacity: 0.5 } }), /* @__PURE__ */ React.createElement("div", null, "Aucun vol qui vous est programmé pour le moment."), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, marginTop: 6 } }, "Quand le chef vous programme sur un vol, il apparaît ici. Onglet « Feuille du jour » pour voir tous les vols.")) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(MineBloc, { arr: mineArrivalGroups, dep: mineDepartureGroups, columnProps })), (mineArrivalGroupsDone.length > 0 || mineDepartureGroupsDone.length > 0) && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" } }, "Vols terminés"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(FlightColumn, { title: "Arrivées", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "#9BD14B" }), groups: mineArrivalGroupsDone, emptyLabel: "Aucune arrivée terminée.", ...columnProps }), /* @__PURE__ */ React.createElement(FlightColumn, { title: "Départs", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "#2E90FA" }), groups: mineDepartureGroupsDone, emptyLabel: "Aucun départ terminé.", ...columnProps })))), activeTab === "recap" && showMineTab && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 12 } }, "Mes prises en charge du jour"), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement(RecapTable, { requests: dayFilteredRequests, onUndo: onSmartUndo, filterAgent: recapFilterAgent }))), activeTab === "day" && /* @__PURE__ */ React.createElement(React.Fragment, null, dayFilteredRequests.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: "var(--text-muted)", padding: "50px 20px", fontSize: 13.5, background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 26, style: { marginBottom: 10, opacity: 0.5 } }), /* @__PURE__ */ React.createElement("div", null, "Aucune mission pour le moment.")) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(MineBloc, { arr: arrivalGroups, dep: departureGroups, columnProps, toggleDansEntete: !soloJour })), (arrivalGroupsDone.length > 0 || departureGroupsDone.length > 0) && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" } }, "Vols terminés"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(FlightColumn, { title: "Arrivées", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "#9BD14B" }), groups: arrivalGroupsDone, emptyLabel: "Aucune arrivée terminée.", ...columnProps }), /* @__PURE__ */ React.createElement(FlightColumn, { title: "Départs", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "#2E90FA" }), groups: departureGroupsDone, emptyLabel: "Aucun départ terminé.", ...columnProps }))), false))));
+  })))), /* @__PURE__ */ React.createElement(FlightSummaryView, { focusAgent, requests: dayFilteredRequests, onSelectFlight: handleGoToFlight, agentsPresentToday, chefsPresentToday, agentWindows, flightAutoAgents, flightAgentOverrides, onAddFlightAgent, onAddMultipleFlightAgents, onRemoveFlightAgent, onAutoDispatchFlight, canEditFlightAgents: canEditFlightAgentsToday, onInfoCloseGroup, onReopenGroup, onViewAgentWorkload, onQuickAddMission })), activeTab === "mine" && showMineTab && /* @__PURE__ */ React.createElement(React.Fragment, null, mineRequests.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: "var(--text-muted)", padding: "50px 20px", fontSize: 13.5, background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 26, style: { marginBottom: 10, opacity: 0.5 } }), /* @__PURE__ */ React.createElement("div", null, "Aucun vol qui vous est programmé pour le moment."), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, marginTop: 6 } }, "Quand le chef vous programme sur un vol, il apparaît ici. Onglet « Feuille du jour » pour voir tous les vols.")) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(MineBloc, { arr: mineArrivalGroups, dep: mineDepartureGroups, columnProps })), (mineArrivalGroupsDone.length > 0 || mineDepartureGroupsDone.length > 0) && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" } }, "Vols terminés"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(FlightColumn, { title: "Arrivées", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "#9BD14B" }), groups: mineArrivalGroupsDone, emptyLabel: "Aucune arrivée terminée.", ...columnProps }), /* @__PURE__ */ React.createElement(FlightColumn, { title: "Départs", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "#2E90FA" }), groups: mineDepartureGroupsDone, emptyLabel: "Aucun départ terminé.", ...columnProps })))), activeTab === "recap" && showMineTab && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 12 } }, "Mes prises en charge du jour"), recapFilterAgent ? /* @__PURE__ */ React.createElement(MesPecParVol, { requests: dayFilteredRequests, nom: recapFilterAgent, onUndo: onSmartUndo }) : /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement(RecapTable, { requests: dayFilteredRequests, onUndo: onSmartUndo, filterAgent: recapFilterAgent }))), activeTab === "day" && /* @__PURE__ */ React.createElement(React.Fragment, null, dayFilteredRequests.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: "var(--text-muted)", padding: "50px 20px", fontSize: 13.5, background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 26, style: { marginBottom: 10, opacity: 0.5 } }), /* @__PURE__ */ React.createElement("div", null, "Aucune mission pour le moment.")) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(MineBloc, { arr: arrivalGroups, dep: departureGroups, columnProps, toggleDansEntete: !soloJour })), (arrivalGroupsDone.length > 0 || departureGroupsDone.length > 0) && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" } }, "Vols terminés"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 28 } }, /* @__PURE__ */ React.createElement(FlightColumn, { title: "Arrivées", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "#9BD14B" }), groups: arrivalGroupsDone, emptyLabel: "Aucune arrivée terminée.", ...columnProps }), /* @__PURE__ */ React.createElement(FlightColumn, { title: "Départs", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "#2E90FA" }), groups: departureGroupsDone, emptyLabel: "Aucun départ terminé.", ...columnProps }))), false))));
 }
 function computeMonthlyHours(timeLogs, contractHours, targetYear, targetMonth) {
   const now2 = /* @__PURE__ */ new Date();
@@ -15147,7 +15348,7 @@ function MyPickupsTab({ requests, name, onUndo }) {
   const entries = useMemo(() => buildFullLog(todayReqs).filter((e) => e.agent === name), [todayReqs, name]);
   const nbA = entries.filter((e) => e.kind === "arrival").length;
   const nbD = entries.filter((e) => e.kind === "departure").length;
-  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 } }, "Mes prises en charge du jour"), /* @__PURE__ */ React.createElement(Chip, { color: "#4FC7B0" }, nbA, " arrivée", nbA > 1 ? "s" : ""), /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, nbD, " départ", nbD > 1 ? "s" : "")), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, /* @__PURE__ */ React.createElement(RecapTable, { requests: todayReqs, onUndo, filterAgent: name })));
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 } }, "Mes prises en charge du jour"), /* @__PURE__ */ React.createElement(Chip, { color: "#4FC7B0" }, nbA, " arrivée", nbA > 1 ? "s" : ""), /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, nbD, " départ", nbD > 1 ? "s" : "")), /* @__PURE__ */ React.createElement(MesPecParVol, { requests: todayReqs, nom: name, onUndo }));
 }
 function TeamPickupsTab({ requests, onUndo }) {
   const [off, setOff] = useState(0);
@@ -19134,7 +19335,7 @@ function PfAnnuleNotice({ liste }) {
     }
     setVus(n);
   };
-  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pfa", style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 18 }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, items.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { padding: "2px 0" } }, /* @__PURE__ */ React.createElement("b", null, "PF annulé par le chef d'équipe", x.chef ? " " + x.chef : ""), /* @__PURE__ */ React.createElement("div", null, "Vol ", x.flight, " · ", x.pax, " · PF fait par ", x.agent, " · ", formatClockTime(x.t))))), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, minHeight: 40, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pfa", style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 18 }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, items.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { padding: "2px 0" } }, /* @__PURE__ */ React.createElement("b", null, x.type === "HC" ? "Heure corrigée" : "PF annulé", " par le chef d'équipe", x.chef ? " " + x.chef : ""), /* @__PURE__ */ React.createElement("div", null, "Vol ", x.flight, " · ", x.pax, " · ", x.type === "HC" ? x.agent + " · " + x.detail : "PF fait par " + x.agent, " · ", formatClockTime(x.t))))), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, minHeight: 40, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
 const RENF_VUS_LS = "pmr_renf_vus";
 function listeRenforts(ajust) {
@@ -19399,7 +19600,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
   }, []);
   return etat;
 }
-const NOTIF_COUL = { "PMR ajouté": ["#1D5FA8", "#DCEBFA"], "Vol ajouté": ["#6B3FA0", "#ECE2F8"], "PF annulé": ["#8A5200", "#FFE9C2"], "No Show": ["#A32D2D", "#FBDDDD"], "PMR supprimé": ["#4B5461", "#E6E9EE"], "PMR ajouté à la main": ["#176B3C", "#D9F2E3"] };
+const NOTIF_COUL = { "PMR ajouté": ["#1D5FA8", "#DCEBFA"], "Vol ajouté": ["#6B3FA0", "#ECE2F8"], "PF annulé": ["#8A5200", "#FFE9C2"], "Heure corrigée": ["#0B6B5B", "#CDF1EA"], "No Show": ["#A32D2D", "#FBDDDD"], "PMR supprimé": ["#4B5461", "#E6E9EE"], "PMR ajouté à la main": ["#176B3C", "#D9F2E3"] };
 function NotifHistorique({ puces }) {
   const iso = (d2) => d2.getFullYear() + "-" + ("0" + (d2.getMonth() + 1)).slice(-2) + "-" + ("0" + d2.getDate()).slice(-2);
   const [du, setDu] = useState(() => {
@@ -19457,9 +19658,9 @@ function NotifHistorique({ puces }) {
   };
   return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 } }, puces, /* @__PURE__ */ React.createElement("button", { onClick: exporter, disabled: !l.length, style: { marginLeft: "auto", background: "#1F8A3E", color: "#fff", border: "none", borderRadius: 8, padding: "9px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer", opacity: l.length ? 1 : 0.5 } }, "Exporter pour Excel")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 13, color: "var(--text-secondary)" } }, "Du ", /* @__PURE__ */ React.createElement("input", { type: "date", value: du, onChange: (e) => setDu(e.target.value), style: champ })), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 13, color: "var(--text-secondary)" } }, "au ", /* @__PURE__ */ React.createElement("input", { type: "date", value: au, onChange: (e) => setAu(e.target.value), style: champ })), /* @__PURE__ */ React.createElement("input", { type: "search", value: q, onChange: (e) => setQ(e.target.value), onKeyDown: (e) => {
     if (e.key === "Enter") chercher();
-  }, placeholder: "Vol, passager ou agent…", style: { ...champ, flex: 1, minWidth: 170 } }), /* @__PURE__ */ React.createElement("button", { onClick: chercher, style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 14, fontWeight: 800, cursor: "pointer" } }, charge ? "Recherche…" : "Chercher")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 } }, [["", "Tout"], ["PMR ajouté", "PMR ajouté"], ["Vol ajouté", "Vol ajouté"], ["PF annulé", "PF annulé"], ["No Show", "No Show"], ["main", "Ajouté à la main / supprimé"]].map(([k, t]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "pmr-nfil", onClick: () => setType(k), style: { background: type === k ? "var(--text-primary)" : "transparent", color: type === k ? "var(--bg-surface)" : "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, minHeight: 36, padding: "0 11px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" } }, t))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 10 } }, "Gardé 3 mois, puis effacé automatiquement. Visible par le RDS seulement."), err && /* @__PURE__ */ React.createElement("div", { style: { color: "#C4402F", fontSize: 13, marginBottom: 8 } }, "Historique indisponible : ", err), d && d.total > d.lignes.length && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 6 } }, "Plus de ", d.lignes.length, " résultats : réduis les dates pour tout voir."), charge && !d && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--text-muted)", fontSize: 13.5, padding: 24, textAlign: "center" } }, "Chargement…"), d && !l.length && !charge && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--text-muted)", fontSize: 13.5, padding: 24, textAlign: "center", background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)" } }, "Rien pour cette recherche."), jours.map((j) => /* @__PURE__ */ React.createElement("div", { key: j.j }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 14, margin: "14px 0 6px" } }, titre(j.j)), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, overflow: "hidden" } }, j.l.map((r, i) => {
+  }, placeholder: "Vol, passager ou agent…", style: { ...champ, flex: 1, minWidth: 170 } }), /* @__PURE__ */ React.createElement("button", { onClick: chercher, style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 14, fontWeight: 800, cursor: "pointer" } }, charge ? "Recherche…" : "Chercher")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 } }, [["", "Tout"], ["PMR ajouté", "PMR ajouté"], ["Vol ajouté", "Vol ajouté"], ["PF annulé", "PF annulé"], ["Heure corrigée", "Heure corrigée"], ["No Show", "No Show"], ["main", "Ajouté à la main / supprimé"]].map(([k, t]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "pmr-nfil", onClick: () => setType(k), style: { background: type === k ? "var(--text-primary)" : "transparent", color: type === k ? "var(--bg-surface)" : "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, minHeight: 36, padding: "0 11px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" } }, t))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 10 } }, "Gardé 3 mois, puis effacé automatiquement. Visible par le RDS seulement."), err && /* @__PURE__ */ React.createElement("div", { style: { color: "#C4402F", fontSize: 13, marginBottom: 8 } }, "Historique indisponible : ", err), d && d.total > d.lignes.length && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 6 } }, "Plus de ", d.lignes.length, " résultats : réduis les dates pour tout voir."), charge && !d && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--text-muted)", fontSize: 13.5, padding: 24, textAlign: "center" } }, "Chargement…"), d && !l.length && !charge && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--text-muted)", fontSize: 13.5, padding: 24, textAlign: "center", background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)" } }, "Rien pour cette recherche."), jours.map((j) => /* @__PURE__ */ React.createElement("div", { key: j.j }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 14, margin: "14px 0 6px" } }, titre(j.j)), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, overflow: "hidden" } }, j.l.map((r, i) => {
     const c = NOTIF_COUL[r[2]] || ["#4B5461", "#E6E9EE"];
-    return /* @__PURE__ */ React.createElement("div", { key: i, className: "pmr-nhist", style: { display: "flex", gap: 14, padding: "12px 14px", borderTop: i ? "1px solid var(--border-color)" : "none" } }, /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15, fontVariantNumeric: "tabular-nums", width: 44, flex: "none" } }, r[1]), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { background: c[1], color: c[0], borderRadius: 7, padding: "3px 9px", fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" } }, r[2]), /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15 } }, r[3]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, r[4]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 600 } }, r[5])), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-secondary)", marginTop: 5, display: "flex", gap: "4px 16px", flexWrap: "wrap" } }, r[6] && /* @__PURE__ */ React.createElement("span", null, /^(No Show|Reçu)/.test(r[6]) ? r[6] : (r[2] === "PF annulé" ? "Annulé par " : r[2] === "PMR supprimé" ? "Supprimé par " : "Ajouté par ") + r[6]), prev(r[7]).map((x) => /* @__PURE__ */ React.createElement("span", { key: x.nom, style: { whiteSpace: "nowrap" } }, x.nom, " ", /* @__PURE__ */ React.createElement("b", { style: { color: x.lu ? "#15803D" : "#B86200" } }, x.lu ? "Lu à " + x.lu : "Pas lu"))))));
+    return /* @__PURE__ */ React.createElement("div", { key: i, className: "pmr-nhist", style: { display: "flex", gap: 14, padding: "12px 14px", borderTop: i ? "1px solid var(--border-color)" : "none" } }, /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15, fontVariantNumeric: "tabular-nums", width: 44, flex: "none" } }, r[1]), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { background: c[1], color: c[0], borderRadius: 7, padding: "3px 9px", fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" } }, r[2]), /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15 } }, r[3]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, r[4]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 600 } }, r[5])), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-secondary)", marginTop: 5, display: "flex", gap: "4px 16px", flexWrap: "wrap" } }, r[6] && /* @__PURE__ */ React.createElement("span", null, /^(No Show|Reçu)/.test(r[6]) ? r[6] : (r[2] === "PF annulé" ? "Annulé par " : r[2] === "Heure corrigée" ? "Corrigée par " : r[2] === "PMR supprimé" ? "Supprimé par " : "Ajouté par ") + r[6]), prev(r[7]).map((x) => /* @__PURE__ */ React.createElement("span", { key: x.nom, style: { whiteSpace: "nowrap" } }, x.nom, " ", /* @__PURE__ */ React.createElement("b", { style: { color: x.lu ? "#15803D" : "#B86200" } }, x.lu ? "Lu à " + x.lu : "Pas lu"))))));
   })))));
 }
 function versionsPlanning(lignes, mods) {
@@ -21269,12 +21470,23 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     }
     setSelectedMonthKey(key);
   };
+  const reqsCorr = useRef([]);
+  reqsCorr.current = requests;
   useEffect(() => {
+    const corriger = (id, w, f) => {
+      const r0 = (reqsCorr.current || []).find((r) => r.id === id), r1 = r0 ? f(r0) : null;
+      setRequests((rs) => rs.map(f));
+      if (!r1 || r1 === r0 || w.role !== "chef") return;
+      const l = heuresChangees(r0, r1, w.nom);
+      if (!l.length) return;
+      const net = (t) => String(t || "").replace(/[@~|]/g, " "), k = "LU|QHC|" + r0.flight + "-" + r0.kind, ms = Date.now();
+      setFlightAgentOverrides((prev) => ({ ...prev || {}, [k]: [...(prev || {})[k] || [], ...l.map((x) => net(x.agent) + "~" + net(r0.passenger) + "~" + net(x.detail) + "@" + ms + "@C@" + (w.nom || ""))] }));
+    };
     const h = (ev) => {
       if (window.__pmrRO || window.__pmrAvant) return;
       const w = window.__pmrWho || {};
       const { id, debut, fin } = ev.detail || {};
-      setRequests((rs) => rs.map((r) => {
+      corriger(id, w, (r) => {
         if (r.id !== id) return r;
         if (w.role !== "rds") {
           if (!r.assignedAt || new Date(r.assignedAt).toDateString() !== (/* @__PURE__ */ new Date()).toDateString()) return r;
@@ -21283,7 +21495,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         if (debut > Date.now() || fin != null && (fin > Date.now() || fin < debut)) return r;
         const journal2 = [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant: { a: r.assignedAt || null, d: r.doneAt || null }, apres: { a: debut, d: fin != null ? fin : r.doneAt || null } }];
         return { ...r, assignedAt: debut, startedAt: r.startedAt ? debut : r.startedAt, doneAt: fin != null ? fin : r.doneAt, tempsManuel: { par: w.nom, le: Date.now(), journal: journal2 } };
-      }));
+      });
     };
     window.addEventListener("pmr-corriger-heure", h);
     const h2 = (ev) => {
@@ -21291,8 +21503,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       const w = window.__pmrWho || {};
       const { id, champs, agentEntree } = ev.detail || {};
       if (!id || !champs) return;
-      const AUTORISES = ["assignedAt", "doneAt", "hallAssignedAt"];
-      setRequests((rs) => rs.map((r) => {
+      const AUTORISES = ["assignedAt", "doneAt", "hallAssignedAt", "firstDoneAt", "cardAt", "pfAt"];
+      corriger(id, w, (r) => {
         if (r.id !== id) return r;
         const ks = Object.keys(champs).filter((k) => AUTORISES.includes(k));
         if (!ks.length) return r;
@@ -21310,7 +21522,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         });
         const journal2 = [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant, apres }];
         return { ...r, ...Object.fromEntries(ks.map((k) => [k, champs[k]])), tempsManuel: { par: w.nom, le: Date.now(), journal: journal2 } };
-      }));
+      });
     };
     window.addEventListener("pmr-corriger-champs", h2);
     const h3 = (ev) => {
@@ -22577,7 +22789,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (b) e.currentTarget.querySelectorAll("button").forEach((x) => {
       if (x !== b) x.click();
     });
-  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), currentRole === "rds" && /* @__PURE__ */ React.createElement(PfAnnuleNotice, { liste: pfAnnulesParChef(flightAgentOverrides) }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
+  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), currentRole === "rds" && /* @__PURE__ */ React.createElement(PfAnnuleNotice, { liste: [...pfAnnulesParChef(flightAgentOverrides), ...heuresCorrigees(flightAgentOverrides)].sort((a, b) => b.t - a.t) }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
     const w = fenetreRef.current;
     if (!w || !currentAgent || /do brito|turlas/i.test(String(currentAgent))) return null;
     const dn = /* @__PURE__ */ new Date();
