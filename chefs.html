@@ -4110,7 +4110,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.134";
+const AFFICHAGE_VERSION = "3.135";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14560,8 +14560,9 @@ function PonctualiteView({ robotStats, pointage }) {
         const prevu = r.plannedHours || 0;
         const ps = r.code && r.code !== "—" ? parseShiftCode(r.code) : null;
         if (ps && ps.start && r.debutRaw && prevu > 0) {
-          const [hh, mm] = ps.start.split(":").map(Number);
-          const prevuMs = new Date(sel.year, sel.month, r.day, hh, mm, 0, 0).getTime();
+          const [hh, mm] = ps.start.split(/[h:]/).map(Number);
+          const avR = (typeof window !== "undefined" && window.__pmrAvancesAll || {})[person + "|" + sel.year + "-" + ("0" + (sel.month + 1)).slice(-2) + "-" + ("0" + r.day).slice(-2)];
+          const prevuMs = avR || new Date(sel.year, sel.month, r.day, hh, mm, 0, 0).getTime();
           const tard = Math.floor((r.debutRaw - prevuMs) / 6e4);
           if (tard >= 1 && tard < 600) {
             rj += 1;
@@ -15386,7 +15387,8 @@ function PointageMonthGridView({ plannings, timeLogs, onManualClockOut, peutTerm
       const m = String(t || "").match(/^(\d{1,2})[h:](\d{2})$/);
       return m ? +m[1] * 60 + +m[2] : null;
     };
-    const prevu = travail ? hm(pr.start) : null;
+    const avJ = typeof window !== "undefined" && window.__pmrAvancesAll ? window.__pmrAvancesAll[name + "|" + selected.year + "-" + String(selected.month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0")] : null;
+    const prevu = travail ? avJ ? new Date(avJ).getHours() * 60 + new Date(avJ).getMinutes() : hm(pr.start) : null;
     const prise = c.aSession ? hm(c.prise) : null;
     const retard = travail && prevu != null && prise != null ? prise - prevu : 0;
     const pasConnecte = !/turlas/i.test(String(name)) && travail && aujourdhui && !c.aSession && prevu != null && now2.getHours() * 60 + now2.getMinutes() > prevu + 5;
@@ -21461,7 +21463,18 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   })();
   const absentsJour = new Set((histo.ajust || []).filter((a) => a.type === "absent" && a.debut > 0 && a.jour === jourAujStr).map((a) => a.nom));
-  const renfortsCle = renfortsParJ.map((l) => l.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",")).join("|") + "|A:" + Array.from(absentsJour).join(",");
+  const avancesAll = {};
+  (histo.ajust || []).forEach((a) => {
+    if (a.type === "avance" && a.debut > 0) avancesAll[a.nom + "|" + a.jour] = a.debut;
+  });
+  if (typeof window !== "undefined") window.__pmrAvancesAll = avancesAll;
+  const avanceMin = (nom, jour) => {
+    const t = avancesAll[nom + "|" + jour];
+    if (!t) return null;
+    const x = new Date(t);
+    return x.getHours() * 60 + x.getMinutes();
+  };
+  const renfortsCle = "V:" + Object.keys(avancesAll).sort().map((k) => k + avancesAll[k]).join(",") + "|" + renfortsParJ.map((l) => l.map((r) => r.nom + r.startMin + "-" + r.endMin).join(",")).join("|") + "|A:" + Array.from(absentsJour).join(",");
   const listeRenf = listeRenforts(histo.ajust);
   const renfortsPlan = (() => {
     const out = {};
@@ -21605,7 +21618,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         let endMin = toMin(parsed.end);
         if (startMin != null && endMin != null) {
           if (endMin <= startMin) endMin += 24 * 60;
-          windows[a] = { startMin, endMin };
+          const av = avanceMin(a, jourAujStr);
+          windows[a] = { startMin: av != null && av < endMin ? av : startMin, endMin };
         }
       }
     });
@@ -21619,6 +21633,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     [...agentsPresentToday, ...chefsPresentToday].forEach((a) => {
       const parsed = parseShiftCode(planningToday[a]);
       hours[a] = parsed && parsed.hours > 0 ? parsed.hours : 1;
+      const av = avanceMin(a, jourAujStr), mD = parsed && String(parsed.start || "").match(/^(\d{2})h(\d{2})$/);
+      if (av != null && mD && parsed.hours > 0) hours[a] = Math.max(1, hours[a] + (+mD[1] * 60 + +mD[2] - av) / 60);
     });
     renfortsJour.forEach((r) => {
       if (agentsPresentToday.includes(r.nom) || chefsPresentToday.includes(r.nom)) hours[r.nom] = Math.max(1, (r.endMin - r.startMin) / 60);
@@ -21720,14 +21736,15 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       if (n === currentAgent || !pres.suivis.includes(n)) return;
       const p = parseShiftCode(planningToday[n]);
       if (!p) return;
-      const s = toMin(p.start);
+      const avN = avanceMin(n, jourAujStr);
+      const s = avN != null ? avN : toMin(p.start);
       let e = toMin(p.end);
       if (s == null || e == null) return;
       if (e <= s) e += 24 * 60;
-      if (!parNom[n] && nowMin >= s + 5 && nowMin < e) out.push({ nom: n, debut: p.start });
+      if (!parNom[n] && nowMin >= s + 5 && nowMin < e) out.push({ nom: n, debut: avN != null ? String(Math.floor(avN / 60)).padStart(2, "0") + "h" + String(avN % 60).padStart(2, "0") : p.start });
     });
     return out;
-  }, [pres, presTick, agentsPresentToday.join(","), chefsPresentToday.join(","), planningToday, currentAgent]);
+  }, [pres, presTick, agentsPresentToday.join(","), chefsPresentToday.join(","), planningToday, currentAgent, renfortsCle]);
   const presHorsService = useMemo(() => {
     if (!(currentRole === "rds" || currentRole === "chef" && chefsPresentToday.includes(currentAgent))) return [];
     const out = [];
@@ -21823,9 +21840,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       if (pr && pr.hours > 0 && code !== "FORM" && pr.start) {
         const m = String(pr.start).match(/^(\d{2})h(\d{2})$/);
         const prevu = m ? new Date(Y, M - 1, D, +m[1], +m[2], 0, 0).getTime() : r.premier;
-        debut = avance ? avance : Math.max(prevu, r.premier);
-        if (!avance) (r.coupures || []).forEach((c) => {
-          if (c[0] <= prevu && c[1] > prevu && c[1] > debut) debut = c[1];
+        const ref = avance || prevu;
+        debut = Math.max(ref, r.premier);
+        (r.coupures || []).forEach((c) => {
+          if (c[0] <= ref && c[1] > ref && c[1] > debut) debut = c[1];
         });
       } else if (renfort) debut = renfort;
       if (debut == null) return;
@@ -22008,7 +22026,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
         let en = toMin(pr.end);
         if (st != null && en != null) {
           if (en <= st) en += 24 * 60;
-          windows[a] = { startMin: st, endMin: en };
+          const av = avanceMin(a, d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+          if (av != null && av < en) hours[a] = Math.max(1, hours[a] + (st - av) / 60);
+          windows[a] = { startMin: av != null && av < en ? av : st, endMin: en };
         }
       }
     });
