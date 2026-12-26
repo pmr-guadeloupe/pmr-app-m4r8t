@@ -4096,7 +4096,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.131";
+const AFFICHAGE_VERSION = "3.132";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -21688,22 +21688,31 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const basculerDiscret = () => {
     setDiscretPref(!discretRef.current);
   };
+  const histoMois = useRef({});
   const histoCharger = async () => {
     const d = /* @__PURE__ */ new Date();
     const p = new Date(d.getFullYear(), d.getMonth() - 1, 1);
     const fm = (x) => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
     const sui = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-    const res = await Promise.all([fm(d), fm(p), fm(sui)].map((mois) => appelRobot({ action: "presence_historique", mois })));
+    const moisVus = [fm(d), fm(p), fm(sui)];
+    const res = await Promise.all(moisVus.map((mois) => appelRobot({ action: "presence_historique", mois })));
+    const garde = {};
+    moisVus.forEach((mois, i) => {
+      const r = res[i];
+      garde[mois] = r && r.ok ? { liste: r.liste || [], ajust: r.ajust || [] } : histoMois.current[mois];
+    });
+    histoMois.current = garde;
+    if (!res.some((r) => r && r.ok)) return;
     const liste = [];
     const ajust = [];
-    res.forEach((r) => {
-      if (r && r.ok) {
-        liste.push(...r.liste || []);
-        ajust.push(...r.ajust || []);
+    moisVus.forEach((mois) => {
+      if (garde[mois]) {
+        liste.push(...garde[mois].liste);
+        ajust.push(...garde[mois].ajust);
       }
     });
     setHisto({ liste, ajust });
-    if (res.some((r) => r && r.ok)) setHistoPret(true);
+    if (garde[moisVus[0]]) setHistoPret(true);
     if (res[0] && res[0].ok) setRenfortsPrets(true);
   };
   const histoRef = useRef(histoCharger);
