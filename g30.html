@@ -596,6 +596,39 @@ function defaultAgentProfiles() {
   return profiles;
 }
 const now = Date.now();
+function rangerAjouts(prev, nouveaux, ms) {
+  const m = (prev || []).map((h) => ({ ...h, noms: [...h.noms] }));
+  nouveaux.forEach((x) => {
+    const k = x.flight + "|" + x.kind;
+    let h = m.find((y) => y.key === k && new Date(y.time).toDateString() === new Date(x.time).toDateString());
+    if (!h) {
+      h = { key: k, flight: x.flight, kind: x.kind, time: x.time, noms: [], types: {}, quand: ms };
+      m.push(h);
+    }
+    if (x.mailObjet) h.objet = x.mailObjet;
+    if (x.mailId) h.mailId = x.mailId;
+    if (!h.noms.includes(x.passenger)) h.noms.push(x.passenger);
+    h.types = { ...h.types || {}, [x.passenger]: x.type || "" };
+    h.quand = ms;
+  });
+  return m.sort((a, b) => b.quand - a.quand).slice(0, 30);
+}
+function notifsAjouts(histo, ov, nom, lusLocal, ms) {
+  if (!nom) return [];
+  return (histo || []).filter((a) => a.time > ms - 45 * 6e4).map((a) => {
+    const kv = a.flight + "-" + a.kind;
+    if (!((ov || {})[kv] || []).includes(nom)) return null;
+    let lu = 0;
+    ((ov || {})["LU|AJ|" + kv] || []).forEach((e) => {
+      const i = String(e).lastIndexOf("@");
+      if (i > 0 && String(e).slice(0, i) === nom) lu = Math.max(lu, Number(String(e).slice(i + 1)) || 0);
+    });
+    const l = (lusLocal || {})["LU|AJ|" + kv];
+    if (l && l.nom === nom) lu = Math.max(lu, l.ms || 0);
+    if (lu >= a.quand) return null;
+    return { id: "AJ|" + kv, t: a.quand, kind: a.kind, flight: a.flight, titre: "PMR ajouté sur le vol " + a.flight, detail: "+" + a.noms.length + " : " + a.noms.map((n) => n + ((a.types || {})[n] ? " (" + a.types[n] + ")" : "")).join(", ") };
+  }).filter(Boolean);
+}
 const fichKey = (r) => [r.passenger, r.flight, r.kind, new Date(r.time).toDateString()].join("|");
 function normaliserType(t) {
   const c = String(t || "").trim().toUpperCase();
@@ -3964,7 +3997,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.126";
+const AFFICHAGE_VERSION = "3.127";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -19217,33 +19250,37 @@ function PMRAgentApp() {
             vus = JSON.parse(localStorage.getItem("pmr_ajouts_vus_v1") || "[]");
           } catch (e) {
           }
-          const nouveaux = added.filter((x) => !dejaLa.has(fichKey(x)) && !vus.includes(fichKey(x)) && x.time >= debut.getTime() && x.time < finJour && x.time > Date.now() - 45 * 6e4 && x.time - Date.now() <= 2 * 36e5 && !x.noShow);
+          const jourC = debut.toDateString();
+          let connues = null;
+          try {
+            const c0 = JSON.parse(localStorage.getItem("pmr_connues_v1") || "null");
+            if (c0 && c0.j === jourC) connues = new Set(c0.l);
+          } catch (e) {
+          }
+          const parPartage = new Set(reqRef.current.filter((r) => String(r.id).startsWith("PMR-GOO-")).map(fichKey));
+          const cJour = added.filter((x) => x.time >= debut.getTime() && x.time < finJour).map(fichKey);
+          try {
+            localStorage.setItem("pmr_connues_v1", JSON.stringify({ j: jourC, l: [.../* @__PURE__ */ new Set([...connues || [], ...cJour])] }));
+          } catch (e) {
+          }
+          const estNeuve = (x) => {
+            const k = fichKey(x);
+            return !dejaLa.has(k) || !!connues && !connues.has(k) && parPartage.has(k);
+          };
+          const nouveaux = added.filter((x) => estNeuve(x) && !vus.includes(fichKey(x)) && x.time >= debut.getTime() && x.time < finJour && x.time > Date.now() - 45 * 6e4 && x.time - Date.now() <= 2 * 36e5 && !x.noShow);
           if (baseN >= 5 && nouveaux.length && roleRef.current === "agent") {
             try {
               localStorage.setItem("pmr_ajouts_vus_v1", JSON.stringify([...vus, ...nouveaux.map(fichKey)].slice(-400)));
             } catch (e) {
             }
-            const moiA = typeof window !== "undefined" && window.__pmrWho || {};
-            const ovA = ovRef && ovRef.current || {};
-            const parVol = {};
-            nouveaux.forEach((x) => {
-              const kv = x.flight + "-" + x.kind;
-              if ((ovA[kv] || []).includes(moiA.nom)) {
-                (parVol[kv] = parVol[kv] || { flight: x.flight, kind: x.kind, noms: [] }).noms.push(x.passenger + (x.type ? " (" + x.type + ")" : ""));
+            setAjoutsHisto((prev) => {
+              const r = rangerAjouts(prev, nouveaux, Date.now());
+              try {
+                localStorage.setItem("pmr_ajouts_histo_v1", JSON.stringify(r));
+              } catch (e) {
               }
+              return r;
             });
-            const lst = Object.keys(parVol).map((kv) => ({ id: "AJ|" + kv, t: Date.now(), kind: parVol[kv].kind, flight: parVol[kv].flight, titre: "PMR ajouté sur le vol " + parVol[kv].flight, detail: "+" + parVol[kv].noms.length + " : " + parVol[kv].noms.join(", ") }));
-            if (lst.length) {
-              setAlertesVol((p) => [...p.filter((y) => !lst.some((z) => z.id === y.id)), ...lst].slice(-8));
-              try {
-                if (localStorage.getItem("pmr_sound_v1") !== "off") playAlertBeep("cascade");
-              } catch (e) {
-              }
-              try {
-                if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
-              } catch (e) {
-              }
-            }
           } else if (baseN >= 5 && nouveaux.length && (roleRef.current === "rds" || roleRef.current === "chef")) {
             try {
               localStorage.setItem("pmr_ajouts_vus_v1", JSON.stringify([...vus, ...nouveaux.map(fichKey)].slice(-400)));
@@ -19301,7 +19338,7 @@ function PMRAgentApp() {
     const ms = Date.now();
     try {
       const l = JSON.parse(localStorage.getItem("pmr_lu_v1") || "{}");
-      l[cle] = { ms, j: todayDateKey() };
+      l[cle] = { ms, j: todayDateKey(), nom: w.nom };
       localStorage.setItem("pmr_lu_v1", JSON.stringify(l));
     } catch (e) {
     }
@@ -19316,7 +19353,7 @@ function PMRAgentApp() {
       l = JSON.parse(localStorage.getItem("pmr_lu_v1") || "{}");
     } catch (e) {
     }
-    const manque = Object.keys(l).filter((cle) => l[cle] && l[cle].j === todayDateKey() && !((flightAgentOverrides || {})[cle] || []).some((e) => String(e).split("@")[0] === w.nom));
+    const manque = Object.keys(l).filter((cle) => l[cle] && l[cle].j === todayDateKey() && (!l[cle].nom || l[cle].nom === w.nom) && !((flightAgentOverrides || {})[cle] || []).some((e) => String(e).split("@")[0] === w.nom));
     if (!manque.length) return;
     const t = setTimeout(() => setFlightAgentOverrides((prev) => {
       const n = { ...prev || {} };
@@ -21695,6 +21732,29 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     });
     return vols.size;
   })();
+  const lusLocal = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("pmr_lu_v1") || "{}");
+    } catch (e) {
+      return {};
+    }
+  })();
+  const notifsAJ = currentRole === "agent" ? notifsAjouts(ajoutsHistoJ, flightAgentOverrides, currentAgent, lusLocal, Date.now()) : [];
+  const ajSonneRef = useRef(/* @__PURE__ */ new Set());
+  const ajCle = notifsAJ.map((a) => a.id + "@" + a.t).join(",");
+  useEffect(() => {
+    const neufs = ajCle ? ajCle.split(",").filter((k) => !ajSonneRef.current.has(k)) : [];
+    if (!neufs.length) return;
+    neufs.forEach((k) => ajSonneRef.current.add(k));
+    try {
+      if (localStorage.getItem("pmr_sound_v1") !== "off") playAlertBeep("cascade");
+    } catch (e) {
+    }
+    try {
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    } catch (e) {
+    }
+  }, [ajCle]);
   if (!authenticatedAs) {
     return /* @__PURE__ */ React.createElement(
       LoginScreen,
@@ -21741,7 +21801,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   })());
   const barreVal = {
     criticalCount,
-    notifs: currentRole === "agent" ? alertesVol : null,
+    notifs: currentRole === "agent" ? [...alertesVol.filter((a) => String(a.id).indexOf("AJ|") !== 0), ...notifsAJ] : null,
     onNotifClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)),
     onNotifLu: confirmerLu,
     onCreer: lectureSeule || avantService ? null : () => setShowCreate(true),
