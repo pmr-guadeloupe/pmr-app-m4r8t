@@ -4096,7 +4096,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.132";
+const AFFICHAGE_VERSION = "3.133";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -17301,7 +17301,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
             width: 62
           }
         }
-      ), renfortsPlan && renfortsPlan[person + "|" + d.day] && /* @__PURE__ */ React.createElement("div", { title: renfortsPlan[person + "|" + d.day] === "ABSENT" ? "Absent(e)" : "Renfort " + renfortsPlan[person + "|" + d.day], style: { fontSize: 8.5, fontWeight: 800, color: "#fff", background: renfortsPlan[person + "|" + d.day] === "ABSENT" ? "#E0546B" : "#E0872B", borderRadius: 4, marginTop: 2, padding: "1px 2px", whiteSpace: "nowrap" } }, renfortsPlan[person + "|" + d.day] === "ABSENT" ? "ABSENT(E)" : "RENF " + renfortsPlan[person + "|" + d.day]), /* @__PURE__ */ React.createElement("div", { style: {
+      ), renfortsPlan && renfortsPlan[person + "|" + d.day] && (String(renfortsPlan[person + "|" + d.day]).indexOf("AVANCE ") === 0 ? /* @__PURE__ */ React.createElement("div", { title: "Prise de service avancée à " + renfortsPlan[person + "|" + d.day].slice(7), style: { fontSize: 8.5, fontWeight: 800, color: "#fff", background: "#1D6FB8", borderRadius: 4, marginTop: 2, padding: "1px 2px", whiteSpace: "nowrap" } }, "AVANCÉ ", renfortsPlan[person + "|" + d.day].slice(7)) : /* @__PURE__ */ React.createElement("div", { title: renfortsPlan[person + "|" + d.day] === "ABSENT" ? "Absent(e)" : "Renfort " + renfortsPlan[person + "|" + d.day], style: { fontSize: 8.5, fontWeight: 800, color: "#fff", background: renfortsPlan[person + "|" + d.day] === "ABSENT" ? "#E0546B" : "#E0872B", borderRadius: 4, marginTop: 2, padding: "1px 2px", whiteSpace: "nowrap" } }, renfortsPlan[person + "|" + d.day] === "ABSENT" ? "ABSENT(E)" : "RENF " + renfortsPlan[person + "|" + d.day])), /* @__PURE__ */ React.createElement("div", { style: {
         fontSize: 7.5,
         color: "var(--text-muted)",
         fontFamily: "'JetBrains Mono', monospace",
@@ -21395,6 +21395,9 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       const fi = (histo.ajust || []).find((x) => x.type === "renfortfin" && x.nom === a.nom && x.jour === a.jour && x.debut > 0);
       out[a.nom + "|" + Number(String(a.jour).slice(8, 10))] = hm(a.debut) + "-" + (fi ? hm(fi.debut) : "?");
     });
+    (histo.ajust || []).filter((a) => a.type === "avance" && a.debut > 0 && String(a.jour).startsWith(pref)).forEach((a) => {
+      out[a.nom + "|" + Number(String(a.jour).slice(8, 10))] = "AVANCE " + hm(a.debut);
+    });
     (histo.ajust || []).filter((a) => a.type === "absent" && a.debut > 0 && String(a.jour).startsWith(pref)).forEach((a) => {
       out[a.nom + "|" + Number(String(a.jour).slice(8, 10))] = "ABSENT";
     });
@@ -21452,6 +21455,16 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const nowMin = maintD.getHours() * 60 + maintD.getMinutes();
     const hmT = (min) => String(Math.floor(min / 60)).padStart(2, "0") + "h" + String(min % 60).padStart(2, "0");
     if (absentsJour.has(currentAgent)) return { titre: "Tu es noté(e) absent(e) aujourd'hui", detail: "Contacte le RDS si c'est une erreur." };
+    const avc = (histo.ajust || []).find((a) => a.type === "avance" && a.nom === currentAgent && a.jour === jourAujStr && a.debut > 0);
+    const pAv = parseShiftCode(String(planningToday[currentAgent] || "").trim());
+    if (avc && (pAv && pAv.hours > 0 || renfortsJour.some((r) => r.nom === currentAgent))) {
+      if (Date.now() >= avc.debut - 30 * 6e4) return null;
+      const h = (ms) => {
+        const x = new Date(ms);
+        return hmT(x.getHours() * 60 + x.getMinutes());
+      };
+      return { titre: "Tu pourras te connecter à " + h(avc.debut - 30 * 6e4), detail: "Ta prise de service est avancée à " + h(avc.debut) + "." };
+    }
     const rf = renfortsJour.find((r) => r.nom === currentAgent);
     if (rf) return nowMin < rf.startMin - 30 ? { titre: "Tu pourras te connecter à " + hmT(rf.startMin - 30), detail: "Renfort prévu à " + hmT(rf.startMin) + "." } : null;
     const code = String(planningToday[currentAgent] || "").trim();
