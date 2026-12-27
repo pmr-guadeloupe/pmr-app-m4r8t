@@ -4242,7 +4242,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.149";
+const AFFICHAGE_VERSION = "3.150";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -13042,6 +13042,121 @@ function FlightDispatchOverviewPanel({ flightAutoAgents, flightAgentOverrides, a
     if (fm && onGoToFlight) onGoToFlight(fm.flight, fm.kind);
   }, style: { marginTop: 6, background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", fontSize: 12, cursor: "pointer", fontFamily: "inherit" } }, "Aller au vol")))));
 }
+const SD_BLANC = { background: "#fff", color: "#7A3F00", border: "none", borderRadius: 8, fontWeight: 800, fontFamily: "inherit", cursor: "pointer" };
+const SD_BORD = { background: "transparent", color: "#fff", border: "1.5px solid #fff", borderRadius: 8, padding: "7px 14px", minHeight: 38, fontWeight: 800, fontSize: 13, fontFamily: "inherit", cursor: "pointer" };
+function sdJour(n) {
+  const d = /* @__PURE__ */ new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function sdIso(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function sdCourt(d) {
+  return d.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" });
+}
+function sdLibelle(iso) {
+  if (iso === "NON") return "aucune fiche";
+  const i = [0, 1, 2].findIndex((n) => sdIso(sdJour(n)) === iso);
+  return (i >= 0 ? ["aujourd'hui", "demain", "après-demain"][i] + ", " : "") + sdCourt(/* @__PURE__ */ new Date(iso + "T12:00:00"));
+}
+function MailSansDate({ sd, boite }) {
+  const [autre, setAutre] = useState(false);
+  const [date, setDate] = useState("");
+  const [voir, setVoir] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const [fait, setFait] = useState(null);
+  const chg = sd.changer ? sd.reponses.find((x) => x.id === sd.changer) : null;
+  const m = chg || (fait ? null : sd.attente[0]);
+  const idM = m && m.id;
+  useEffect(() => {
+    setAutre(false);
+    setDate("");
+    setVoir(false);
+    setErreur("");
+  }, [idM]);
+  const cadre = { position: "relative", zIndex: 1, background: "#B35F00", color: "#fff", padding: "12px 16px", fontFamily: "'Space Grotesk', sans-serif" };
+  const nbT = (x) => x.n + " PMR";
+  const choisir = async (d) => {
+    if (occupe) return;
+    setOccupe(true);
+    setErreur("");
+    const r = await appelRobot({ action: "sansdate_choisir", id: m.id, d, changer: !!chg });
+    setOccupe(false);
+    if (r.erreur) {
+      setErreur(r.erreur);
+      return;
+    }
+    const jour = r.choix ? r.choix.d : d;
+    setFait({ m, d: jour, par: r.deja && r.choix ? r.choix.par : "", etat: r.deja || jour === "NON" && !chg ? "ok" : "creation" });
+    sd.repondu(m, r.choix || { d: jour });
+    if (!r.deja && !(jour === "NON" && !chg)) {
+      const c = await appelRobot({ action: "sansdate_creer" });
+      setFait((x) => x && x.m.id === m.id ? { ...x, etat: c.erreur ? "retard" : "ok" } : x);
+      window.dispatchEvent(new CustomEvent("pmr-recharger"));
+    }
+  };
+  if (!m) {
+    if (!fait) return null;
+    const txt = fait.par ? "Déjà fait par " + fait.par + " : " + sdLibelle(fait.d) : fait.d === "NON" ? "Aucune fiche pour ce mail" : fait.etat === "creation" ? "Création des fiches pour " + sdLibelle(fait.d) + "…" : fait.etat === "retard" ? "Jour enregistré (" + sdLibelle(fait.d) + ") : les fiches arrivent dans quelques minutes" : "✓ " + nbT(fait.m) + " : " + sdLibelle(fait.d);
+    return React.createElement("div", { className: "pmr-sd", style: { ...cadre, background: fait.d === "NON" ? "#5F5E5A" : "#1B7A41", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } }, React.createElement("div", { role: "status", style: { flex: "1 1 200px", fontWeight: 800, fontSize: 15 } }, txt), fait.etat !== "creation" && React.createElement("button", { onClick: () => {
+      sd.setChanger(fait.m.id);
+      setFait(null);
+    }, style: SD_BORD }, "Changer le jour"), fait.etat !== "creation" && React.createElement("button", { onClick: () => setFait(null), style: { ...SD_BLANC, padding: "7px 18px", minHeight: 38, fontSize: 13 } }, "OK"));
+  }
+  const recu = new Date(m.recu), ecart = Math.round((sdJour(0) - new Date(recu.getFullYear(), recu.getMonth(), recu.getDate(), 12)) / 864e5);
+  const quand = (ecart === 0 ? "aujourd'hui" : ecart === 1 ? "hier" : "le " + recu.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })) + " à " + recu.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const bt = (titre, sous, clic) => React.createElement("button", { key: titre, disabled: occupe, onClick: clic, style: { ...SD_BLANC, flex: "1 1 120px", minHeight: 48, padding: "8px 10px", fontSize: 14, lineHeight: 1.25, opacity: occupe ? 0.6 : 1 } }, titre, React.createElement("br", null), React.createElement("span", { style: { fontWeight: 600, fontSize: 12 } }, sous));
+  const mb = (boite && boite.mails || []).find((x) => x.id === m.id);
+  return React.createElement(
+    "div",
+    { className: "pmr-sd", role: "alert", style: cadre },
+    React.createElement("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, fontWeight: 800, fontSize: 16 } }, React.createElement("span", null, chg ? "Changer le jour" : "⚠ Mail sans date de vol"), !chg && sd.attente.length > 1 && React.createElement("span", { style: { fontSize: 13 } }, "1 sur " + sd.attente.length)),
+    React.createElement("div", { style: { marginTop: 6, fontSize: 14, fontWeight: 700 } }, [m.cie, (m.vols || []).join(" / "), nbT(m)].filter(Boolean).join(" · ")),
+    React.createElement("div", { style: { marginTop: 2, fontSize: 13.5, fontWeight: 500, wordBreak: "break-word" } }, "Objet : « " + (m.sujet || "sans objet") + " » · reçu " + quand),
+    React.createElement("div", { style: { marginTop: 10, fontSize: 14.5, fontWeight: 800 } }, "Ces PMR sont pour quel jour ?"),
+    React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 } }, ["Aujourd'hui", "Demain", "Après-demain"].map((x, i) => bt(x, sdCourt(sdJour(i)), () => choisir(sdIso(sdJour(i))))), bt("Autre date", "calendrier", () => setAutre((v) => !v))),
+    autre && React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 } }, React.createElement("input", { type: "date", "aria-label": "Date des vols", value: date, min: sdIso(sdJour(0)), max: sdIso(sdJour(90)), onChange: (e) => setDate(e.target.value), style: { minHeight: 42, borderRadius: 8, border: "none", padding: "0 10px", fontSize: 15, fontFamily: "inherit", background: "#fff", color: "#2A1600", colorScheme: "light" } }), React.createElement("button", { disabled: !date || occupe, onClick: () => choisir(date), style: { ...SD_BLANC, minHeight: 42, padding: "0 18px", fontSize: 14, opacity: date ? 1 : 0.6 } }, "Valider")),
+    React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 } }, React.createElement("button", { onClick: () => setVoir((v) => !v), style: SD_BORD }, voir ? "Fermer le mail" : "Voir le mail"), React.createElement("button", { disabled: occupe, onClick: () => choisir("NON"), style: SD_BORD }, "Ne pas créer de fiche"), chg && React.createElement("button", { onClick: () => sd.setChanger(null), style: SD_BORD }, "Annuler")),
+    occupe && React.createElement("div", { style: { marginTop: 8, fontSize: 13.5, fontWeight: 700 } }, "Enregistrement…"),
+    erreur && React.createElement("div", { style: { marginTop: 8, fontSize: 13.5, fontWeight: 800 } }, "⚠ " + erreur),
+    voir && React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 280, overflow: "auto", background: "#fff", color: "#1E1E1E", borderRadius: 8, padding: 10, fontSize: 13, margin: "8px 0 0", fontFamily: "inherit" } }, m.texte || mb && mb.texte || "(mail sans texte : voir l'onglet Boîte mail)")
+  );
+}
+function useSansDate(actif) {
+  const [d, setD] = useState({ attente: [], reponses: [] });
+  const [changer, setChanger] = useState(null);
+  useEffect(() => {
+    if (!actif) {
+      setD({ attente: [], reponses: [] });
+      return void 0;
+    }
+    let vivant = true;
+    const lire = () => appelRobot({ action: "sansdate_liste" }).then((r) => {
+      if (vivant && r && r.ok && r.connu) setD({ attente: r.attente || [], reponses: r.reponses || [] });
+    });
+    const ouvrir = (e) => {
+      setChanger(e.detail);
+      window.scrollTo(0, 0);
+    };
+    const t0 = setTimeout(lire, 5e3), t = setInterval(lire, 60 * 1e3);
+    window.addEventListener("pmr-sd-changer", ouvrir);
+    return () => {
+      vivant = false;
+      clearTimeout(t0);
+      clearInterval(t);
+      window.removeEventListener("pmr-sd-changer", ouvrir);
+    };
+  }, [actif]);
+  const repondu = (m, choix) => {
+    setChanger(null);
+    setD((x) => ({ attente: x.attente.filter((y) => y.id !== m.id), reponses: [...x.reponses.filter((y) => y.id !== m.id), { ...m, choix }] }));
+  };
+  if (typeof window !== "undefined") window.__pmrSD = d.reponses;
+  return { ...d, changer, setChanger, repondu };
+}
 function useBoiteMail(jours) {
   const [mails, setMails] = useState([]);
   const [erreur, setErreur] = useState("");
@@ -13136,7 +13251,10 @@ function MailboxView({ boite }) {
   return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 } }, puce("verifier", `⚠️ À vérifier (${nb("verifier")})`), puce("ok", `✅ Traités (${nb("ok")})`), puce("verifie", `☑️ Vérifiés (${nb("verifie")})`), puce("ignore", `➖ Sans rapport (${nb("ignore")})`), /* @__PURE__ */ React.createElement("button", { onClick: recharger, style: { marginLeft: "auto", background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 10px", fontSize: 12.5, cursor: "pointer" } }, charge ? "Chargement…" : "↻ Actualiser")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 12 } }, /* @__PURE__ */ React.createElement("input", { type: "search", value: recherche, onChange: (ev) => setRecherche(ev.target.value), placeholder: "🔍 Rechercher un vol (AF617) ou un passager (LEBLANC)…", style: { flex: 1, boxSizing: "border-box", background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "9px 12px", fontSize: 14 } }), enRecherche && /* @__PURE__ */ React.createElement("button", { onClick: () => setRecherche(""), style: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "8px 10px", fontSize: 13, cursor: "pointer" } }, "Effacer")), enRecherche && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setPorteeTous(true), style: { background: porteeTous ? "#4FA3D1" : "var(--bg-surface)", color: porteeTous ? "var(--bg-page)" : "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 16, padding: "5px 11px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Tous les mails"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPorteeTous(false), style: { background: !porteeTous ? "#4FA3D1" : "var(--bg-surface)", color: !porteeTous ? "var(--bg-page)" : "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 16, padding: "5px 11px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, "Cet onglet seulement"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, visibles.length, " mail(s) trouvé(s)")), erreur && /* @__PURE__ */ React.createElement("div", { style: { color: "#E5604D", fontSize: 13, marginBottom: 8 } }, "Boîte mail indisponible : ", erreur), !erreur && !charge && visibles.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--text-muted)", fontSize: 13.5, padding: 24, textAlign: "center", background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)" } }, "Aucun mail dans cette liste."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, visibles.map((m) => {
     const st = STATUT_MAIL[m.statut] || STATUT_MAIL.ok;
     const est = ouvert === m.id;
-    return /* @__PURE__ */ React.createElement("div", { key: m.id, style: { background: "var(--bg-surface)", border: `1px solid ${est ? st.couleur : "var(--border-color)"}`, borderLeft: `4px solid ${st.couleur}`, borderRadius: 8 } }, /* @__PURE__ */ React.createElement("div", { onClick: () => ouvrir(m), style: { padding: "8px 12px", cursor: "pointer", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 15 } }, st.icone), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)", minWidth: 105 } }, m.date.slice(8, 10), "/", m.date.slice(5, 7), " ", m.date.slice(11)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13.5, fontWeight: 600, flex: 1, minWidth: 160 } }, m.sujet), (m.statut === "ok" || m.statut === "verifie") && m.trouves > 0 && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, m.fiches > 0 ? `${m.fiches} fiche(s)` : "passagers déjà connus"), m.note && /* @__PURE__ */ React.createElement("span", { title: m.note, style: { fontSize: 13 } }, "📝")), est && /* @__PURE__ */ React.createElement("div", { style: { padding: "0 12px 12px" } }, m.raison && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: st.couleur, fontWeight: 600, marginBottom: 6 } }, m.raison), m.pj && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 8 } }, pdfs[m.id] && pdfs[m.id].charge && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-secondary)" } }, "Chargement du PDF…"), pdfs[m.id] && pdfs[m.id].erreur && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "#E5604D" } }, "PDF indisponible : ", pdfs[m.id].erreur, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => chargerPdf(m), style: { marginLeft: 6, cursor: "pointer" } }, "Réessayer")), pdfs[m.id] && pdfs[m.id].urls && pdfs[m.id].urls.map((u, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { marginBottom: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, marginBottom: 4 } }, "📄 ", u.nom, " · ", /* @__PURE__ */ React.createElement("a", { href: u.url, target: "_blank", rel: "noreferrer", style: { color: "#4FA3D1" } }, "Ouvrir en grand")), /* @__PURE__ */ React.createElement("iframe", { title: u.nom, src: u.url, style: { width: "100%", height: 460, border: "1px solid var(--border-color)", borderRadius: 6, background: "#fff" } })))), /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflow: "auto", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 12, margin: "0 0 8px" } }, m.texte || "(texte non enregistré : mail non retenu par le robot)"), /* @__PURE__ */ React.createElement("textarea", { value: note, onChange: (e) => setNote(e.target.value), placeholder: "Annotation (ex. : vérifié avec le chef d'équipe, à contrôler sur le papier…)", rows: 2, style: { width: "100%", boxSizing: "border-box", background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 13 } }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => sauver(m, false), style: { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Enregistrer la note"), m.verifie ? /* @__PURE__ */ React.createElement("button", { onClick: () => sauver(m, false), style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Remettre « à vérifier »") : /* @__PURE__ */ React.createElement("button", { onClick: () => sauver(m, true), style: { background: "#4FC7B0", color: "#111", border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Marquer comme vérifié"), msg && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, msg), m.quand && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, "Dernière note : ", m.quand))));
+    return /* @__PURE__ */ React.createElement("div", { key: m.id, style: { background: "var(--bg-surface)", border: `1px solid ${est ? st.couleur : "var(--border-color)"}`, borderLeft: `4px solid ${st.couleur}`, borderRadius: 8 } }, /* @__PURE__ */ React.createElement("div", { onClick: () => ouvrir(m), style: { padding: "8px 12px", cursor: "pointer", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 15 } }, st.icone), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)", minWidth: 105 } }, m.date.slice(8, 10), "/", m.date.slice(5, 7), " ", m.date.slice(11)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13.5, fontWeight: 600, flex: 1, minWidth: 160 } }, m.sujet), (m.statut === "ok" || m.statut === "verifie") && m.trouves > 0 && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)" } }, m.fiches > 0 ? `${m.fiches} fiche(s)` : "passagers déjà connus"), m.note && /* @__PURE__ */ React.createElement("span", { title: m.note, style: { fontSize: 13 } }, "📝")), est && /* @__PURE__ */ React.createElement("div", { style: { padding: "0 12px 12px" } }, (() => {
+      const c = (window.__pmrSD || []).find((x) => x.id === m.id);
+      return c ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 8, fontSize: 13.5, fontWeight: 700, color: "var(--text-primary)" } }, "Jour choisi : ", sdLibelle(c.choix.d), c.choix.par ? " (par " + c.choix.par + ")" : "", /* @__PURE__ */ React.createElement("button", { onClick: () => window.dispatchEvent(new CustomEvent("pmr-sd-changer", { detail: m.id })), style: { background: "var(--bg-surface)", color: "#4FA3D1", border: "1px solid #4FA3D1", borderRadius: 8, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" } }, "Changer le jour")) : null;
+    })(), m.raison && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: st.couleur, fontWeight: 600, marginBottom: 6 } }, m.raison), m.pj && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 8 } }, pdfs[m.id] && pdfs[m.id].charge && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-secondary)" } }, "Chargement du PDF…"), pdfs[m.id] && pdfs[m.id].erreur && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "#E5604D" } }, "PDF indisponible : ", pdfs[m.id].erreur, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => chargerPdf(m), style: { marginLeft: 6, cursor: "pointer" } }, "Réessayer")), pdfs[m.id] && pdfs[m.id].urls && pdfs[m.id].urls.map((u, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { marginBottom: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, marginBottom: 4 } }, "📄 ", u.nom, " · ", /* @__PURE__ */ React.createElement("a", { href: u.url, target: "_blank", rel: "noreferrer", style: { color: "#4FA3D1" } }, "Ouvrir en grand")), /* @__PURE__ */ React.createElement("iframe", { title: u.nom, src: u.url, style: { width: "100%", height: 460, border: "1px solid var(--border-color)", borderRadius: 6, background: "#fff" } })))), /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260, overflow: "auto", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 12, margin: "0 0 8px" } }, m.texte || "(texte non enregistré : mail non retenu par le robot)"), /* @__PURE__ */ React.createElement("textarea", { value: note, onChange: (e) => setNote(e.target.value), placeholder: "Annotation (ex. : vérifié avec le chef d'équipe, à contrôler sur le papier…)", rows: 2, style: { width: "100%", boxSizing: "border-box", background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 13 } }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => sauver(m, false), style: { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Enregistrer la note"), m.verifie ? /* @__PURE__ */ React.createElement("button", { onClick: () => sauver(m, false), style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Remettre « à vérifier »") : /* @__PURE__ */ React.createElement("button", { onClick: () => sauver(m, true), style: { background: "#4FC7B0", color: "#111", border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Marquer comme vérifié"), msg && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, msg), m.quand && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, "Dernière note : ", m.quand))));
   })));
 }
 function usePlanningMail(actif) {
@@ -20349,7 +20467,11 @@ function PMRAgentApp() {
     };
     charger();
     const minuterie = setInterval(charger, 3 * 60 * 1e3);
-    return () => clearInterval(minuterie);
+    window.addEventListener("pmr-recharger", charger);
+    return () => {
+      clearInterval(minuterie);
+      window.removeEventListener("pmr-recharger", charger);
+    };
   }, []);
   const [workloadAgent, setWorkloadAgent] = useState(null);
   const [timeLogs, setTimeLogs] = useState(() => loadAppBackup()?.timeLogs || seedTimeLogs);
@@ -21228,6 +21350,7 @@ function PMRAgentApp() {
   const [roleTab, setRoleTab] = useState("today");
   const [rdsTab, setRdsTab] = useState("overview");
   const boiteMail = useBoiteMail(3);
+  const sansDate = useSansDate(currentRole === "rds" || currentRole === "chef");
   const nbMailsAVerifier = boiteMail.mails.filter((m) => m.statut === "verifier" || m.statut === "sansnom").length;
   const nbEmbarq = requests.filter((r) => r.kind === "departure" && r.phase === "boarding" && (r.status === "waiting" || r.status === "assigned") && !r.noShow && !r.infoClosed && r.time && dayKeyLocal(new Date(r.time)) === dayKeyLocal(/* @__PURE__ */ new Date())).length;
   const planMail = usePlanningMail(currentRole === "rds" || !!session && (currentRole === "chef" || currentRole === "agent"));
@@ -23065,7 +23188,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (!mm) return /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11.5, color: "var(--text-muted)" } }, "Mail non retrouvé dans la boîte (trop ancien ou pas encore chargé).");
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => setMailOuvert(mailOuvert === k ? null : k), style: { marginTop: 2, background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 7, padding: "6px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, mailOuvert === k ? "Fermer le mail" : "Lire le mail"), mailOuvert === k && /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 280, overflow: "auto", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: 6, padding: 8, fontSize: 12, marginTop: 6 } }, (mm.sujet ? mm.sujet + "\n\n" : "") + (mm.texte || "(mail sans texte : voir la pièce jointe dans l'onglet Boîte mail)")));
   })()))))), (currentRole === "rds" || currentRole === "chef") && (() => {
-    const aVer = (boiteMail.mails || []).filter((m) => m.statut === "verifier" || m.statut === "sansnom");
+    const aVer = (boiteMail.mails || []).filter((m) => (m.statut === "verifier" || m.statut === "sansnom") && !sansDate.attente.some((x) => x.id === m.id) && !sansDate.reponses.some((x) => x.id === m.id));
     if (!aVer.length) return null;
     const allerBoite = () => {
       setShowMailAT(false);
@@ -23166,7 +23289,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   }, title: "Se déconnecter", "aria-label": "Se déconnecter" }, /* @__PURE__ */ React.createElement("svg", { width: "23", height: "23", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M12 3v9" }), /* @__PURE__ */ React.createElement("path", { d: "M6.3 7.3a8 8 0 1 0 11.4 0" }))))), confirmTete && /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, padding: 24, maxWidth: 420, width: "100%", textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.5)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 22, marginBottom: 8 } }, "Te déconnecter ?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, color: "var(--text-secondary)", marginBottom: 18 } }, (currentRole === "chef" || currentRole === "agent") && !estMilena ? "Ta fin de service sera envoyée au RDS." : "Il faudra te reconnecter avec ton mot de passe."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmTete(false), style: { minHeight: 48, borderRadius: 12, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", flex: "1 1 150px", border: "1.5px solid var(--border-color)", background: "var(--bg-surface)", color: "var(--text-primary)" } }, "Annuler"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setConfirmTete(false);
     deconnexion();
-  }, style: { minHeight: 48, borderRadius: 12, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", flex: "1 1 150px", border: "none", background: "#A32D2D", color: "#fff" } }, "Oui")))), menuEntete && /* @__PURE__ */ React.createElement("div", { onClick: () => setMenuEntete(null), style: { position: "fixed", inset: 0, zIndex: 65 } }), /* @__PURE__ */ React.createElement("div", { className: "pmr-hdrbas" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-etat" }, etatSynchro.ok !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { style: etatSynchro.ok ? void 0 : { color: "#D9730D", fontWeight: 800 }, title: "Partage des prises en charge avec les autres appareils (toutes les 30 secondes)" }, etatSynchro.ok ? "Partagé à " + formatTime(etatSynchro.quand) : "Partage en attente"), /* @__PURE__ */ React.createElement("i", null)), lastBackupAt && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { title: "Sauvegarde automatique locale : votre travail est régulièrement enregistré sur cet appareil" }, "Sauvegardé à ", formatTime(lastBackupAt)), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("span", { title: "Version de l'application" }, "Version ", AFFICHAGE_VERSION)), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), currentRole === "agent" && !notifBarre && /* @__PURE__ */ React.createElement(NotifAgent, null), currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: menuEntete === "fiches" ? 66 : "auto" } }, /* @__PURE__ */ React.createElement("button", { className: "pmr-lien" + (menuEntete === "fiches" ? " on" : ""), onClick: () => setMenuEntete(menuEntete === "fiches" ? null : "fiches") }, "Fiches", /* @__PURE__ */ React.createElement(Icon, { name: "chevronDown", size: 13 })), /* @__PURE__ */ React.createElement("div", { ref: (el) => dansEcran(el), onClick: () => setMenuEntete(null), style: { display: menuEntete === "fiches" ? "flex" : "none", right: 0, position: "absolute", top: "calc(100% + 6px)", zIndex: 70, minWidth: 300, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", padding: 8, flexDirection: "column", gap: 8, alignItems: "stretch" } }, currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
+  }, style: { minHeight: 48, borderRadius: 12, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", flex: "1 1 150px", border: "none", background: "#A32D2D", color: "#fff" } }, "Oui")))), menuEntete && /* @__PURE__ */ React.createElement("div", { onClick: () => setMenuEntete(null), style: { position: "fixed", inset: 0, zIndex: 65 } }), (currentRole === "rds" || currentRole === "chef") && !lectureSeule && /* @__PURE__ */ React.createElement(MailSansDate, { sd: sansDate, boite: boiteMail }), /* @__PURE__ */ React.createElement("div", { className: "pmr-hdrbas" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-etat" }, etatSynchro.ok !== null && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { style: etatSynchro.ok ? void 0 : { color: "#D9730D", fontWeight: 800 }, title: "Partage des prises en charge avec les autres appareils (toutes les 30 secondes)" }, etatSynchro.ok ? "Partagé à " + formatTime(etatSynchro.quand) : "Partage en attente"), /* @__PURE__ */ React.createElement("i", null)), lastBackupAt && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { title: "Sauvegarde automatique locale : votre travail est régulièrement enregistré sur cet appareil" }, "Sauvegardé à ", formatTime(lastBackupAt)), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("span", { title: "Version de l'application" }, "Version ", AFFICHAGE_VERSION)), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }), currentRole === "agent" && !notifBarre && /* @__PURE__ */ React.createElement(NotifAgent, null), currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: menuEntete === "fiches" ? 66 : "auto" } }, /* @__PURE__ */ React.createElement("button", { className: "pmr-lien" + (menuEntete === "fiches" ? " on" : ""), onClick: () => setMenuEntete(menuEntete === "fiches" ? null : "fiches") }, "Fiches", /* @__PURE__ */ React.createElement(Icon, { name: "chevronDown", size: 13 })), /* @__PURE__ */ React.createElement("div", { ref: (el) => dansEcran(el), onClick: () => setMenuEntete(null), style: { display: menuEntete === "fiches" ? "flex" : "none", right: 0, position: "absolute", top: "calc(100% + 6px)", zIndex: 70, minWidth: 300, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.35)", padding: 8, flexDirection: "column", gap: 8, alignItems: "stretch" } }, currentRole === "rds" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { role: "button", tabIndex: 0, onClick: () => {
     const el = document.getElementById("import-fiches-pmr");
     if (el) el.click();
   }, style: {
