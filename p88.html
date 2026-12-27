@@ -735,6 +735,47 @@ function suiviLu(histo, ov, kv, nom, lusLocal) {
   }
   return out;
 }
+const HC_PASSE = {};
+function recolterHC(items) {
+  (items || []).forEach((it) => {
+    const m = String(it && it.k).match(/^D\|(\d{4}-\d{2}-\d{2})$/);
+    if (!m) return;
+    try {
+      const o = JSON.parse(it.j), g = {};
+      Object.keys(o || {}).forEach((k) => {
+        if (k.indexOf("LU|QHC|") === 0 || k.indexOf("LU|HCA|") === 0) g[k] = o[k];
+      });
+      HC_PASSE[m[1]] = g;
+    } catch (e) {
+    }
+  });
+}
+function avecAttente(ov, nom, lusLocal) {
+  const auj = todayDateKey(), jours = Object.keys(HC_PASSE).filter((j) => j !== auj);
+  if (!nom || !jours.length) return ov;
+  const lus = {};
+  let out = ov;
+  jours.forEach((j) => Object.keys(HC_PASSE[j]).forEach((k) => {
+    if (k.indexOf("LU|HCA|") === 0) lus[k] = [...lus[k] || [], ...HC_PASSE[j][k] || []];
+  }));
+  jours.forEach((j) => Object.keys(HC_PASSE[j]).forEach((k) => {
+    if (k.indexOf("LU|QHC|") !== 0) return;
+    (HC_PASSE[j][k] || []).forEach((e) => {
+      const t = String(e).split("@"), q = t[0].split("~");
+      if (q.length < 3 || q[3] === "R" || q[0] !== nom || ((out || {})[k] || []).includes(e)) return;
+      const suite = k.slice(7) + "|" + (Number(t[1]) || 0) + "|" + q[1];
+      if (heureLu(ov, "HCA", suite, nom, lusLocal) || heureLu(lus, "HCA", suite, nom, {})) return;
+      if (out === ov) out = { ...ov || {} };
+      out[k] = [...out[k] || [], e];
+    });
+  }));
+  return out;
+}
+function titreHC(detail) {
+  if (/^PF /.test(detail || "")) return "PF modifié";
+  const p = String(detail || "").split(", ");
+  return p.every((x) => / ajoutée$/.test(x)) ? "Heure ajoutée" : "Heure corrigée";
+}
 function pfAnnulesDe(ov, nom, lusLocal) {
   const out = [];
   if (nom) Object.keys(ov || {}).forEach((k) => {
@@ -747,9 +788,9 @@ function pfAnnulesDe(ov, nom, lusLocal) {
       out.push({ id: "PFA|" + suite, t: ms, kind: kv.slice(p + 1), flight, titre: "PF annulé sur le vol " + flight, detail: pax + " · Annulé par " + (t[2] === "R" ? "le RDS" : "le chef d'équipe"), lu: heureLu(ov, "PFA", suite, nom, lusLocal) });
     });
   });
-  if (nom) heuresCorrigees(ov).filter((x) => x.agent === nom).forEach((x) => {
+  if (nom) heuresCorrigees(ov).filter((x) => x.agent === nom && !x.rds).forEach((x) => {
     const suite = x.kv + "|" + x.t + "|" + x.pax;
-    out.push({ id: "HCA|" + suite, t: x.t, kind: x.kind, flight: x.flight, titre: "Heure corrigée sur le vol " + x.flight, detail: x.pax + " · " + x.detail + " · Corrigée par le chef d'équipe" + (x.chef ? " " + x.chef : ""), lu: heureLu(ov, "HCA", suite, nom, lusLocal) });
+    out.push({ id: "HCA|" + suite, t: x.t, kind: x.kind, flight: x.flight, titre: titreHC(x.detail) + " sur le vol " + x.flight, detail: (new Date(x.t).toDateString() !== (/* @__PURE__ */ new Date()).toDateString() ? "Le " + new Date(x.t).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " · " : "") + x.pax + " · " + x.detail + " · Par le chef d'équipe" + (x.chef ? " " + x.chef : ""), lu: heureLu(ov, "HCA", suite, nom, lusLocal) });
   });
   return out;
 }
@@ -761,7 +802,7 @@ function heuresCorrigees(ov) {
     (ov[k] || []).forEach((e) => {
       const t = String(e).split("@"), q = t[0].split("~");
       if (q.length < 3) return;
-      out.push({ id: "HC|" + kv + "|" + t[1] + "|" + t[0], kv, type: "HC", t: Number(t[1]) || 0, flight: kv.slice(0, p), kind: kv.slice(p + 1), agent: q[0], pax: q[1], detail: q[2], chef: t[3] || "" });
+      out.push({ id: "HC|" + kv + "|" + t[1] + "|" + t[0], kv, type: "HC", t: Number(t[1]) || 0, flight: kv.slice(0, p), kind: kv.slice(p + 1), agent: q[0], pax: q[1], detail: q[2], rds: q[3] === "R", chef: t[3] || "" });
     });
   });
   return out;
@@ -4196,7 +4237,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.144";
+const AFFICHAGE_VERSION = "3.145";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11748,6 +11789,7 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
     else if (m.status === "in_progress") retour = () => dep && m.phase === "boarding" ? rp.onEditMission(m.id, { status: "waiting", assignedAt: null, startedAt: null }) : rp.onCancel(m.id);
     else if (m.status === "done") retour = () => rp.onEditMission(m.id, { status: "in_progress", doneAt: null, seatOnly: false, finPorteAvion: false, decharge: null });
   }
+  if (retour && who.role === "agent" && !dernierMien(m, who.nom)) retour = null;
   let actions = null;
   if (m.noShow) actions = null;
   else if (m.status === "done") actions = stcr ? /* @__PURE__ */ React.createElement("span", { style: { color: "#2BA84A", fontWeight: 800, fontSize: 13 } }, "✔ Fin de prise en charge") : null;
@@ -12267,19 +12309,25 @@ function etapesPec(r, ens) {
   const pose = (i, v, a, f) => {
     if (v && !et[i]) et[i] = { v, a, f };
   };
+  const pfA = agentPF(r), pfT = r.pfAt != null ? r.pfAt : r.firstDoneAt, fauxS = pfA && (r.pfAt == null || r.firstDoneAt != null && Math.abs(r.firstDoneAt - r.pfAt) < 5e3);
   ens.forEach((e) => {
+    if (e.label === "Passage facilité" && pfA) return;
     if (e.label === "Passage facilité") pose(0, e.pickup, e.agent, r.pfAt != null ? "pfAt" : "firstDoneAt");
     else if (!dep) {
       pose(0, e.pickup, e.agent, e.fp);
       pose(1, e.end, e.agent, e.fe);
     } else if (e.label === "Départ") {
       pose(0, e.pickup, e.agent, r.hallAssignedAt != null ? "hallAssignedAt" : "assignedAt");
-      pose(1, e.end, e.agent, "firstDoneAt");
+      if (!fauxS) pose(1, e.end, e.agent, "firstDoneAt");
     } else if (e.label === "Embarquement") {
       if (!e.seatOnly) pose(2, e.pickup, e.agent, "assignedAt");
       pose(3, e.end, e.agent, "doneAt");
     } else pose(2, e.pickup, e.agent, "cardAt");
   });
+  if (pfA) {
+    const i = et.findIndex((x) => !x);
+    if (i >= 0) et[i] = { v: pfT || r.time, a: pfA, pf: true };
+  }
   return et;
 }
 function lignesMesPec(requests, nom) {
@@ -12298,6 +12346,145 @@ function heuresChangees(avant, apres, auteur) {
     (n[x.a] = n[x.a] || []).push(noms[i] + " " + hm(x.v) + " → " + hm(apres[x.f]));
   });
   return Object.keys(n).map((agent) => ({ agent, detail: n[agent].join(", ") }));
+}
+function appliquerEtapes(r, c) {
+  const n = (x) => x ? x.v : null, vide = { startedAt: null, hallAssignedAt: null, firstDoneAt: null, agentPrev: null, cardAt: null, cardAgent: null, seatOnly: false, assignedAt: null, doneAt: null };
+  if (r.kind !== "departure") {
+    const [p, f] = c, b = { ...r, ...vide, sautPhase: false, sortieSeule: false, phase: "planeExit" };
+    if (p && f) return p.a === f.a ? { ...b, status: "done", agent: p.a, assignedAt: p.v, doneAt: f.v } : { ...b, status: "done", agentPrev: p.a, hallAssignedAt: p.v, firstDoneAt: f.v, agent: f.a, assignedAt: f.v, doneAt: f.v };
+    if (p) return { ...b, status: "in_progress", agent: p.a, assignedAt: p.v };
+    if (f) return { ...b, phase: "baggageHall", status: "done", agent: f.a, sautPhase: true, sortieSeule: true, doneAt: f.v };
+    return { ...b, status: "waiting" };
+  }
+  const [a, s, e, f] = c, b = { ...r, ...vide };
+  if (!f) Object.assign(b, { finPorteAvion: false, decharge: null });
+  if (a && !s && !e && !f) return { ...b, phase: "hall", status: "in_progress", agent: a.a, assignedAt: a.v };
+  Object.assign(b, { phase: "boarding", hallAssignedAt: n(a), agentPrev: a ? a.a : null, firstDoneAt: n(s) });
+  if (e && f) return e.a === f.a ? { ...b, status: "done", agent: e.a, assignedAt: e.v, doneAt: f.v } : { ...b, status: "done", cardAt: e.v, cardAgent: e.a, agent: f.a, assignedAt: f.v, doneAt: f.v, seatOnly: true };
+  if (e) return { ...b, status: "in_progress", agent: e.a, assignedAt: e.v };
+  if (f) return { ...b, status: "done", agent: f.a, assignedAt: f.v, doneAt: f.v, seatOnly: true };
+  return { ...b, status: "waiting" };
+}
+function dernierMien(r, nom) {
+  if (r.passageFacilite && !r.noShow) return !r.pfAgent || r.pfAgent === nom;
+  const der = etapesPec(r, buildLogEntriesForRequest(r)).filter(Boolean).pop();
+  return !der || !der.a || der.a === nom;
+}
+function annulerSien(r, nom) {
+  const c = etapesPec(r, buildLogEntriesForRequest(r)), dep = r.kind === "departure";
+  if (!c.some(Boolean) || !dernierMien(r, nom)) return r;
+  if (dep && r.type === "STCR") return { ...r, status: "waiting", assignedAt: null, doneAt: null };
+  const embarq = dep && (c[2] || c[3]), bas = embarq ? 2 : 0, haut = dep && !embarq ? 1 : c.length - 1;
+  for (let i = haut; i >= bas; i--) {
+    if (!c[i]) continue;
+    if (c[i].a && c[i].a !== nom) break;
+    c[i] = null;
+  }
+  const x = appliquerEtapes(r, c);
+  return dep && !embarq ? { ...x, phase: "hall" } : x;
+}
+function diffEtapes(r0, r1) {
+  const A = etapesPec(r0, buildLogEntriesForRequest(r0)), B = etapesPec(r1, buildLogEntriesForRequest(r1)), n = {}, hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const court = (a) => abbreviateAgentName(a) || "?";
+  if (r1.passageFacilite) {
+    const x = r0.pfAgent, y = r1.pfAgent;
+    if (!y || x === y) return [];
+    return [{ agent: y, detail: x ? "PF à la place de " + court(x) : "PF attribué" }, ...x ? [{ agent: x, detail: "PF donné à " + court(y) }] : []];
+  }
+  const noms = r1.kind === "departure" ? ["Accueil", "Salle / salon", "Début embarq.", r1.finPorteAvion ? "Fin porte avion" : "Fin au siège"] : ["Prise en charge avion", "Fin d'assistance"];
+  const dire = (a, t) => {
+    if (a) (n[a] = n[a] || []).push(t);
+  };
+  B.forEach((y, i) => {
+    const x = A[i];
+    if (!y) return;
+    if (!x) dire(y.a, noms[i] + " " + hm(y.v) + " ajoutée");
+    else if (x.a !== y.a) {
+      dire(y.a, noms[i] + " " + hm(y.v) + " à la place de " + (abbreviateAgentName(x.a) || "?"));
+      dire(x.a, noms[i] + " " + hm(x.v) + " donnée à " + abbreviateAgentName(y.a));
+    } else if (hm(x.v) !== hm(y.v)) dire(y.a, noms[i] + " " + hm(x.v) + " → " + hm(y.v));
+  });
+  return Object.keys(n).map((agent) => ({ agent, detail: n[agent].join(", ") }));
+}
+function listeNoms(l) {
+  const t = ["au RDS", ...l.map((x) => "à " + x)];
+  return t.length < 2 ? t[0] : t.slice(0, -1).join(", ") + " et " + t[t.length - 1];
+}
+function PecEdition({ r, et, dep, tel, NOMS, noms, bande, petit, onFini, onFermer }) {
+  const hhmm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const pf = !!r.passageFacilite, simple = dep && r.type === "STCR";
+  const pf0 = simple && et[0] && "agent";
+  const [qPf, setQPf] = useState(r.pfAgent || "");
+  const [c, setC] = useState(() => et.map((x) => ({ h: x ? hhmm(x.v) : "", a: x ? x.a || "" : "" })));
+  const [err, setErr] = useState("");
+  const maj = (i, q) => setC((o) => o.map((y, k) => k === i || q.a !== void 0 && dep && !simple && i < 2 && k < 2 && (k === i || y.h) ? { ...y, ...k === i ? q : { a: q.a } } : y));
+  const montre = (i) => !simple || !!(et[i] && et[i].f);
+  const liste = Array.from(new Set([...noms, r.pfAgent, ...et.map((x) => x && x.a)].filter(Boolean))).sort((a, b) => abbreviateAgentName(a).localeCompare(abbreviateAgentName(b), "fr"));
+  const envoyer = (detail) => {
+    window.dispatchEvent(new CustomEvent("pmr-etapes", { detail }));
+    if (detail.ok) onFini(detail.chef, detail.avertis || []);
+    else setErr("Modification impossible.");
+  };
+  const validerPF = () => {
+    if (!qPf) return setErr("Choisissez l'agent.");
+    if (qPf === r.pfAgent) return onFermer();
+    envoyer({ id: r.id, pfAgent: qPf });
+  };
+  const valider = () => {
+    const cib = [];
+    let prec = null, change = false;
+    const ref0 = (et.find(Boolean) || {}).v || r.time;
+    for (let i = 0; i < et.length; i++) {
+      const x = et[i], y = c[i];
+      if (!montre(i)) {
+        cib.push(x ? { v: x.v, a: x.a } : null);
+        if (x) prec = x.v;
+        continue;
+      }
+      if (!y.h && !x) {
+        if (y.a && !(dep && i === 1)) return setErr(NOMS[i] + " : mettez aussi l'heure.");
+        cib.push(null);
+        continue;
+      }
+      if (!y.h) return setErr("Pour retirer une heure, utilisez la flèche rouge.");
+      const m = /^(\d{1,2}):(\d{2})$/.exec(y.h);
+      if (!m || +m[1] > 23 || +m[2] > 59) return setErr(NOMS[i] + " : heure invalide.");
+      const qui = y.a || dep && i === 1 && c[0].a || "";
+      if (!qui) return setErr(NOMS[i] + " : choisissez l'agent.");
+      let v = x ? x.v : null;
+      if (!x || hhmm(x.v) !== y.h) {
+        const d = new Date(x ? x.v : prec || ref0);
+        d.setHours(+m[1], +m[2], 0, 0);
+        v = d.getTime();
+        if (prec != null && prec - v > 12 * 36e5) v += 864e5;
+      }
+      if (v > Date.now()) return setErr(NOMS[i] + " : cette heure n'est pas encore passée.");
+      if (prec != null && v <= prec) {
+        if (Math.floor(v / 6e4) < Math.floor(prec / 6e4) && (!x || v !== x.v || change)) return setErr(NOMS[i] + " ne peut pas être avant " + hhmm(prec) + ".");
+        if (!x || v !== x.v || change) v = prec + 3e3;
+      }
+      if (!x || x.v !== v || x.a !== qui) change = true;
+      cib.push({ v: Math.min(v, Date.now()), a: qui });
+      prec = v;
+    }
+    if (!change) return onFermer();
+    if (dep && !simple) {
+      if (cib[1] && !cib[0]) return setErr("Mettez aussi l'heure Accueil.");
+      if (cib[0] && !cib[1] && (cib[2] || cib[3]) && !(et[0] && (et[2] || et[3]))) return setErr("Mettez aussi l'heure Salle / salon.");
+    }
+    envoyer({ id: r.id, cib, simple, pf0, champs: et.map((x) => x && x.f) });
+  };
+  const h = { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, fontWeight: 700, width: "100%", boxSizing: "border-box", minHeight: tel ? 38 : 42 };
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pecedit", style: bande }, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(" + (tel ? 2 : et.length) + ", minmax(0, " + (tel ? "1fr" : "190px") + "))", gap: 10 } }, pf ? /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: tel ? 12 : 13, fontWeight: 700, color: "var(--text-secondary)" } }, "PF fait par"), /* @__PURE__ */ React.createElement("select", { "aria-label": "PF : agent", value: qPf, onChange: (ev) => {
+    setErr("");
+    setQPf(ev.target.value);
+  }, style: { ...h, marginTop: 6, padding: "6px 8px", fontSize: 14, fontFamily: "inherit" } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Agent"), liste.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, abbreviateAgentName(n))))) : et.map((x, i) => montre(i) && /* @__PURE__ */ React.createElement("div", { key: i, style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: tel ? 12 : 13, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 4 } }, NOMS[i]), /* @__PURE__ */ React.createElement(HeureClavier, { value: c[i].h, title: NOMS[i], onChange: (ev) => {
+    setErr("");
+    maj(i, { h: ev.target.value, ...dep && !simple && i < 2 && !c[i].a && c[1 - i].a ? { a: c[1 - i].a } : {} });
+  }, style: { ...h, padding: "6px 4px", fontSize: tel ? 15 : 16, textAlign: "center", justifyContent: "center" } }), /* @__PURE__ */ React.createElement("select", { "aria-label": NOMS[i] + " : agent", value: c[i].a, disabled: simple && !(i === 0 && pf0), onChange: (ev) => {
+    setErr("");
+    maj(i, { a: ev.target.value });
+  }, style: { ...h, marginTop: 6, padding: "6px 8px", fontSize: 14, fontFamily: "inherit" } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Agent"), liste.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, abbreviateAgentName(n))))))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: pf ? validerPF : valider, style: { ...petit("#fff", "#13803A"), padding: "0 18px" } }, "Valider"), /* @__PURE__ */ React.createElement("button", { onClick: onFermer, style: { ...petit("var(--text-primary)", "transparent"), padding: "0 14px" } }, "Fermer"), err && /* @__PURE__ */ React.createElement("span", { role: "alert", style: { color: "#C4402F", fontSize: 14, fontWeight: 700 } }, err)));
 }
 function dansEcran(el) {
   if (!el) return;
@@ -12347,80 +12534,41 @@ function usePecTheme() {
   return t;
 }
 const PEC_CAT = { WCHR: ["var(--text-primary)", "var(--bg-highlight)"], WCHS: ["#8A5000", "#FFE7A8"], WCHC: ["#A32D2D", "#FBDDDD"], DEAF: ["#0B5CAD", "#CDEAFE"], BLND: ["#5B34A8", "#E9DFFB"], DPNA: ["#0B6B5B", "#CDF1EA"], MAAS: ["#6B5310", "#F4E9C6"], STCR: ["#8E1F47", "#FADAE5"] };
-function PecLigne({ l, dep, cols, P, tel, mini, nom, onUndo, premier, th }) {
+function PecLigne({ l, dep, cols, P, tel, mini, nom, onUndo, premier, th, equipe }) {
   const { r, et } = l;
   const [mode, setMode] = useState("");
-  const [vals, setVals] = useState([]);
-  const [err, setErr] = useState("");
   const w = typeof window !== "undefined" && window.__pmrWho || {};
   const hhmm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const ref = (et.find(Boolean) || {}).v, memeJour = ref && new Date(ref).toDateString() === (/* @__PURE__ */ new Date()).toDateString();
   const mien = (x) => x && (!nom || x.a === nom) ? x : null;
   const prenom = (x) => !nom && x && x.a ? abbreviateAgentName(x.a) : "";
-  const peut = (x) => !!mien(x) && !!x.f && (w.role === "rds" || memeJour && (w.role === "chef" || x.a === w.nom));
-  const corrigeable = !!w.nom && !window.__pmrRO && !window.__pmrAvant && et.some(peut);
+  const ref = (et.find(Boolean) || {}).v || r.time, memeJour = new Date(ref).toDateString() === (/* @__PURE__ */ new Date()).toDateString();
+  const corrigeable = !!equipe && !!w.nom && !window.__pmrRO && !window.__pmrAvant && (w.role === "rds" || w.role === "chef" && memeJour);
+  const annulable = w.role !== "agent" || dernierMien(r, w.nom);
   const NOMS = dep ? ["Accueil", "Salle / salon", "Début embarq.", r.finPorteAvion ? "Fin porte avion" : "Fin au siège"] : ["Prise en charge avion", "Fin d'assistance"];
-  const ouvrir = () => {
-    setVals(et.map((x) => x ? hhmm(x.v) : ""));
-    setErr("");
-    setMode(mode === "edit" ? "" : "edit");
-  };
-  const enregistrer = () => {
-    const champs = {};
-    let prec = null;
-    for (let i = 0; i < et.length; i++) {
-      const x = et[i];
-      if (!x) continue;
-      let v = x.v;
-      if (peut(x) && vals[i] !== hhmm(x.v)) {
-        const m = /^(\d{1,2}):(\d{2})$/.exec(vals[i] || "");
-        if (!m || +m[1] > 23 || +m[2] > 59) {
-          setErr("Heure invalide.");
-          return;
-        }
-        const d = new Date(x.v);
-        d.setHours(+m[1], +m[2], 0, 0);
-        v = d.getTime();
-        if (v > Date.now()) {
-          setErr("Impossible : une heure dans le futur.");
-          return;
-        }
-      }
-      if (prec != null && v <= prec) {
-        if (Math.floor(v / 6e4) === Math.floor(prec / 6e4)) {
-          if (v !== x.v || Object.keys(champs).length) v = prec + 3e3;
-        } else if (v !== x.v || Object.keys(champs).length) {
-          setErr(peut(x) ? NOMS[i] + " ne peut pas être avant l'étape d'avant (" + hhmm(prec) + ")." : "L'étape suivante a déjà été faite à " + hhmm(v) + ".");
-          return;
-        }
-      }
-      if (v !== x.v) champs[x.f] = Math.min(v, Date.now());
-      prec = v;
-    }
-    if (Object.keys(champs).length) window.dispatchEvent(new CustomEvent("pmr-corriger-champs", { detail: { id: r.id, champs, agentEntree: nom } }));
-    setMode("");
-  };
+  const [avertis, setAvertis] = useState([]);
+  const ouvrir = () => setMode(mode === "edit" ? "" : "edit");
+  useEffect(() => {
+    if (mode !== "envoye") return;
+    const t = setTimeout(() => setMode((m) => m === "envoye" ? "" : m), 1e4);
+    return () => clearTimeout(t);
+  }, [mode]);
   const obs = String(r.observation || "").trim(), type = typeCourt(r.type) || "—", cat = PEC_CAT[type] || ["var(--text-secondary)", "var(--bg-surface-dim)"], n = String(r.notes || "");
   const puce = (t, a, b) => /* @__PURE__ */ React.createElement("span", { key: t, style: { display: "inline-block", background: b, color: a, borderRadius: 6, padding: "1px 7px", marginRight: tel ? 0 : 5, fontSize: tel ? 10.5 : 12, fontWeight: 800, whiteSpace: "nowrap" } }, t);
   const rond = (c) => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", width: tel ? 32 : 38, height: tel ? 32 : 38, boxSizing: "border-box", border: "1.5px solid " + c, borderRadius: tel ? 8 : 10, background: "var(--bg-surface)", color: c, cursor: "pointer", padding: 0 });
   const petit = (a, b) => ({ background: b, color: a, border: "1.5px solid " + (b === "transparent" ? "var(--border-color)" : b), borderRadius: tel ? 8 : 9, height: tel ? 32 : 38, padding: "0 7px", fontSize: tel ? 12.5 : 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" });
   const bande = { padding: tel ? "8px 10px" : "10px 12px", borderTop: "1px dashed var(--border-color)", background: "var(--bg-page)", color: "var(--text-primary)" };
-  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pec", style: { borderTop: premier ? "none" : "1px solid var(--border-color)" } }, tel ? /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 10px 10px" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "flex-start", flexWrap: mini ? "wrap" : "nowrap" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: mini ? "1 1 100%" : 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13.5, lineHeight: 1.25, color: "var(--text-primary)", overflowWrap: "break-word" } }, r.passenger), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", marginTop: 3 } }, puce(type, cat[0], cat[1]), r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, alignItems: "center", flex: "none" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
-    if (obs) setMode(mode === "obs" ? "" : "obs");
-  }, title: obs ? "Lire l'observation" : "Aucune observation", "aria-label": obs ? "Lire l'observation" : "Aucune observation", style: { background: "none", border: "none", padding: "6px 3px", cursor: obs ? "pointer" : "default", color: obs ? th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" : "var(--text-muted)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: obs ? "plein" : "vide", t: 20 })), mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pec", style: { borderTop: premier ? "none" : "1px solid var(--border-color)" } }, tel ? /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 10px 10px" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "flex-start", flexWrap: mini ? "wrap" : "nowrap" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: mini ? "1 1 100%" : 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13.5, lineHeight: 1.25, color: "var(--text-primary)", overflowWrap: "break-word" } }, r.passenger), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", marginTop: 3 } }, puce(type, cat[0], cat[1]), r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, alignItems: "center", flex: "none" } }, obs && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(mode === "obs" ? "" : "obs"), title: "Lire l'observation", "aria-label": "Lire l'observation", style: { background: "none", border: "none", padding: "6px 3px", cursor: "pointer", color: th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: "plein", t: 20 })), mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setMode("");
     onUndo(r.id);
-  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, corrigeable && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger une heure", "aria-label": "Corriger une heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: 20 })), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: 20 }))))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(" + (mini ? 2 : et.length) + ", minmax(0, 1fr))", gap: 5, marginTop: 7, alignItems: nom ? "end" : "stretch" } }, et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { minWidth: 0, textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, fontWeight: 600, lineHeight: 1.15, color: "var(--text-secondary)", marginBottom: 3, ...nom || !dep ? {} : { minHeight: 23, display: "flex", alignItems: "flex-end", justifyContent: "center" } } }, (dep ? ["Accueil", "Salle", "Embarq.", "Fin siège/ porte"] : ["Prise en charge avion", "Fin d'assistance"])[i]), /* @__PURE__ */ React.createElement("div", { style: { background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 7, padding: "4px 0", fontWeight: 800, fontSize: 13, lineHeight: 1.25 } }, x ? hhmm(x.v) : "—"), !nom && /* @__PURE__ */ React.createElement("div", { className: "pmr-pren", style: { fontSize: 10.5, fontWeight: 600, lineHeight: 1.2, marginTop: 2, minHeight: 13, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x)))))) : /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, padding: "9px 12px", alignItems: "center", textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 9, textAlign: "left", minWidth: 0, color: "var(--text-secondary)" } }, !P && /* @__PURE__ */ React.createElement(PecIcone, { n: "pers", t: 24 }), /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 800, fontSize: P ? 15 : 17, lineHeight: 1.2, color: "var(--text-primary)", overflowWrap: "anywhere" } }, r.passenger, " ", r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { style: { background: cat[1], color: cat[0], borderRadius: 9, padding: P ? "6px 8px" : "6px 12px", fontWeight: 800, fontSize: P ? 13 : 15 } }, type)), et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: P ? 4 : 7, background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 9, padding: P ? "8px 2px" : "8px 6px", fontWeight: 800, fontSize: P ? 15 : 17, lineHeight: 1.2 } }, x ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("svg", { "aria-hidden": "true", width: P ? 15 : 19, height: P ? 15 : 19, viewBox: "0 0 24 24", style: { flex: "none" } }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "11", fill: "#13803A" }), /* @__PURE__ */ React.createElement("path", { d: "M7 12.5l3.3 3.3L17 9", fill: "none", stroke: "#fff", strokeWidth: "2.8", strokeLinecap: "round", strokeLinejoin: "round" })), hhmm(x.v)) : "—"), !nom && /* @__PURE__ */ React.createElement("span", { className: "pmr-pren", style: { display: "block", fontSize: P ? 12 : 13, fontWeight: 600, lineHeight: 1.2, marginTop: 3, minHeight: 15, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x)))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
-    if (obs) setMode(mode === "obs" ? "" : "obs");
-  }, title: obs ? "Lire l'observation" : "Aucune observation", "aria-label": obs ? "Lire l'observation" : "Aucune observation", style: { background: "none", border: "none", padding: 4, cursor: obs ? "pointer" : "default", color: obs ? th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" : "var(--text-muted)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: obs ? "plein" : "vide", t: P ? 24 : 27 }))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: P && mode === "undo" ? 4 : 6, justifyContent: "flex-end" } }, mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, corrigeable && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger une heure", "aria-label": "Corriger une heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: 20 })), annulable && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: 20 }))))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(" + (mini ? 2 : et.length) + ", minmax(0, 1fr))", gap: 5, marginTop: 7, alignItems: nom ? "end" : "stretch" } }, et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { minWidth: 0, textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, fontWeight: 600, lineHeight: 1.15, color: "var(--text-secondary)", marginBottom: 3, ...nom || !dep ? {} : { minHeight: 23, display: "flex", alignItems: "flex-end", justifyContent: "center" } } }, (dep ? ["Accueil", "Salle", "Embarq.", "Fin siège/ porte"] : ["Prise en charge avion", "Fin d'assistance"])[i]), /* @__PURE__ */ React.createElement("div", { style: { background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 7, padding: "4px 0", fontWeight: 800, fontSize: 13, lineHeight: 1.25 } }, x ? x.pf ? "PF" : hhmm(x.v) : "—"), !nom && /* @__PURE__ */ React.createElement("div", { className: "pmr-pren", style: { fontSize: 10.5, fontWeight: 600, lineHeight: 1.2, marginTop: 2, minHeight: 13, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x)))))) : /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, padding: "9px 12px", alignItems: "center", textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 9, textAlign: "left", minWidth: 0, color: "var(--text-secondary)" } }, !P && /* @__PURE__ */ React.createElement(PecIcone, { n: "pers", t: 24 }), /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 800, fontSize: P ? 15 : 17, lineHeight: 1.2, color: "var(--text-primary)", overflowWrap: "anywhere" } }, r.passenger, " ", r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { style: { background: cat[1], color: cat[0], borderRadius: 9, padding: P ? "6px 8px" : "6px 12px", fontWeight: 800, fontSize: P ? 13 : 15 } }, type)), et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: P ? 4 : 7, background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 9, padding: P ? "8px 2px" : "8px 6px", fontWeight: 800, fontSize: P ? 15 : 17, lineHeight: 1.2 } }, x ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("svg", { "aria-hidden": "true", width: P ? 15 : 19, height: P ? 15 : 19, viewBox: "0 0 24 24", style: { flex: "none" } }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "11", fill: "#13803A" }), /* @__PURE__ */ React.createElement("path", { d: "M7 12.5l3.3 3.3L17 9", fill: "none", stroke: "#fff", strokeWidth: "2.8", strokeLinecap: "round", strokeLinejoin: "round" })), x.pf ? "PF" : hhmm(x.v)) : "—"), !nom && /* @__PURE__ */ React.createElement("span", { className: "pmr-pren", style: { display: "block", fontSize: P ? 12 : 13, fontWeight: 600, lineHeight: 1.2, marginTop: 3, minHeight: 15, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x)))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", justifyContent: "center" } }, obs && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(mode === "obs" ? "" : "obs"), title: "Lire l'observation", "aria-label": "Lire l'observation", style: { background: "none", border: "none", padding: 4, cursor: "pointer", color: th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: "plein", t: P ? 24 : 27 }))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: P && mode === "undo" ? 4 : 6, justifyContent: "flex-end" } }, mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setMode("");
     onUndo(r.id);
-  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, corrigeable && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger une heure", "aria-label": "Corriger une heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: 20 })), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: 20 }))))), mode === "undo" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: tel ? 12.5 : 14, fontWeight: 700, textAlign: "right" } }, "Annuler cette prise en charge ?"), mode === "obs" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: tel ? 13 : 15 } }, /* @__PURE__ */ React.createElement("b", null, "Observation :"), " ", obs), mode === "edit" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, display: "flex", gap: tel ? 8 : 12, flexWrap: "wrap", alignItems: "flex-end" } }, et.map((x, i) => peut(x) && /* @__PURE__ */ React.createElement("label", { key: i, style: { fontSize: tel ? 11.5 : 13, fontWeight: 700, color: "var(--text-secondary)" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "block", marginBottom: 4 } }, NOMS[i]), /* @__PURE__ */ React.createElement(HeureClavier, { value: vals[i], onChange: (ev) => {
-    const t = ev.target.value;
-    setVals((o) => o.map((y, k) => k === i ? t : y));
-  }, style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: tel ? "5px 4px" : "8px 8px", fontSize: tel ? 14 : 16, fontWeight: 700, width: tel ? 64 : 76, boxSizing: "border-box", textAlign: "center" } }))), /* @__PURE__ */ React.createElement("button", { onClick: enregistrer, style: { ...petit("#fff", "#13803A"), padding: "0 18px" } }, "OK"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), style: { ...petit("var(--text-primary)", "transparent"), padding: "0 12px" } }, "Fermer"), err && /* @__PURE__ */ React.createElement("span", { role: "alert", style: { color: "#C4402F", fontSize: 14, fontWeight: 700, alignSelf: "center" } }, err)));
+  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, corrigeable && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger une heure", "aria-label": "Corriger une heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: 20 })), annulable && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: 20 }))))), mode === "undo" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: tel ? 12.5 : 14, fontWeight: 700, textAlign: "right" } }, "Annuler cette prise en charge ?"), mode === "obs" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: tel ? 13 : 15 } }, /* @__PURE__ */ React.createElement("b", null, "Observation :"), " ", obs), mode === "edit" && /* @__PURE__ */ React.createElement(PecEdition, { r, et, dep, tel, NOMS, noms: equipe || [], bande, petit, onFermer: () => setMode(""), onFini: (chef, l) => {
+    setAvertis(l);
+    setMode(chef ? "envoye" : "");
+  } }), mode === "envoye" && /* @__PURE__ */ React.createElement("div", { role: "status", className: "pmr-envoye", style: { padding: tel ? "10px" : "12px", borderTop: "1px solid #13803A", background: th.nuit ? "#1E4A2C" : "#E3F7E9", color: th.nuit ? "#E4F7E1" : "#0C5A2A", fontWeight: 800, fontSize: tel ? 13.5 : 15 } }, typeof navigator !== "undefined" && navigator.onLine === false ? "✓ Modification enregistrée. Elle sera envoyée " + listeNoms(avertis) + " dès le retour du réseau." : "✓ Modification enregistrée et envoyée " + listeNoms(avertis)));
 }
-function MesPecParVol({ requests, nom, onUndo }) {
+function MesPecParVol({ requests, nom, onUndo, equipe }) {
   const boite = useRef(null);
   const [larg, setLarg] = useState(700);
   const [fermes, setFermes] = useState({});
@@ -12456,8 +12604,8 @@ function MesPecParVol({ requests, nom, onUndo }) {
     const f = g.dep ? [th.dep, "var(--bg-highlight)", th.surDep] : [th.arr, "var(--bg-surface-dim)", th.surArr], clos = !!fermes[g.k];
     const cols = g.dep ? P ? "minmax(0,1fr) 66px repeat(3,74px) 96px 32px 82px" : "minmax(0,1.5fr) 100px repeat(3,minmax(92px,.8fr)) minmax(124px,1fr) 104px 84px" : P ? "minmax(0,1fr) 66px 132px 100px 82px 82px" : "minmax(0,1.5fr) 100px minmax(160px,1fr) minmax(120px,1fr) 104px 84px";
     const T = g.dep ? ["Passager", P ? "Cat." : "Catégorie", "Accueil", P ? "Salle/salon" : "Salle / salon", P ? "Embarq." : "Début embarq.", /* @__PURE__ */ React.createElement(React.Fragment, null, "Fin au siège /", /* @__PURE__ */ React.createElement("br", null), "Fin porte avion"), P ? "Obs." : "Observations", ""] : ["Passager", P ? "Cat." : "Catégorie", "Prise en charge avion", "Fin d'assistance", "Observations", ""];
-    return /* @__PURE__ */ React.createElement("div", { key: g.k, className: "pmr-pecvol", style: { border: "1px solid var(--border-color)", borderRadius: tel ? 11 : 14, overflow: "hidden", marginBottom: tel ? 12 : 18, background: "var(--bg-surface)" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setFermes((o) => ({ ...o, [g.k]: !o[g.k] })), "aria-expanded": !clos, title: clos ? "Ouvrir ce vol" : "Replier ce vol", style: { width: "100%", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", background: f[0], color: f[2], display: "flex", alignItems: "center", gap: tel ? 7 : 12, padding: tel ? "8px 10px" : "11px 16px", fontSize: tel ? 13.5 : 18, fontWeight: 800 } }, /* @__PURE__ */ React.createElement(PecIcone, { n: g.dep ? "dep" : "arr", t: tel ? 18 : 24 }), /* @__PURE__ */ React.createElement("span", { style: { minWidth: 0 } }, g.dep ? "Départs" : "Arrivées", " – ", g.vol, tel ? "" : " (" + g.l.length + ")"), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, padding: tel ? "2px 8px" : "4px 13px", fontSize: tel ? 11 : 14, whiteSpace: "nowrap" } }, g.l.length, " PMR"), /* @__PURE__ */ React.createElement(PecIcone, { n: clos ? "bas" : "haut", t: tel ? 17 : 22 })), !clos && /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { minWidth: tel ? 0 : g.dep ? 640 : 590 } }, !tel && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, background: f[1], color: "var(--text-primary)", padding: "8px 12px", fontSize: P ? 12 : 14, fontWeight: 700, alignItems: "center", textAlign: "center", lineHeight: 1.25 } }, T.map((t, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { textAlign: i ? "center" : "left", whiteSpace: "nowrap" } }, t))), g.l.map((l, i) => /* @__PURE__ */ React.createElement(PecLigne, { key: l.r.id, l, dep: g.dep, cols, P, tel, mini: larg < 235, nom, onUndo, premier: !i, th })))));
-  }), vols.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: tel ? "4px 12px" : 18, justifyContent: "flex-end", flexWrap: "wrap", fontSize: tel ? 11 : 13, color: "var(--text-secondary)" } }, [["vide", "var(--text-muted)", "Aucune observation"], ["plein", th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)", "Observation renseignée"]].map((x) => /* @__PURE__ */ React.createElement("span", { key: x[0], style: { display: "flex", gap: 7, alignItems: "center" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: x[0], t: tel ? 17 : 24, c: x[1] }), x[2]))));
+    return /* @__PURE__ */ React.createElement("div", { key: g.k, className: "pmr-pecvol", style: { border: "1px solid var(--border-color)", borderRadius: tel ? 11 : 14, overflow: "hidden", marginBottom: tel ? 12 : 18, background: "var(--bg-surface)" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setFermes((o) => ({ ...o, [g.k]: !o[g.k] })), "aria-expanded": !clos, title: clos ? "Ouvrir ce vol" : "Replier ce vol", style: { width: "100%", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", background: f[0], color: f[2], display: "flex", alignItems: "center", gap: tel ? 7 : 12, padding: tel ? "8px 10px" : "11px 16px", fontSize: tel ? 13.5 : 18, fontWeight: 800 } }, /* @__PURE__ */ React.createElement(PecIcone, { n: g.dep ? "dep" : "arr", t: tel ? 18 : 24 }), /* @__PURE__ */ React.createElement("span", { style: { minWidth: 0 } }, g.dep ? "Départs" : "Arrivées", " – ", g.vol, tel ? "" : " (" + g.l.length + ")"), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, padding: tel ? "2px 8px" : "4px 13px", fontSize: tel ? 11 : 14, whiteSpace: "nowrap" } }, g.l.length, " PMR"), /* @__PURE__ */ React.createElement(PecIcone, { n: clos ? "bas" : "haut", t: tel ? 17 : 22 })), !clos && /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { minWidth: tel ? 0 : g.dep ? 640 : 590 } }, !tel && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, background: f[1], color: "var(--text-primary)", padding: "8px 12px", fontSize: P ? 12 : 14, fontWeight: 700, alignItems: "center", textAlign: "center", lineHeight: 1.25 } }, T.map((t, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { textAlign: i ? "center" : "left", whiteSpace: "nowrap" } }, t))), g.l.map((l, i) => /* @__PURE__ */ React.createElement(PecLigne, { key: l.r.id, l, dep: g.dep, cols, P, tel, mini: larg < 235, nom, onUndo, premier: !i, th, equipe })))));
+  }), vols.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: tel ? "4px 12px" : 18, justifyContent: "flex-end", flexWrap: "wrap", fontSize: tel ? 11 : 13, color: "var(--text-secondary)" } }, [["plein", th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)", "Observation renseignée"]].map((x) => /* @__PURE__ */ React.createElement("span", { key: x[0], style: { display: "flex", gap: 7, alignItems: "center" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: x[0], t: tel ? 17 : 24, c: x[1] }), x[2]))));
 }
 function RecapTable({ requests, onUndo, filterAgent }) {
   const entries = useMemo(() => {
@@ -15511,7 +15659,7 @@ function TeamPickupsTab({ requests, onUndo, choisir, effectif }) {
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16 } }, qui ? "Prises en charge de " + qui : "Prises en charge de l'équipe", " — ", jourLabel), /* @__PURE__ */ React.createElement(Chip, { color: "#4FC7B0" }, nbA, " arrivée", nbA > 1 ? "s" : ""), /* @__PURE__ */ React.createElement(Chip, { color: "#4FA3D1" }, nbD, " départ", nbD > 1 ? "s" : ""), choisir && [-1, 0].map((o) => /* @__PURE__ */ React.createElement("button", { key: o, onClick: () => {
     setOff(o);
     setQui("");
-  }, style: { background: off === o ? "#4FA3D1" : "var(--bg-surface)", color: off === o ? "var(--bg-page)" : "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "5px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, o === 0 ? "Aujourd'hui" : "Hier")), choisir && /* @__PURE__ */ React.createElement("select", { "aria-label": "Choisir un utilisateur", value: qui, onChange: (e) => setQui(e.target.value), style: { background: qui ? "var(--bg-highlight)" : "var(--bg-surface)", color: "var(--text-primary)", border: "1.5px solid " + (qui ? "var(--accent-vue, #174078)" : "var(--border-color)"), borderRadius: 8, padding: "7px 10px", fontSize: 13.5, fontWeight: 700, fontFamily: "inherit", maxWidth: "100%" } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Toute l'équipe"), actifs.length > 0 && /* @__PURE__ */ React.createElement("optgroup", { label: "Avec prises en charge" }, actifs.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n, " (", parNom[n], ")"))), autres.length > 0 && /* @__PURE__ */ React.createElement("optgroup", { label: off ? "Programmés, sans prise en charge" : "Programmés, pas encore de prise en charge" }, autres.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))))), groupes.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, "Aucune prise en charge enregistrée pour le moment.") : /* @__PURE__ */ React.createElement(MesPecParVol, { key: off + qui, requests: reqsJour, nom: qui || null, onUndo }));
+  }, style: { background: off === o ? "#4FA3D1" : "var(--bg-surface)", color: off === o ? "var(--bg-page)" : "var(--text-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "5px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" } }, o === 0 ? "Aujourd'hui" : "Hier")), choisir && /* @__PURE__ */ React.createElement("select", { "aria-label": "Choisir un utilisateur", value: qui, onChange: (e) => setQui(e.target.value), style: { background: qui ? "var(--bg-highlight)" : "var(--bg-surface)", color: "var(--text-primary)", border: "1.5px solid " + (qui ? "var(--accent-vue, #174078)" : "var(--border-color)"), borderRadius: 8, padding: "7px 10px", fontSize: 13.5, fontWeight: 700, fontFamily: "inherit", maxWidth: "100%" } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Toute l'équipe"), actifs.length > 0 && /* @__PURE__ */ React.createElement("optgroup", { label: "Avec prises en charge" }, actifs.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n, " (", parNom[n], ")"))), autres.length > 0 && /* @__PURE__ */ React.createElement("optgroup", { label: off ? "Programmés, sans prise en charge" : "Programmés, pas encore de prise en charge" }, autres.map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n))))), groupes.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-muted)", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: 16 } }, "Aucune prise en charge enregistrée pour le moment.") : /* @__PURE__ */ React.createElement(MesPecParVol, { key: off + qui, requests: reqsJour, nom: qui || null, onUndo, equipe: (effectif || {})[off] || [] }));
 }
 function PickupLogView({ requests }) {
   const byAgent = useMemo(() => computeAgentActivityLog(requests), [requests]);
@@ -19054,6 +19202,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
           const r0 = await fetch(src.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: src.token, action: "etat", since: 0, push: [] }) }).then((r) => r.json());
           if (r0 && r0.ok) {
             luD = true;
+            recolterHC(r0.items);
             (r0.items || []).forEach((it) => {
               const k = String(it.k);
               if (k === cleD) {
@@ -19119,6 +19268,7 @@ function useSyncEtat(requests, setRequests, ov, setOv) {
         setEtat({ ok: false, quand: Date.now() });
         return;
       }
+      recolterHC(res.items);
       push.forEach((p) => {
         if (p.k === keyD) return;
         if ((s.m[p.k] || 0) === p.m || !s.m[p.k]) {
@@ -19473,7 +19623,7 @@ function PfAnnuleNotice({ liste }) {
     }
     setVus(n);
   };
-  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pfa", style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 18 }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, items.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { padding: "2px 0" } }, /* @__PURE__ */ React.createElement("b", null, x.type === "HC" ? "Heure corrigée" : "PF annulé", " par le chef d'équipe", x.chef ? " " + x.chef : ""), /* @__PURE__ */ React.createElement("div", null, "Vol ", x.flight, " · ", x.pax, " · ", x.type === "HC" ? x.agent + " · " + x.detail : "PF fait par " + x.agent, " · ", formatClockTime(x.t))))), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, minHeight: 40, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pfa", style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 18 }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5 } }, items.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { padding: "2px 0" } }, /* @__PURE__ */ React.createElement("b", null, x.type === "HC" ? titreHC(x.detail) : "PF annulé", " par le chef d'équipe", x.chef ? " " + x.chef : ""), /* @__PURE__ */ React.createElement("div", null, "Vol ", x.flight, " · ", x.pax, " · ", x.type === "HC" ? x.agent + " · " + x.detail : "PF fait par " + x.agent, " · ", formatClockTime(x.t))))), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, minHeight: 40, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
 const RENF_VUS_LS = "pmr_renf_vus";
 function listeRenforts(ajust) {
@@ -19738,7 +19888,7 @@ function useSyncConfig(estRds, groupes, appliquer) {
   }, []);
   return etat;
 }
-const NOTIF_COUL = { "PMR ajouté": ["#1D5FA8", "#DCEBFA"], "Vol ajouté": ["#6B3FA0", "#ECE2F8"], "PF annulé": ["#8A5200", "#FFE9C2"], "Heure corrigée": ["#0B6B5B", "#CDF1EA"], "No Show": ["#A32D2D", "#FBDDDD"], "PMR supprimé": ["#4B5461", "#E6E9EE"], "PMR ajouté à la main": ["#176B3C", "#D9F2E3"] };
+const NOTIF_COUL = { "PMR ajouté": ["#1D5FA8", "#DCEBFA"], "Vol ajouté": ["#6B3FA0", "#ECE2F8"], "PF annulé": ["#8A5200", "#FFE9C2"], "Heure corrigée": ["#0B6B5B", "#CDF1EA"], "Heure ajoutée": ["#0B6B5B", "#CDF1EA"], "PF modifié": ["#8A5200", "#FFE9C2"], "No Show": ["#A32D2D", "#FBDDDD"], "PMR supprimé": ["#4B5461", "#E6E9EE"], "PMR ajouté à la main": ["#176B3C", "#D9F2E3"] };
 function NotifHistorique({ puces }) {
   const iso = (d2) => d2.getFullYear() + "-" + ("0" + (d2.getMonth() + 1)).slice(-2) + "-" + ("0" + d2.getDate()).slice(-2);
   const [du, setDu] = useState(() => {
@@ -19798,7 +19948,7 @@ function NotifHistorique({ puces }) {
     if (e.key === "Enter") chercher();
   }, placeholder: "Vol, passager ou agent…", style: { ...champ, flex: 1, minWidth: 170 } }), /* @__PURE__ */ React.createElement("button", { onClick: chercher, style: { background: "#4FA3D1", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 14, fontWeight: 800, cursor: "pointer" } }, charge ? "Recherche…" : "Chercher")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 } }, [["", "Tout"], ["PMR ajouté", "PMR ajouté"], ["Vol ajouté", "Vol ajouté"], ["PF annulé", "PF annulé"], ["Heure corrigée", "Heure corrigée"], ["No Show", "No Show"], ["main", "Ajouté à la main / supprimé"]].map(([k, t]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "pmr-nfil", onClick: () => setType(k), style: { background: type === k ? "var(--text-primary)" : "transparent", color: type === k ? "var(--bg-surface)" : "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 9, minHeight: 36, padding: "0 11px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" } }, t))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 10 } }, "Gardé 3 mois, puis effacé automatiquement. Visible par le RDS seulement."), err && /* @__PURE__ */ React.createElement("div", { style: { color: "#C4402F", fontSize: 13, marginBottom: 8 } }, "Historique indisponible : ", err), d && d.total > d.lignes.length && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 6 } }, "Plus de ", d.lignes.length, " résultats : réduis les dates pour tout voir."), charge && !d && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--text-muted)", fontSize: 13.5, padding: 24, textAlign: "center" } }, "Chargement…"), d && !l.length && !charge && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--text-muted)", fontSize: 13.5, padding: 24, textAlign: "center", background: "var(--bg-surface)", borderRadius: 10, border: "1px solid var(--border-color)" } }, "Rien pour cette recherche."), jours.map((j) => /* @__PURE__ */ React.createElement("div", { key: j.j }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 14, margin: "14px 0 6px" } }, titre(j.j)), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, overflow: "hidden" } }, j.l.map((r, i) => {
     const c = NOTIF_COUL[r[2]] || ["#4B5461", "#E6E9EE"];
-    return /* @__PURE__ */ React.createElement("div", { key: i, className: "pmr-nhist", style: { display: "flex", gap: 14, padding: "12px 14px", borderTop: i ? "1px solid var(--border-color)" : "none" } }, /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15, fontVariantNumeric: "tabular-nums", width: 44, flex: "none" } }, r[1]), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { background: c[1], color: c[0], borderRadius: 7, padding: "3px 9px", fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" } }, r[2]), /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15 } }, r[3]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, r[4]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 600 } }, r[5])), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-secondary)", marginTop: 5, display: "flex", gap: "4px 16px", flexWrap: "wrap" } }, r[6] && /* @__PURE__ */ React.createElement("span", null, /^(No Show|Reçu)/.test(r[6]) ? r[6] : (r[2] === "PF annulé" ? "Annulé par " : r[2] === "Heure corrigée" ? "Corrigée par " : r[2] === "PMR supprimé" ? "Supprimé par " : "Ajouté par ") + r[6]), prev(r[7]).map((x) => /* @__PURE__ */ React.createElement("span", { key: x.nom, style: { whiteSpace: "nowrap" } }, x.nom, " ", /* @__PURE__ */ React.createElement("b", { style: { color: x.lu ? "#15803D" : "#B86200" } }, x.lu ? "Lu à " + x.lu : "Pas lu"))))));
+    return /* @__PURE__ */ React.createElement("div", { key: i, className: "pmr-nhist", style: { display: "flex", gap: 14, padding: "12px 14px", borderTop: i ? "1px solid var(--border-color)" : "none" } }, /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15, fontVariantNumeric: "tabular-nums", width: 44, flex: "none" } }, r[1]), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { background: c[1], color: c[0], borderRadius: 7, padding: "3px 9px", fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" } }, r[2]), /* @__PURE__ */ React.createElement("b", { style: { fontSize: 15 } }, r[3]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)" } }, r[4]), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 600 } }, r[5])), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--text-secondary)", marginTop: 5, display: "flex", gap: "4px 16px", flexWrap: "wrap" } }, r[6] && /* @__PURE__ */ React.createElement("span", null, /^(No Show|Reçu)/.test(r[6]) ? r[6] : (r[2] === "PF annulé" ? "Annulé par " : r[2] === "Heure corrigée" ? "Corrigée par " : r[2] === "Heure ajoutée" ? "Ajoutée par " : r[2] === "PF modifié" ? "Modifié par " : r[2] === "PMR supprimé" ? "Supprimé par " : "Ajouté par ") + r[6]), prev(r[7]).map((x) => /* @__PURE__ */ React.createElement("span", { key: x.nom, style: { whiteSpace: "nowrap" } }, x.nom, " ", /* @__PURE__ */ React.createElement("b", { style: { color: x.lu ? "#15803D" : "#B86200" } }, x.lu ? "Lu à " + x.lu : "Pas lu"))))));
   })))));
 }
 function versionsPlanning(lignes, mods) {
@@ -21663,6 +21813,37 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       });
     };
     window.addEventListener("pmr-corriger-champs", h2);
+    const h2b = (ev) => {
+      const w = window.__pmrWho || {}, d = ev.detail || {};
+      if (window.__pmrRO || window.__pmrAvant || w.role !== "rds" && w.role !== "chef" || !d.id || !d.cib && !d.pfAgent) return;
+      const f = (r) => {
+        if (r.id !== d.id) return r;
+        let x;
+        if (d.pfAgent) x = { ...r, pfAgent: d.pfAgent };
+        else if (d.simple) {
+          x = { ...r };
+          d.cib.forEach((c, i) => {
+            if (c && (d.champs || [])[i]) x[d.champs[i]] = c.v;
+          });
+          if (d.pf0 && d.cib[0]) x[d.pf0] = d.cib[0].a;
+        } else x = appliquerEtapes(r, d.cib);
+        const vu = (y) => etapesPec(y, buildLogEntriesForRequest(y)).map((e) => e ? { v: e.v, a: e.a } : null);
+        return { ...x, tempsManuel: { par: w.nom, le: Date.now(), journal: [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant: vu(r), apres: vu(x) }] } };
+      };
+      const r0 = (reqsCorr.current || []).find((r) => r.id === d.id);
+      if (!r0) return;
+      const r1 = f(r0);
+      setRequests((rs) => rs.map(f));
+      d.ok = true;
+      if (w.role !== "chef") return;
+      d.chef = true;
+      const l = diffEtapes(r0, r1);
+      if (!l.length) return;
+      d.avertis = l.filter((x) => !x.rds && x.agent !== w.nom).map((x) => abbreviateAgentName(x.agent));
+      const net = (t) => String(t || "").replace(/[@~|]/g, " "), k = "LU|QHC|" + r0.flight + "-" + r0.kind, ms = Date.now();
+      setFlightAgentOverrides((prev) => ({ ...prev || {}, [k]: [...(prev || {})[k] || [], ...l.map((x) => net(x.agent) + "~" + net(r0.passenger) + "~" + net(x.detail) + (x.rds ? "~R" : "") + "@" + (ms + (x.rds ? 1 : 0)) + "@C@" + (w.nom || ""))] }));
+    };
+    window.addEventListener("pmr-etapes", h2b);
     const h3 = (ev) => {
       if (window.__pmrRO || window.__pmrAvant) return;
       const { id } = ev.detail || {};
@@ -21774,6 +21955,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     return () => {
       window.removeEventListener("pmr-corriger-heure", h);
       window.removeEventListener("pmr-corriger-champs", h2);
+      window.removeEventListener("pmr-etapes", h2b);
       window.removeEventListener("pmr-annuler-embarq", h3);
       window.removeEventListener("pmr-finir-porte-avion", h4);
       window.removeEventListener("pmr-stcr-fiche", h8);
@@ -21902,6 +22084,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     setRequests(
       (rs) => rs.map((r) => {
         if (r.id !== id) return r;
+        if (currentRole === "agent") return annulerSien(r, currentAgent);
         const isSecondPhase = r.kind === "departure" && r.phase === "boarding" || r.kind === "arrival" && r.phase === "baggageHall";
         if (r.kind === "departure" && r.phase === "boarding" && (r.status !== "waiting" || r.cardAt != null || r.assignedAt != null)) {
           return { ...r, status: "waiting", assignedAt: null, startedAt: null, doneAt: null, seatOnly: false, cardAt: null, cardAgent: null, finPorteAvion: false, decharge: null };
@@ -22845,7 +23028,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     });
     return t;
   };
-  const notifsAJ = currentRole === "agent" ? notifsAgent(ajoutsHistoJ, flightAgentOverrides, currentAgent, lusLocal, heureVolJ, Date.now()) : [];
+  const notifsAJ = currentRole === "agent" ? notifsAgent(ajoutsHistoJ, avecAttente(flightAgentOverrides, currentAgent, lusLocal), currentAgent, lusLocal, heureVolJ, Date.now()) : [];
   const ajSonneRef = useRef(/* @__PURE__ */ new Set());
   const ajCle = notifsAJ.map((a) => a.id + "@" + a.t).join(",");
   useEffect(() => {
@@ -23339,7 +23522,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       extraKey: monthPlus2Key,
       extraGenerated: !!plannings[monthPlus2Key]
     }
-  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true, renfortsPlan })), roleTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), roleTab === "team" && /* @__PURE__ */ React.createElement(TeamPickupsTab, { requests, onUndo: handleSmartUndo }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests: lectureSeule ? [] : requests, agents: lectureSeule ? [] : agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: currentRole === "chef" && !lectureSeule ? terminerService : void 0, peutTerminer: (n) => n !== currentAgent && activeAgents.includes(n), renvoyes: renvoyesJour, onAutoriser: currentRole === "chef" && !lectureSeule ? autoriserReconnexion : void 0 }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, readOnly: true, chefs: monthFilteredChefs, agents: monthFilteredAgents, scheduledAbsenceDaysByPerson, restrictedView: true, renfortsPlan })), roleTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), roleTab === "team" && /* @__PURE__ */ React.createElement(TeamPickupsTab, { requests, onUndo: handleSmartUndo, effectif: effectifEquipe }), roleTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests: lectureSeule ? [] : requests, agents: lectureSeule ? [] : agentsPresentToday }), roleTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent }), roleTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: currentRole === "chef" && !lectureSeule ? terminerService : void 0, peutTerminer: (n) => n !== currentAgent && activeAgents.includes(n), renvoyes: renvoyesJour, onAutoriser: currentRole === "chef" && !lectureSeule ? autoriserReconnexion : void 0 }), ["today", "summary", "vols", "embarq", "mine", "recap"].includes(roleTab) && /* @__PURE__ */ React.createElement(
     SharedDayView,
     {
       externalTab: roleTab === "today" ? "day" : roleTab,
