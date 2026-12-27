@@ -4237,7 +4237,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.147";
+const AFFICHAGE_VERSION = "3.148";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11414,7 +11414,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
       const d = new Date(first.time);
       return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     })();
-    return /* @__PURE__ */ React.createElement("div", { ref: groupRef, onClick: () => setReduit(false), title: "Cliquer pour agrandir ce vol", style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: `8px solid ${isDeparture ? "var(--c-dep)" : "var(--c-arr)"}`, borderRadius: 10, padding: "8px 14px", marginBottom: 12, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", cursor: "pointer" } }, isDeparture ? /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "var(--c-dep)" }) : /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "var(--c-arr)" }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 17 } }, flight), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "var(--text-secondary)" } }, hhmm), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)" } }, missions.length, " PMR"), att > 0 && /* @__PURE__ */ React.createElement("span", { style: { padding: "3px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900, color: "#fff", background: "#D6409F", animation: "accueilBlink 1.1s ease-in-out infinite" } }, att, " PMR présent", att > 1 ? "s" : ""), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", fontSize: 12, fontWeight: 700, color: "#4FA3D1" } }, "▾ Agrandir"));
+    return /* @__PURE__ */ React.createElement("div", { ref: groupRef, onClick: () => setReduit(false), title: "Cliquer pour agrandir ce vol", style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderLeft: `5px solid ${isDeparture ? "var(--c-dep)" : "var(--c-arr)"}`, borderRadius: 10, padding: "8px 14px", marginBottom: 12, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", cursor: "pointer" } }, isDeparture ? /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "var(--c-dep)" }) : /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "var(--c-arr)" }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 17 } }, flight), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "var(--text-secondary)" } }, hhmm), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)" } }, missions.length, " PMR"), att > 0 && /* @__PURE__ */ React.createElement("span", { style: { padding: "3px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900, color: "#fff", background: "#D6409F", animation: "accueilBlink 1.1s ease-in-out infinite" } }, att, " PMR présent", att > 1 ? "s" : ""), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", fontSize: 12, fontWeight: 700, color: "#4FA3D1" } }, "▾ Agrandir"));
   }
   return /* @__PURE__ */ React.createElement(
     "div",
@@ -11423,7 +11423,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
       style: {
         background: highlighted ? "var(--bg-highlight)" : alertActive ? "#E0546B14" : isComplete ? "var(--bg-surface-dim)" : "var(--bg-surface)",
         border: highlighted ? "2px solid #4FA3D1" : alertActive ? "1px solid #E0546B" : isComplete ? "1px solid #232D3D" : "1px solid var(--border-color)",
-        borderLeft: `8px solid ${first.kind === "departure" ? toutEmbarq ? "#E0546B" : "var(--c-dep)" : "var(--c-arr)"}`,
+        borderLeft: `5px solid ${first.kind === "departure" ? toutEmbarq ? "#E0546B" : "var(--c-dep)" : "var(--c-arr)"}`,
         borderRadius: 10,
         padding: "0 16px 14px",
         marginBottom: 26,
@@ -12670,7 +12670,7 @@ function FlightSummaryCard({ focusAgent, summary, onSelect, agentsPresentToday, 
         borderTop: focusEtat === "dessus" ? "2px solid #2BA84A" : focusEtat === "libre" && !isComplete ? "2px dashed #4FA3D1" : `1px solid ${alertActive ? "#E0546B" : isComplete ? "transparent" : "var(--border-color)"}`,
         borderRight: focusEtat === "dessus" ? "2px solid #2BA84A" : focusEtat === "libre" && !isComplete ? "2px dashed #4FA3D1" : `1px solid ${alertActive ? "#E0546B" : isComplete ? "transparent" : "var(--border-color)"}`,
         borderBottom: focusEtat === "dessus" ? "2px solid #2BA84A" : focusEtat === "libre" && !isComplete ? "2px dashed #4FA3D1" : `1px solid ${alertActive ? "#E0546B" : isComplete ? "transparent" : "var(--border-color)"}`,
-        borderLeft: `8px solid ${isDeparture ? "var(--c-dep)" : "var(--c-arr)"}`,
+        borderLeft: `5px solid ${isDeparture ? "var(--c-dep)" : "var(--c-arr)"}`,
         borderRadius: 10,
         padding: "14px 16px",
         marginBottom: 12,
