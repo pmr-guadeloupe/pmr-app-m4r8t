@@ -4284,7 +4284,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.153";
+const AFFICHAGE_VERSION = "3.154";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10053,7 +10053,7 @@ function runOneDispatchAttempt(flightList, agentsPresentToday, agentWindows, age
   });
   return { result, load };
 }
-const CODE_FERMETURE = /^(C8|C9|A12|A13)$/i, CODE_NAVETTE = /^NAV/i;
+const CODE_FERMETURE = /^(C8|C9|A12|A13)$/i, CODE_NAVETTE = /^NAV/i, DEBUT_ARR = 15, DUREE_ARR_INT = 45, DUREE_ARR_REG = 35;
 let memoDispatch = { cle: "", res: null };
 function computeBalancedDailyFlightAgents(flightList, agentsPresentToday, agentWindows, agentHoursToday, infos) {
   let cle = "";
@@ -10070,8 +10070,7 @@ function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHou
   const MIN = 6e4, codes = infos && infos.codes || {}, W = agentWindows || {}, H = (a) => Math.max(1, agentHoursToday && agentHoursToday[a] || 1);
   if (!flightList.length) return {};
   const code = (a) => String(codes[a] || "").trim();
-  const chefsFerm = (infos && infos.chefs || []).filter((a) => CODE_FERMETURE.test(code(a)));
-  const A = [.../* @__PURE__ */ new Set([...agentsPresentToday || [], ...chefsFerm])];
+  const A = [.../* @__PURE__ */ new Set([...agentsPresentToday || [], ...infos && infos.chefs || []])].filter((a) => !/^CE\d/i.test(code(a)));
   const res = {};
   const vols = [...flightList].sort((a, b) => (a.eligibilityTime ?? a.time) - (b.eligibilityTime ?? b.time) || String(a.flightKey).localeCompare(String(b.flightKey)));
   vols.forEach((f) => {
@@ -10112,24 +10111,34 @@ function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHou
     return e >= 5 && e <= 20;
   };
   const enSuite = vols.filter((f) => vols.some((g) => suite(f, g)));
-  const elig = {}, reserve = {};
+  const elig = {}, reserve = {}, seulNav = {};
   vols.forEach((f) => {
     const m = minJour(debut(f)), dep = f.kind === "departure";
     const okNav = (a) => !CODE_NAVETTE.test(code(a)) || !W[a] || (dep ? m <= W[a].endMin + 10 : m < W[a].endMin - 20);
-    let l = getEligibleAgentsForFlight(debut(f), A, W).filter(okNav);
-    if (!l.length) l = getEligibleAgentsForFlight(debut(f), A.filter((a) => !CODE_NAVETTE.test(code(a))), W);
+    const enService = (a) => {
+      if (!W[a]) return false;
+      const st = W[a].startMin;
+      return m >= (dep ? st : st - 10) && m <= W[a].endMin + 30;
+    };
+    let l = A.filter((a) => enService(a) && okNav(a));
     if (nuit(f) && ferme.length) l = [...ferme, ...l.filter((a) => !ferme.includes(a) && W[a] && m <= W[a].endMin)];
     const p = l.filter((a) => petits.includes(a) && (soir(f) || !dep && W[a] && W[a].endMin < m + 15));
     elig[f.flightKey] = l.filter((a) => !p.includes(a));
     reserve[f.flightKey] = p;
     if (!elig[f.flightKey].length) elig[f.flightKey] = p;
+    seulNav[f.flightKey] = elig[f.flightKey].length > 0 && elig[f.flightKey].every((a) => CODE_NAVETTE.test(code(a)));
   });
+  const arrReg = (f) => wchcPourVol("WCHC-INT", f.flight, f.place) === "WCHC-REG";
   const fenetre = (f, k) => {
-    if (f.kind === "departure" || flightIsNcOnly(f)) return flightBusyWindow(f);
-    const d = Math.min(45, Math.max(15, 10 + 4 * Math.ceil((f.passengerCount || 0) / Math.max(1, k))));
-    return [f.time + 15 * MIN, f.time + (15 + d) * MIN];
+    if (f.kind === "departure") return [debut(f) - 10 * MIN, debut(f) + 20 * MIN];
+    const reg = arrReg(f) || /^AF6\d\d$/.test(String(f.flight || "").replace(/\s+/g, "").toUpperCase()), tours = Math.ceil(Math.max(1, f.passengerCount || 1) / Math.max(1, k));
+    const att = flightIsNcOnly(f) ? (reg ? 10 : 20) : 0;
+    return [f.time + (DEBUT_ARR + att) * MIN, f.time + (att + (reg ? DUREE_ARR_REG : DUREE_ARR_INT) + (tours - 1) * (reg ? 10 : 15)) * MIN];
   };
-  const TOL = 10 * MIN, croise = (x, y) => x[0] + TOL < y[1] && y[0] + TOL < x[1];
+  const croise = (f, x, g, y) => {
+    const t = f.kind === "departure" && g.kind === "departure" ? 10 * MIN : 0;
+    return x[0] + t < y[1] && y[0] + t < x[1];
+  };
   const seul = infos && infos.fixe ? vols.find((f) => f.flightKey === infos.seul) : null;
   let meilleur = null, score = null;
   const essais = 24;
@@ -10147,7 +10156,7 @@ function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHou
     const pris = (a, f) => C[f.flightKey].includes(a) || R[f.flightKey].includes(a);
     const libre = (a, f) => {
       const w = fenetre(f, sur(f) + 1);
-      return !vols.some((g) => g !== f && pris(a, g) && !suite(f, g) && croise(fenetre(g, sur(g)), w));
+      return !vols.some((g) => g !== f && pris(a, g) && !suite(f, g) && croise(g, fenetre(g, sur(g)), f, w));
     };
     const finNav = (a, f) => f.kind === "departure" && CODE_NAVETTE.test(code(a)) && W[a] && W[a].endMin - minJour(debut(f)) <= 30 ? 0 : 1;
     const surPlace = (a, f) => depReg(f) && vols.some((g) => suite(f, g) && pris(a, g)) ? 0 : 1;
@@ -10165,7 +10174,9 @@ function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHou
     };
     const ajouter = (f, l, force) => {
       const c = candidats(f, l || elig[f.flightKey]);
-      return poser(f, R, rang(f, force ? c : c.filter((a) => libre(a, f))));
+      if (!force) return poser(f, R, rang(f, c.filter((a) => libre(a, f))));
+      const gene = (a) => vols.filter((g) => g !== f && pris(a, g) && croise(g, fenetre(g, sur(g)), f, fenetre(f, sur(f) + 1))).length;
+      return poser(f, R, rang(f, c).sort((a, b) => gene(a) - gene(b)));
     };
     if (seul) {
       vols.forEach((f) => {
@@ -10197,11 +10208,38 @@ function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHou
     });
     ordre.forEach((f) => {
       while (R[f.flightKey].length < mini(f) && reserve[f.flightKey].length && ajouter(f, reserve[f.flightKey])) ;
-      if (n(f) && !R[f.flightKey].length) ajouter(f, null, true);
+      if (n(f) && !R[f.flightKey].length && seulNav[f.flightKey]) ajouter(f, null, true);
     });
     for (let g = 0; g < 600; g++) {
       const c = ordre.filter((f) => R[f.flightKey].length < cible(f)).sort((a, b) => n(b) / Math.max(1, R[b.flightKey].length) - n(a) / Math.max(1, R[a.flightKey].length));
       if (!c.some((f) => ajouter(f))) break;
+    }
+    const part = (a) => L[a] / H(a);
+    for (let g = 0; g < 300; g++) {
+      const parCharge = [...A].filter((a) => !CODE_NAVETTE.test(code(a))).sort((a, b) => part(b) - part(a));
+      let fait = false;
+      for (let i = 0; i < parCharge.length && !fait; i++) {
+        const plein = parCharge[i];
+        for (let j = parCharge.length - 1; j > i && !fait; j--) {
+          const vide = parCharge[j];
+          if (part(plein) - part(vide) < 0.5 / H(plein) + 0.5 / H(vide)) break;
+          for (const f of ordre) {
+            const l = R[f.flightKey], p = l.indexOf(plein);
+            if (p < 0 || pris(vide, f) || nuit(f) || !elig[f.flightKey].includes(vide)) continue;
+            l.splice(p, 1);
+            L[plein]--;
+            if (candidats(f, [vide]).length && libre(vide, f) && (!wchc(f) || l.concat(vide).filter((a) => !contre(a, f)).length >= Math.min(2, l.length + 1))) {
+              l.push(vide);
+              L[vide]++;
+              fait = true;
+              break;
+            }
+            l.splice(p, 0, plein);
+            L[plein]++;
+          }
+        }
+      }
+      if (!fait) break;
     }
     let s = 0;
     vols.forEach((f) => {
@@ -10210,7 +10248,7 @@ function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHou
     });
     const moy = A.reduce((q, a) => q + L[a] / H(a), 0) / A.length;
     A.forEach((a) => {
-      s += 4 * Math.pow(L[a] / H(a) - moy, 2) * H(a);
+      s += 40 * Math.pow(L[a] / H(a) - moy, 2) * H(a);
     });
     if (score === null || s < score) {
       score = s;
@@ -10223,6 +10261,19 @@ function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHou
   return res;
 }
 
+function heureArrivee(flight, kind, time) {
+  try {
+    const v = volAero(flight, kind, time, volsStore.data);
+    const h = v && (String(v.etat || "").match(/ARRIV\w*\s*(\d{1,2})\s*[Hh:]\s*(\d{2})/i) || String(v.estimee || "").match(/^(\d{1,2})\s*[Hh:]\s*(\d{2})/));
+    if (h) {
+      const d = new Date(time);
+      d.setHours(+h[1], +h[2], 0, 0);
+      if (Math.abs(d.getTime() - time) < 4 * 36e5) return d.getTime();
+    }
+  } catch (e) {
+  }
+  return time;
+}
 function metaVolsJour(requests) {
   const d0 = /* @__PURE__ */ new Date();
   d0.setHours(0, 0, 0, 0);
@@ -10238,7 +10289,7 @@ function metaVolsJour(requests) {
       typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
     });
     const emb = f.kind === "departure" ? computeBoardingTimeForRequest(f) : null;
-    return { flightKey: k, flight: f.flight, time: f.time, eligibilityTime: emb != null ? emb : f.time, kind: f.kind, passengerCount: g.length, typeCounts, cCount: g.filter((r) => r.conformity !== "NC").length, ncCount: g.filter((r) => r.conformity === "NC").length, place: f.place || f.lieu || "" };
+    return { flightKey: k, flight: f.flight, time: heureArrivee(f.flight, f.kind, f.time), eligibilityTime: emb != null ? emb : heureArrivee(f.flight, f.kind, f.time), kind: f.kind, passengerCount: g.length, typeCounts, cCount: g.filter((r) => r.conformity !== "NC").length, ncCount: g.filter((r) => r.conformity === "NC").length, place: f.place || f.lieu || "" };
   });
 }
 function marqueNb(ov, k) {
@@ -14068,8 +14119,8 @@ function SharedDayView({
       return {
         flightKey: `${first.flight}-${first.kind}`,
         flight: first.flight,
-        time: first.time,
-        eligibilityTime: boarding != null ? boarding : first.time,
+        time: heureArrivee(first.flight, first.kind, first.time),
+        eligibilityTime: boarding != null ? boarding : heureArrivee(first.flight, first.kind, first.time),
         kind: first.kind,
         phase: first.phase,
         type: first.type,
@@ -19455,6 +19506,17 @@ function fusionJour(b, l, r) {
   Object.keys(out).forEach((k) => {
     if (k.indexOf("PORTE|") === 0 && (out[k] || []).length > 1) out[k] = (l || {})[k] || out[k].slice(0, 1);
   });
+  const quand = (x) => Math.max(0, ...((x || {})["LU|QNB|JOUR"] || []).map((e) => Number(String(e).split("@")[1]) || 0));
+  const tl = quand(l), tr = quand(r);
+  if (tl !== tr) {
+    const g = tl > tr ? l : r;
+    Object.keys(out).forEach((k) => {
+      if (k.indexOf("|") < 0 || k.indexOf("LU|QNB|") === 0) {
+        if (g[k] !== void 0) out[k] = g[k];
+        else if (k.indexOf("|") >= 0) delete out[k];
+      }
+    });
+  }
   return out;
 }
 function useSyncEtat(requests, setRequests, ov, setOv) {
