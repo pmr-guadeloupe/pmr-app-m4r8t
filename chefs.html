@@ -556,6 +556,41 @@ body[data-theme="degrade"] {
   .pmr-outl > .pmr-ajd { order: 5; }
   .pmr-outl.pmr-sr4 > button:last-child { flex: none; }
   .pmr-uo:empty { display: none; }
+  .pmr-ech-barre { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; font-family: 'Inter', sans-serif; }
+  .pmr-ech-barre > button, .pmr-ech-b button { min-height: 44px; border-radius: 10px; padding: 8px 14px; font: 800 14.5px 'Inter', sans-serif; cursor: pointer; border: 1.5px solid transparent; }
+  .pmr-ech-barre .b, .pmr-ech-b .b { background: var(--accent-vue, #174078); color: #fff; }
+  .pmr-ech-barre .w, .pmr-ech-b .w { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-color); }
+  .pmr-ech-b .k { background: var(--bg-surface); color: #D6334A; border-color: #D6334A; }
+  .pmr-ech-b button:disabled { opacity: 0.45; cursor: default; }
+  .pmr-ech-barre i { background: #E0354D; color: #fff; border-radius: 99px; padding: 1px 8px; margin-left: 7px; font-style: normal; font-size: 13px; }
+  .pmr-ech-barre .g, .pmr-ech-b .g { background: #DDF3E2; color: #0F6B2B; }
+  .pmr-ech-barre .g { flex: 1 1 100%; border-radius: 10px; padding: 10px 12px; font-weight: 700; font-size: 14.5px; box-sizing: border-box; }
+  .pmr-ech-fond { position: fixed; inset: 0; z-index: 160; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 10px; }
+  .pmr-ech { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--bg-page); color: var(--text-primary); border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.4); font-family: 'Inter', sans-serif; }
+  .pmr-ech-h { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--accent-vue, #174078); color: #fff; padding: 10px 8px 10px 16px; font-weight: 800; font-size: 17px; }
+  .pmr-ech-h small { display: block; font-weight: 500; font-size: 13px; opacity: 0.9; }
+  .pmr-ech-h button { flex: none; width: 44px; height: 44px; border: none; background: none; color: #fff; font-size: 20px; cursor: pointer; }
+  .pmr-ech-b { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+  .pmr-ech-b > * { flex: none; }
+  .pmr-ech-b label { display: block; font-size: 13.5px; font-weight: 700; color: var(--text-secondary); }
+  .pmr-ech-b select, .pmr-ech-b input:not([type=checkbox]) { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; margin-top: 5px; border: 1.5px solid var(--border-color); border-radius: 9px; background: var(--bg-surface); color: var(--text-primary); padding: 0 10px; font: 700 15px 'Inter', sans-serif; }
+  .pmr-ech-k { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 11px 12px; display: grid; gap: 10px; min-width: 0; }
+  .pmr-ech-k small { font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-bottom: -6px; }
+  .pmr-ech-b .x { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pmr-ech-b .x b { font-size: 16px; }
+  .pmr-ech-k .x i { font-style: normal; font-size: 13px; font-weight: 800; background: #D5E6FD; color: #0B4FB3; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+  .pmr-ech-b .x em { flex: none; font-style: normal; font-size: 13px; font-weight: 800; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+  .pmr-ech-c { border: 1px solid var(--border-color); border-radius: 14px; padding: 12px; display: grid; gap: 10px; min-width: 0; background: var(--bg-surface-dim); }
+  .pmr-ech-b .g, .pmr-ech-b .o, .pmr-ech-b .r { border-radius: 10px; padding: 10px 12px; font-weight: 700; font-size: 14.5px; line-height: 1.4; }
+  .pmr-ech-b .o { background: #FDEBCF; color: #8A4B00; }
+  .pmr-ech-b .r { background: #FBDFE4; color: #A41E36; }
+  .pmr-ech-b .s { font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); }
+  .pmr-ech-b .n { display: flex; gap: 9px; }
+  .pmr-ech-b .n > * { flex: 1 1 0; min-width: 0; margin-top: 0; }
+  .pmr-ech-b label.ck { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--text-primary); cursor: pointer; }
+  .pmr-ech-b label.ck input { width: 24px; height: 24px; flex: none; margin: 0; }
+  .pmr-ech-m { position: absolute; top: 0; right: 0; font-size: 10px; line-height: 11px; font-weight: 900; color: #fff; background: #0B6BD3; border-radius: 6px; padding: 0 3px; pointer-events: none; }
+  @media (max-width: 420px) { .pmr-ech-b select { font-size: 13.5px; padding: 0 4px; } }
   .pmr-def { display: contents; }
   .pmr-barf { display: none; }
   @media screen {
@@ -4538,7 +4573,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.166";
+const AFFICHAGE_VERSION = "3.167";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14206,7 +14241,7 @@ function MenuAgent({ roleTab, setRoleTab, jour, setJour }) {
     window.__pmrOngletJour = k;
     setRoleTab("today");
   };
-  return /* @__PURE__ */ React.createElement(MenuGroupes, { groupes, actif: surJour ? jour : roleTab, onChoix: choisir });
+  return /* @__PURE__ */ React.createElement(MenuGroupes, { groupes, actif: surJour ? jour : roleTab, onChoix: choisir, badges: { planning: window.__pmrEchNb || 0 } });
 }
 function AgentPage({ roleTab, setRoleTab, children }) {
   return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", padding: "0 18px 18px" } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuAgent, { roleTab, setRoleTab })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, children));
@@ -18459,6 +18494,311 @@ function hasMandatoryWeekendOff(planning, person, weekendWindows) {
   };
   return weekendWindows.some((w) => w.every((day) => isOffOrCovered(planning[person][day])));
 }
+// ===== Échanges de vacations =====
+const ECH_LU_LS = "pmr_ech_lu_v1";
+const echCase = (pl, p, d) => String((((pl || {})[Number(d.slice(0, 4)) + "-" + (Number(d.slice(5, 7)) - 1)] || {})[p] || {})[Number(d.slice(8, 10))] || "").trim();
+const echIso = (x) => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+const echDate = (d) => new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+const echPlus = (d, n) => {
+  const x = echDate(d);
+  x.setDate(x.getDate() + n);
+  return echIso(x);
+};
+const echJour = (d, court) => {
+  const t = echDate(d).toLocaleDateString("fr-FR", court ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+const echPoste = (c) => {
+  const p = parseShiftCode(c);
+  return p && p.start && p.hours > 0 ? p : null;
+};
+const echLibre = (c) => !c || c.toUpperCase() === "R";
+const echH = (h) => {
+  const m = Math.round(h * 60), x = Math.floor(m / 60), y = m % 60;
+  return x ? x + (y ? "h" + String(y).padStart(2, "0") : " h") : y + " min";
+};
+const echDe = (n) => (/^[AEIOUYHÉÈÎ]/i.test(echPrenom(n)) ? "d'" : "de ") + echPrenom(n);
+const echHoraire = (p) => String(p.start).replace(":", "h") + " – " + String(p.end).replace(":", "h");
+const echSpecial = (c) => /^NAV/i.test(c) ? "navette" : /^CE/i.test(c) ? "chef d'équipe" : /^(C8|C9|A12|A13)$/i.test(c) ? "fermeture" : "";
+const echPrenom = (n) => {
+  const m = String(n || "").trim().split(/\s+/);
+  return m.length > 1 ? m[m.length - 1] : m[0] || "";
+};
+const echBornes = (d, c) => {
+  const p = echPoste(c);
+  if (!p) return null;
+  const x = echDate(d), m = (t) => Number(String(t).split(/[:h]/)[0]) * 60 + Number(String(t).split(/[:h]/)[1] || 0);
+  const deb = new Date(x.getFullYear(), x.getMonth(), x.getDate(), 0, m(p.start)).getTime();
+  return [deb, deb + p.hours * 36e5];
+};
+// Contrôle d'un échange : bloqué, réponse du collègue, ou validation du RDS (avec les raisons)
+function echEvaluer(pl, profils, de, a, nom, b, ms) {
+  const auj = echIso(new Date(ms)), pa = echPoste(a.c), pb = echPoste(b.c), r = { bloque: "", raisons: [], jour: "", dh: 0, route: "col" };
+  const prof = (n) => (profils || {})[n] || {};
+  if (/^NAV/i.test(a.c) && prof(nom).canWorkMorning === false) r.bloque = "Il faut toujours un agent navette ce jour-là : " + echPrenom(nom) + " n'est pas habilité(e) navette.";
+  if (/^NAV/i.test(b.c) && prof(de).canWorkMorning === false) r.bloque = "Il faut toujours un agent navette ce jour-là : " + echPrenom(de) + " n'est pas habilité(e) navette.";
+  if (r.bloque) return r;
+  r.dh = Math.round((pb.hours - pa.hours) * 100) / 100;
+  if (Math.abs(r.dh) > 0.01) r.raisons.push("Heures différentes : " + echH(pa.hours) + " contre " + echH(pb.hours));
+  const sp = [...new Set([echSpecial(a.c), echSpecial(b.c)].filter(Boolean))];
+  if (sp.length) r.raisons.push("Poste spécial : " + sp.join(" et "));
+  [[nom, a.c, pa], [de, b.c, pb]].forEach(([n, c, p]) => {
+    const f = prof(n), matin = Number(String(p.start).split(/[:h]/)[0]) < 12;
+    if (matin && f.canWorkMorning === false) r.raisons.push(echPrenom(n) + " ne travaille pas le matin selon son profil");
+    if (!matin && f.canWorkAfternoon === false) r.raisons.push(echPrenom(n) + " ne travaille pas l'après-midi selon son profil");
+  });
+  const meme = a.d === b.d;
+  [de, nom].forEach((n) => {
+    const chg = n === de ? { [a.d]: meme ? b.c : "R", [b.d]: b.c } : { [b.d]: meme ? a.c : "R", [a.d]: a.c };
+    const apres = (d) => chg[d] !== void 0 ? chg[d] : echCase(pl, n, d);
+    let court = false, serie = 0, maxi = 0, avant = 0, maxiAv = 0;
+    const deb = echPlus(a.d < b.d ? a.d : b.d, -7), fin = echPlus(a.d < b.d ? b.d : a.d, 7);
+    for (let d = deb; d <= fin; d = echPlus(d, 1)) {
+      const s = echPlus(d, 1), trou = (g) => {
+        const u = echBornes(d, g(d)), v = echBornes(s, g(s));
+        return u && v ? (v[0] - u[1]) / 36e5 : 99;
+      }, tAp = trou(apres), tAv = trou((x) => echCase(pl, n, x));
+      if (tAp < 11 && tAp < tAv - 0.01) court = true;
+      serie = echPoste(apres(d)) ? serie + 1 : 0;
+      avant = echPoste(echCase(pl, n, d)) ? avant + 1 : 0;
+      maxi = Math.max(maxi, serie);
+      maxiAv = Math.max(maxiAv, avant);
+    }
+    if (court) r.raisons.push("Moins de 11 h de repos pour " + echPrenom(n));
+    if (maxi > 6 && maxi > maxiAv) r.raisons.push(maxi + " jours de suite pour " + echPrenom(n));
+  });
+  const prem = a.d < b.d ? a.d : b.d;
+  if (prem <= auj) r.raisons.push("Échange pour aujourd'hui");
+  else {
+    for (let d = auj; d < prem; d = echPlus(d, 1)) {
+      const x = echBornes(d, echCase(pl, nom, d));
+      if (x && x[1] > ms) {
+        r.jour = d;
+        break;
+      }
+    }
+    if (!r.jour) r.raisons.push(echPrenom(nom) + " ne retravaille pas avant l'échange");
+  }
+  if (r.raisons.length) r.route = "rds";
+  return r;
+}
+// Idées d'ajustement dans le mois pour retomber sur les heures du contrat
+function echAjustements(pl, nom, delta, a, b, ms) {
+  if (Math.abs(delta) < 0.01) return [];
+  const auj = echIso(new Date(ms)), mois = a.d.slice(0, 8), out = [], codes = new Set();
+  const cle = Number(a.d.slice(0, 4)) + "-" + (Number(a.d.slice(5, 7)) - 1);
+  Object.values((pl || {})[cle] || {}).forEach((l) => Object.values(l || {}).forEach((c) => {
+    c = String(c || "").trim();
+    if (echPoste(c) && !echSpecial(c)) codes.add(c);
+  }));
+  for (let j = 1; j <= new Date(Number(a.d.slice(0, 4)), Number(a.d.slice(5, 7)), 0).getDate(); j++) {
+    const d = mois + String(j).padStart(2, "0"), c = echCase(pl, nom, d), p = echPoste(c);
+    if (d <= auj || d === a.d || d === b.d || !p || echSpecial(c)) continue;
+    const cand = new Set(codes), m = c.match(/^(AA|BB|A|B|C)(\d+)$/);
+    if (m) for (let k = -4; k <= 4; k++) if (Number(m[2]) + k >= 1) cand.add(m[1] + (Number(m[2]) + k));
+    [...cand].forEach((x) => {
+      const q = echPoste(x);
+      if (!q || echSpecial(x) || q.hours < 4 || Math.abs(q.hours - (p.hours - delta)) > 0.01) return;
+      const mb = echBornes(d, x), v = echBornes(echPlus(d, -1), echCase(pl, nom, echPlus(d, -1))), s = echBornes(echPlus(d, 1), echCase(pl, nom, echPlus(d, 1)));
+      if (v && mb[0] - v[1] < 11 * 36e5 || s && s[0] - mb[1] < 11 * 36e5) return;
+      out.push({ p: nom, d, av: c, ap: x, n: (q.start === p.start ? 0 : 10) + (m && x.replace(/\d+$/, "") === m[1] ? 0 : 1), t: echJour(d, true) + " : " + echHoraire(p) + " (" + echH(p.hours) + ") → " + echHoraire(q) + " (" + echH(q.hours) + ")" });
+    });
+  }
+  const vus = new Set();
+  return out.sort((x, y) => x.n - y.n || (x.d < y.d ? -1 : 1)).filter((x) => !vus.has(x.t) && vus.add(x.t)).slice(0, 30);
+}
+const echVac = (v) => {
+  const p = echPoste(v.c);
+  return { jour: echJour(v.d), hr: v.hr || (p ? echHoraire(p) : v.c), h: v.h || (p ? p.hours : 0) };
+};
+const echRecues = (l, moi) => (l || []).filter((e) => e.st === "attente" && Date.now() <= e.limite && e.cibles.some((c) => c.nom === moi && !c.rep && c.route === "col"));
+const echAValider = (l) => (l || []).filter((e) => e.st === "attente" && Date.now() <= e.limite && e.cibles.some((c) => !c.rep && c.route === "rds"));
+const echLus = () => {
+  try {
+    return JSON.parse(localStorage.getItem(ECH_LU_LS) || "{}") || {};
+  } catch (e) {
+    return {};
+  }
+};
+const echStatut = (e) => {
+  if (e.st === "accorde") return ["Accordé", "#15803D", "#DDF3E2"];
+  if (e.st === "refuse") return ["Refusé", "#B3263F", "#FBDFE4"];
+  if (e.st === "annule") return ["Annulé", "#4B5666", "#E4E7EC"];
+  if (e.st === "expire" || Date.now() > e.limite) return ["Sans réponse", "#4B5666", "#E4E7EC"];
+  return ["En attente", "#8A4B00", "#FDEBCF"];
+};
+// Notifications : demande reçue, puis résultat pour le demandeur et les collègues
+function echNotifs(l, moi) {
+  const lu = echLus(), out = [];
+  (l || []).forEach((e) => {
+    const c = e.cibles.find((x) => x.nom === moi), v = echVac(e.a);
+    const met = (id, titre, detail, t) => {
+      if (!lu[id]) out.push({ id, kind: "arrival", flight: "", ech: 1, titre, detail, t });
+    };
+    if (e.st === "attente" && c && !c.rep && c.route === "col" && Date.now() <= e.limite) met("ECH|" + e.id + "|d", "⇄ " + echPrenom(e.de) + " vous propose un échange", v.jour + ", " + v.hr, e.t);
+    if (e.st === "accorde" && Date.now() - e.quand < 7 * 864e5 && e.par !== moi) {
+      if (e.de === moi) met("ECH|" + e.id + "|o", "⇄ Échange accordé avec " + echPrenom(e.avec), "Regardez votre planning", e.quand);
+      else if (e.avec === moi) met("ECH|" + e.id + "|o", "⇄ Échange validé avec " + echPrenom(e.de), "Regardez votre planning", e.quand);
+    }
+    if (e.st === "refuse" && e.de === moi && Date.now() - e.quand < 3 * 864e5) met("ECH|" + e.id + "|n", "⇄ Échange refusé", v.jour + " : vous gardez votre planning", e.quand);
+  });
+  return out;
+}
+function EchCadre({ titre, sous, onFermer, children }) {
+  return ReactDOM.createPortal(React.createElement("div", { className: "pmr-ech-fond", onClick: (e) => e.target === e.currentTarget && onFermer() }, React.createElement("div", { className: "pmr-ech", role: "dialog", "aria-label": titre }, React.createElement("div", { className: "pmr-ech-h" }, React.createElement("div", null, titre, React.createElement("small", null, sous)), React.createElement("button", { onClick: onFermer, title: "Fermer", "aria-label": "Fermer" }, "✕")), React.createElement("div", { className: "pmr-ech-b" }, children))), document.body);
+}
+function EchVac({ titre, v }) {
+  const x = echVac(v);
+  return React.createElement("div", { className: "pmr-ech-k" }, React.createElement("small", null, titre), React.createElement("div", { className: "x" }, React.createElement("div", null, React.createElement("b", null, x.jour), React.createElement("div", null, x.hr)), React.createElement("i", null, echH(x.h))));
+}
+const echErr = (r) => r && r.ok ? "" : r && (r.erreur === "action inconnue" ? "Le robot n'est pas encore à jour. Réessayez plus tard." : r.erreur) || "Pas de connexion. Réessayez.";
+function EchDemande({ p, onFermer, onFait }) {
+  const { moi, plannings, publie, profils, groupe } = p;
+  const [ma, setMa] = useState(""), [cib, setCib] = useState([{ nom: "", b: "" }]), [occupe, setOccupe] = useState(false), [err, setErr] = useState("");
+  const ms = Date.now(), auj = echIso(new Date(ms));
+  const jours = useMemo(() => {
+    const o = [];
+    for (let k = 0; k < 75; k++) {
+      const d = echPlus(auj, k), cle = Number(d.slice(0, 4)) + "-" + (Number(d.slice(5, 7)) - 1);
+      if (plannings[cle] && publie(cle)) o.push(d);
+    }
+    return o;
+  }, [auj, plannings]);
+  const prises = new Set((p.echanges || []).filter((e) => e.st === "attente" && e.de === moi && ms <= e.limite).map((e) => e.a.d));
+  const vac = (n, d) => ({ d, c: echCase(plannings, n, d) });
+  const lib = (v) => {
+    const q = echPoste(v.c);
+    return echJour(v.d, true) + " · " + echHoraire(q) + " · " + echH(q.hours);
+  };
+  const miennes = jours.map((d) => vac(moi, d)).filter((v) => echPoste(v.c) && !prises.has(v.d) && echBornes(v.d, v.c)[0] > ms);
+  const a = ma ? vac(moi, ma) : null, ha = a ? echPoste(a.c).hours : 0;
+  const possibles = (nom) => !a || !nom ? [] : jours.filter((d) => d.slice(0, 7) === a.d.slice(0, 7)).map((d) => vac(nom, d)).filter((v) => {
+    if (!echPoste(v.c) || echBornes(v.d, v.c)[0] <= ms) return false;
+    if (v.d === a.d) return v.c !== a.c;
+    return echLibre(echCase(plannings, nom, a.d)) && echLibre(echCase(plannings, moi, v.d));
+  });
+  const lignes = cib.map((c) => {
+    const l = possibles(c.nom), b = l.find((v) => v.d === c.b);
+    return { ...c, l, v: b, r: b ? echEvaluer(plannings, profils, moi, a, c.nom, b, ms) : null };
+  });
+  const pretes = lignes.filter((x) => x.r), plusieurs = pretes.length > 1;
+  const pb = pretes.some((x) => x.r.bloque) ? "Un des échanges est bloqué." : plusieurs && pretes.some((x) => x.r.route === "rds") ? "Un échange qui doit être validé par le RDS se demande à un seul collègue." : "";
+  const maj = (i, o) => {
+    setErr("");
+    setCib((l) => l.map((x, k) => k === i ? { ...x, ...o } : x));
+  };
+  const envoyer = async () => {
+    setOccupe(true);
+    const f = (v) => {
+      const q = echPoste(v.c);
+      return { ...v, h: q.hours, hr: echHoraire(q) };
+    };
+    const rds = pretes.some((x) => x.r.route === "rds"), dates = [a.d, ...pretes.map((x) => x.v.d)].sort();
+    const deb = Math.min(...[a, ...pretes.map((x) => x.v)].map((v) => echBornes(v.d, v.c)[0]));
+    const r = await appelRobot({ action: "echange", op: "demander", demande: { a: f(a), dh: pretes[0].r.dh, limite: rds ? deb : echDate(dates[0]).getTime() - 1, cibles: pretes.map((x) => ({ nom: x.nom, b: f(x.v), route: x.r.route, raisons: x.r.raisons, jour: x.r.jour })) } });
+    setOccupe(false);
+    const e = echErr(r);
+    if (e) return setErr(e);
+    onFait(rds ? "Demande envoyée au RDS." : "Demande envoyée.");
+  };
+  return React.createElement(EchCadre, { titre: "Échanger une vacation", sous: moi, onFermer }, React.createElement("label", null, "Ma vacation que je donne", React.createElement("select", { value: ma, onChange: (e) => {
+    setMa(e.target.value);
+    setCib([{ nom: "", b: "" }]);
+    setErr("");
+  } }, React.createElement("option", { value: "" }, miennes.length ? "Choisir…" : "Aucune vacation à venir"), miennes.map((v) => React.createElement("option", { key: v.d, value: v.d }, lib(v))))), a && lignes.map((x, i) => React.createElement("div", { key: i, className: "pmr-ech-k" }, React.createElement("label", null, i ? "Autre collègue" : "Avec quel collègue ?", React.createElement("select", { value: x.nom, onChange: (e) => maj(i, { nom: e.target.value, b: "" }) }, React.createElement("option", { value: "" }, "Choisir…"), groupe.filter((n) => n !== moi && (plannings[Number(a.d.slice(0, 4)) + "-" + (Number(a.d.slice(5, 7)) - 1)] || {})[n] && !cib.some((c, k) => k !== i && c.nom === n)).slice().sort((u, v) => u.localeCompare(v, "fr")).map((n) => React.createElement("option", { key: n, value: n }, n)))), x.nom && (x.l.length ? React.createElement("label", null, "Sa vacation que je prends", React.createElement("select", { value: x.b, onChange: (e) => maj(i, { b: e.target.value }) }, React.createElement("option", { value: "" }, "Choisir…"), x.l.map((v) => React.createElement("option", { key: v.d, value: v.d }, lib(v) + (Math.abs(echPoste(v.c).hours - ha) < 0.01 ? "" : " ≠"))))) : React.createElement("div", { className: "o" }, "Aucun échange possible avec " + echPrenom(x.nom) + " : vous devez être de repos le jour de sa vacation, et votre collègue le jour de la vôtre.")), x.r && (x.r.bloque ? React.createElement("div", { className: "r" }, "⛔ ", x.r.bloque) : x.r.route === "col" ? React.createElement("div", { className: "g" }, "✔ Heures égales. ", echPrenom(x.nom), x.r.jour === auj ? " peut répondre dès aujourd'hui." : " répondra à son retour : " + echJour(x.r.jour).toLowerCase() + ".") : React.createElement("div", { className: "o" }, "Le RDS devra valider :", x.r.raisons.map((t) => React.createElement("div", { key: t }, "• ", t)))), i > 0 && React.createElement("button", { className: "w p", onClick: () => setCib((l) => l.filter((_, k) => k !== i)) }, "Retirer ce collègue"))), a && cib.length < 3 && pretes.length === cib.length && !pretes.some((x) => x.r.bloque || x.r.route === "rds") && React.createElement("button", { className: "w p", onClick: () => setCib((l) => [...l, { nom: "", b: "" }]) }, "+ Demander aussi à un autre collègue"), plusieurs && !pb && React.createElement("div", { className: "s" }, "Le premier qui accepte fait l'échange. La demande disparaît chez les autres."), pb && React.createElement("div", { className: "r" }, pb), err && React.createElement("div", { className: "r" }, err), React.createElement("div", { className: "n" }, React.createElement("button", { className: "w", onClick: onFermer }, "Fermer"), React.createElement("button", { className: "b", disabled: !pretes.length || !!pb || occupe, onClick: envoyer }, occupe ? "Envoi…" : "Envoyer la demande")));
+}
+function EchCarte({ e, p, onFait, rds }) {
+  const [occupe, setOccupe] = useState(""), [err, setErr] = useState(""), [accord, setAccord] = useState(false), [aj, setAj] = useState({}), [sur, setSur] = useState(false);
+  const { moi, plannings } = p, st = echStatut(e), attente = st[0] === "En attente", c = e.cibles.find((x) => x.nom === moi) || e.cibles[0];
+  const recue = attente && e.de !== moi && c.nom === moi && !c.rep && c.route === "col" && !rds, envoyee = attente && e.de === moi && !rds, valide = attente && rds && c.route === "rds" && !c.rep;
+  const agir = async (op, plus) => {
+    setOccupe(op);
+    setErr("");
+    const r = await appelRobot({ action: "echange", op, id: e.id, ...plus });
+    setOccupe("");
+    const x = echErr(r);
+    if (x) {
+      setErr(x);
+      onFait("");
+      return;
+    }
+    onFait({ accepter: "Échange fait : le planning est modifié.", valider: "Échange validé : le planning est modifié.", refuser: "Demande refusée.", rejeter: "Demande refusée.", annuler: "Demande annulée." }[op], op === "valider" ? e : null);
+  };
+  const props = useMemo(() => {
+    if (!valide) return [];
+    const dh = echVac(c.b).h - echVac(e.a).h;
+    return [[e.de, dh], [c.nom, -dh]].filter((x) => Math.abs(x[1]) > 0.01).map(([n, d]) => ({ n, d, l: echAjustements(plannings, n, d, e.a, c.b, Date.now()) }));
+  }, [e, plannings, valide]);
+  const choixDe = (x) => aj[x.n] === "" ? null : x.l[aj[x.n] === void 0 ? 0 : Number(aj[x.n])] || null;
+  const hm = (t) => new Date(t).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }) + " à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
+  const REP = { oui: "a accepté", non: "a refusé", pris: "échange déjà fait avec un autre", change: "le planning a changé", "": attente ? c.route === "rds" ? "attente du RDS" : "n'a pas encore répondu" : "n'a pas répondu" };
+  const quiA = recue ? "Vous prenez la vacation " + echDe(e.de) : envoyee ? "Vous donnez votre vacation" : echPrenom(e.de) + " donne sa vacation";
+  const quiB = (x) => recue ? "Vous donnez votre vacation" : (envoyee ? "Vous prenez la vacation " : echPrenom(e.de) + " prend la vacation ") + echDe(x.nom);
+  const visibles = recue ? [c] : e.avec ? e.cibles.filter((x) => x.nom === e.avec) : e.cibles;
+  return React.createElement("div", { className: "pmr-ech-c" }, React.createElement("div", { className: "x" }, React.createElement("b", null, e.de, " ⇄ ", (e.avec ? [e.avec] : recue ? [moi] : e.cibles.map((x) => x.nom)).join(", ")), React.createElement("em", { style: { color: st[1], background: st[2] } }, st[0])), React.createElement(EchVac, { titre: quiA, v: e.a }), visibles.map((x) => React.createElement(EchVac, { key: x.nom, titre: quiB(x), v: x.b })), valide && c.raisons.length > 0 && React.createElement("div", { className: "o" }, c.raisons.map((t) => React.createElement("div", { key: t }, "⚠ ", t))), props.map((x) => React.createElement("label", { key: x.n }, echPrenom(x.n) + " : " + echH(Math.abs(x.d)) + (x.d > 0 ? " de plus" : " de moins") + ". Ajustement dans le mois :", React.createElement("select", { value: aj[x.n] === void 0 ? x.l.length ? "0" : "" : aj[x.n], onChange: (ev) => setAj((o) => ({ ...o, [x.n]: ev.target.value })) }, x.l.map((q, i) => React.createElement("option", { key: i, value: String(i) }, q.t)), React.createElement("option", { value: "" }, x.l.length ? "Je l'ajusterai moi-même" : "Aucune idée trouvée : je l'ajusterai moi-même")))), valide && React.createElement("label", { className: "ck" }, React.createElement("input", { type: "checkbox", checked: accord, onChange: (ev) => setAccord(ev.target.checked) }), "J'ai eu l'accord " + echDe(c.nom)), React.createElement("div", { className: "s" }, "Demandé le ", hm(e.t), " par ", e.de, !recue && !valide && e.cibles.map((x) => React.createElement("div", { key: x.nom }, x.nom, " : ", e.rds && x.rep === "oui" ? "accord donné au RDS" : REP[x.rep], x.repT ? " le " + hm(x.repT) : "")), e.quand && e.st !== "expire" ? React.createElement("div", null, React.createElement("b", null, st[0], e.par ? " par " + e.par + (e.rds ? " (RDS)" : "") : ""), " le ", hm(e.quand)) : null, e.motif ? React.createElement("div", null, e.motif) : st[0] === "Sans réponse" ? React.createElement("div", null, "Échange non fait : chacun garde son planning.") : null, (e.cells || []).filter((x) => x.aj).map((x) => React.createElement("div", { key: x.p + x.d }, "Ajustement ", echPrenom(x.p), " : ", echJour(x.d, true), ", ", x.av, " → ", x.ap))), err && React.createElement("div", { className: "r" }, err), recue && React.createElement("div", { className: "n" }, React.createElement("button", { className: "k", disabled: !!occupe, onClick: () => agir("refuser") }, "Refuser"), React.createElement("button", { className: "b", disabled: !!occupe, onClick: () => agir("accepter") }, occupe === "accepter" ? "Un instant…" : "Accepter")), envoyee && (sur ? React.createElement("div", { className: "n" }, React.createElement("button", { className: "w", onClick: () => setSur(false) }, "Non, garder"), React.createElement("button", { className: "k", disabled: !!occupe, onClick: () => agir("annuler") }, "Oui, annuler")) : React.createElement("div", { className: "n" }, React.createElement("button", { className: "w", onClick: () => setSur(true) }, "Annuler ma demande"))), valide && React.createElement("div", { className: "n" }, React.createElement("button", { className: "k", disabled: !!occupe, onClick: () => agir("rejeter") }, "Refuser"), React.createElement("button", { className: "b", disabled: !!occupe || !accord, onClick: () => agir("valider", { accord: true, ajust: props.map(choixDe).filter(Boolean).map((q) => ({ p: q.p, d: q.d, av: q.av, ap: q.ap })) }) }, occupe === "valider" ? "Un instant…" : "Valider l'échange")));
+}
+function EchHisto({ p, onFermer }) {
+  const [l, setL] = useState(null), [err, setErr] = useState(""), [q, setQ] = useState(""), [mois, setMois] = useState("");
+  useEffect(() => {
+    let v = true;
+    appelRobot({ action: "echange", op: "liste" }).then((r) => {
+      if (!v) return;
+      const e = echErr(r);
+      if (e) setErr(e);
+      else setL(r.liste || []);
+    });
+    return () => {
+      v = false;
+    };
+  }, []);
+  const moisDe = (e) => [e.a.d, ...e.cibles.map((c) => c.b.d)].map((d) => d.slice(0, 7));
+  const tous = [...new Set((l || []).flatMap(moisDe))].sort().reverse(), n = normNomModele(q);
+  const vus = (l || []).filter((e) => (!mois || moisDe(e).includes(mois)) && (!n || normNomModele([e.de, ...e.cibles.map((c) => c.nom)].join(" ")).includes(n)));
+  const nomMois = (m) => {
+    const t = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  return React.createElement(EchCadre, { titre: "Historique des échanges", sous: "Conservé 5 ans", onFermer }, React.createElement("div", { className: "n" }, React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Rechercher un nom" }), React.createElement("select", { value: mois, onChange: (e) => setMois(e.target.value) }, React.createElement("option", { value: "" }, "Tous les mois"), tous.map((m) => React.createElement("option", { key: m, value: m }, nomMois(m))))), err ? React.createElement("div", { className: "r" }, err) : !l ? React.createElement("div", { className: "s" }, "Chargement…") : vus.length ? vus.map((e) => React.createElement(EchCarte, { key: e.id, e: { ...e, histo: 1 }, p: { ...p, moi: "" }, onFait: () => {
+  } })) : React.createElement("div", { className: "s" }, "Aucun échange."));
+}
+function EchangesBarre(p) {
+  const { role, moi, echanges } = p, rds = role === "rds";
+  const [vue, setVue] = useState(""), [msg, setMsg] = useState("");
+  useEffect(() => {
+    if (!window.__pmrEchOuvrir) return;
+    window.__pmrEchOuvrir = false;
+    setVue("liste");
+  }, [p.ouvrir]);
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(""), 7e3);
+    return () => clearTimeout(t);
+  }, [msg]);
+  const liste = rds ? echAValider(echanges) : (echanges || []).filter((e) => e.de === moi || e.cibles.some((c) => c.nom === moi && (c.route === "col" || e.avec === moi)));
+  const n = rds ? liste.length : echRecues(echanges, moi).length;
+  const fait = (t, valide) => {
+    if (t) setMsg(t);
+    if (t && !rds) setVue("liste");
+    p.onFait(valide);
+  };
+  const pastille = n > 0 && React.createElement("i", null, n);
+  return React.createElement("div", { className: "pmr-ech-barre" }, rds ? React.createElement(React.Fragment, null, React.createElement("button", { className: "b", onClick: () => setVue("liste") }, "⇄ Échanges à valider", pastille), React.createElement("button", { className: "w", onClick: () => setVue("histo") }, "Historique des échanges")) : React.createElement(React.Fragment, null, React.createElement("button", { className: "b", onClick: () => setVue("demande") }, "⇄ Échanger une vacation"), React.createElement("button", { className: "w", onClick: () => setVue("liste") }, "Mes échanges", pastille)), msg && React.createElement("div", { className: "g", role: "status" }, msg), vue === "demande" && React.createElement(EchDemande, { p, onFermer: () => setVue(""), onFait: fait }), vue === "histo" && React.createElement(EchHisto, { p, onFermer: () => setVue("") }), vue === "liste" && React.createElement(EchCadre, { titre: rds ? "Échanges à valider" : "Mes échanges", sous: rds ? "RDS" : moi, onFermer: () => setVue("") }, msg && React.createElement("div", { className: "g" }, msg), liste.length ? liste.map((e) => React.createElement(EchCarte, { key: e.id, e, p, rds, onFait: fait })) : React.createElement("div", { className: "s" }, rds ? "Aucun échange à valider." : "Aucun échange pour le moment.")));
+}
+function relisserSansEchanges(cle, clone, ...args) {
+  const garde = [];
+  Object.keys(window.__pmrEch || {}).forEach((k) => {
+    const [p, d] = k.split("|"), j = Number(d.slice(8));
+    if (Number(d.slice(0, 4)) + "-" + (Number(d.slice(5, 7)) - 1) === cle && clone[p] && clone[p][j] === window.__pmrEch[k].ap) garde.push([p, j, clone[p][j]]);
+  });
+  runPostGenerationPipeline(clone, ...args);
+  garde.forEach(([p, j, c]) => {
+    clone[p][j] = c;
+  });
+}
+function echMarque(p, j, v, label) {
+  const m = moisDepuisLibelle(label), x = m && (window.__pmrEch || {})[p + "|" + m.year + "-" + String(m.month + 1).padStart(2, "0") + "-" + String(j).padStart(2, "0")];
+  return x && x.ap === String(v || "").trim() ? React.createElement("span", { className: "pmr-ech-m", title: x.t }, "⇄") : null;
+}
 function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, onCellBlur, onRegenerate, onUndo, canUndo, readOnly, chefs, agents, canRegenerate, scheduledAbsenceDaysByPerson, restrictedView, renfortsPlan }) {
   const [justRegenerated, setJustRegenerated] = useState(false);
   const handleRegenerateClick = () => {
@@ -18542,8 +18882,9 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
         padding: "4px 3px",
         borderBottom: "1px solid var(--border-color)",
         textAlign: "center",
+        position: "relative",
         background: d.isWeekend ? "var(--bg-page)" : "transparent"
-      } }, readOnly ? /* @__PURE__ */ React.createElement("div", { title: parsed ? parsed.label : "Code non reconnu", style: {
+      } }, echMarque(person, d.day, value, monthLabel), readOnly ? /* @__PURE__ */ React.createElement("div", { title: parsed ? parsed.label : "Code non reconnu", style: {
         background: isRealWeekendRest ? "#F5C54230" : color + "1E",
         color: isRealWeekendRest ? "#B8860B" : color,
         border: `${isRealWeekendRest ? 2 : isScheduledAbsence ? 2 : 1}px solid ${isRealWeekendRest ? "#F5C542" : parsed ? color + (isScheduledAbsence ? "" : "40") : "#E0546B"}`,
@@ -20415,7 +20756,7 @@ function PlanningChangesBanner({ journal, nom, role }) {
   }, [cleVu]);
   const d0 = /* @__PURE__ */ new Date();
   const auj = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-" + String(d0.getDate()).padStart(2, "0");
-  const items = (journal || []).filter((e) => e.t > vu && !e.resume && e.date && e.date >= auj && e.p === nom);
+  const items = (journal || []).filter((e) => e.t > vu && !e.resume && e.date && e.date >= auj && e.p === nom && e.src !== "echange");
   const resume = [];
   const idsItems = items.map((e) => e.id).join(",");
   useEffect(() => {
@@ -21805,6 +22146,15 @@ function PMRAgentApp() {
     } catch (e) {
     }
   }, [journal]);
+  const [echanges, setEchanges] = useState([]);
+  const [echOuvrir, setEchOuvrir] = useState(0);
+  if (typeof window !== "undefined") {
+    const m = {};
+    echanges.filter((e) => e.st === "accorde").sort((x, y) => x.quand - y.quand).forEach((e) => (e.cells || []).forEach((c) => {
+      m[c.p + "|" + c.d] = { ap: c.ap, t: "Échange " + e.de + " / " + e.avec + (c.aj ? " (ajustement)" : "") };
+    }));
+    window.__pmrEch = m;
+  }
   const planPrev = useRef(null);
   const srcModif = useRef("app");
   const quiModif = useRef("");
@@ -21838,6 +22188,36 @@ function PMRAgentApp() {
     });
     setJournal((j) => mergeJournal(j, ajout));
   }, [plannings]);
+  useEffect(() => {
+    if (roleReel !== "rds" || typeof window !== "undefined" && window.__pmrRO || !echanges.length) return;
+    const faits = echanges.filter((e) => e.st === "accorde" && Date.now() - e.quand < 24 * 36e5).sort((x, y) => x.quand - y.quand), ids = new Set((journal || []).map((x) => x.id)), ajout = [];
+    faits.forEach((e) => (e.cells || []).forEach((c) => {
+      const id = "ECH|" + e.id + "|" + c.p + "|" + c.d;
+      if (!ids.has(id)) ajout.push({ id, t: e.quand, qui: e.par, app: "Échange", p: c.p, d: Number(c.d.slice(8)), date: c.d, av: c.av, ap: c.ap, src: "echange" });
+    }));
+    if (ajout.length) setJournal((j) => mergeJournal(j, ajout));
+    const remettre = {};
+    faits.forEach((e) => (e.cells || []).forEach((c) => {
+      const k = c.p + "|" + c.d;
+      delete remettre[k];
+      const touche = (journal || []).some((x) => x.p === c.p && x.date === c.d && x.t > e.quand && !/^ECH\|/.test(String(x.id)));
+      if (!touche && c.av !== c.ap && echCase(plannings, c.p, c.d) === c.av) remettre[k] = c;
+    }));
+    const l = Object.values(remettre);
+    if (!l.length) return;
+    const tm = setTimeout(() => {
+      srcModif.current = "echange";
+      setPlannings((p) => {
+        const n = { ...p };
+        l.forEach((c) => {
+          const k = Number(c.d.slice(0, 4)) + "-" + (Number(c.d.slice(5, 7)) - 1);
+          if (n[k] && echCase(n, c.p, c.d) === c.av) n[k] = { ...n[k], [c.p]: { ...n[k][c.p], [Number(c.d.slice(8))]: c.ap } };
+        });
+        return n;
+      });
+    }, 12e3);
+    return () => clearTimeout(tm);
+  }, [echanges, plannings, journal, roleReel]);
   const [splitRef, splitSt] = useSplitHeight();
   const [ecartsContratsJan, setEcartsContratsJan] = useState([]);
   const [alerteVue, setAlerteVue] = useState(() => {
@@ -21874,7 +22254,7 @@ function PMRAgentApp() {
     });
     return g;
   }, [planMailVu, avenants, titreOverrides, addedPeople, removedPeople, standbyPeople, agentProfiles, contractHoursOverrides, contractTypeOverrides, minCodeCounts, prefixTimes, fixedCodeTimes, fixedCodeLabels, numberedCodeTimes, publishedMonths, absences, manualObservations, plannings, journal, timeLogs]);
-  const cfgSetters = { avenants: setAvenants, titreOverrides: setTitreOverrides, addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations, planMailVu: setPlanMailVu };
+  const cfgSetters = { echanges: (l) => setEchanges(Array.isArray(l) ? l : []), avenants: setAvenants, titreOverrides: setTitreOverrides, addedPeople: setAddedPeople, removedPeople: setRemovedPeople, standbyPeople: setStandbyPeople, agentProfiles: setAgentProfiles, contractHoursOverrides: setContractHoursOverrides, contractTypeOverrides: setContractTypeOverrides, minCodeCounts: setMinCodeCounts, prefixTimes: setPrefixTimes, fixedCodeTimes: setFixedCodeTimes, fixedCodeLabels: setFixedCodeLabels, numberedCodeTimes: setNumberedCodeTimes, publishedMonths: setPublishedMonths, absences: setAbsences, manualObservations: setManualObservations, planMailVu: setPlanMailVu };
   const cfgSynchro = useSyncConfig(roleReel === "rds", cfgGroupes, (k, v) => {
     if (k.startsWith("plan|")) {
       const cle = k.slice(5);
@@ -22351,7 +22731,7 @@ function PMRAgentApp() {
         if (!clone[nom]) clone[nom] = {};
       });
       try {
-        runPostGenerationPipeline(clone, monthFilteredChefs, monthFilteredAgents, monthDays, agentProfiles, heuresContratMois({ ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, selectedMonthInfo.year, selectedMonthInfo.month), minCodeCounts, firstEditableDayForSmooth);
+        relisserSansEchanges(selectedMonthKey, clone, monthFilteredChefs, monthFilteredAgents, monthDays, agentProfiles, heuresContratMois({ ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, selectedMonthInfo.year, selectedMonthInfo.month), minCodeCounts, firstEditableDayForSmooth);
       } catch (e) {
         return p;
       }
@@ -22484,7 +22864,7 @@ function PMRAgentApp() {
         applyAbsences(agentsDuPlan, clone, null, monthDaysForKey, absenceDays, agentProfiles, chefSubstitutePoolForApply);
         const todayRealForAbsSmooth = /* @__PURE__ */ new Date();
         const firstEditableDayForAbsSmooth = todayRealForAbsSmooth.getFullYear() === info.year && todayRealForAbsSmooth.getMonth() === info.month ? todayRealForAbsSmooth.getDate() + 2 : 1;
-        runPostGenerationPipeline(clone, chefsDuPlan, agentsDuPlan, monthDaysForKey, agentProfiles, heuresContratMois({ ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, info.year, info.month), minCodeCounts, firstEditableDayForAbsSmooth);
+        relisserSansEchanges(key, clone, chefsDuPlan, agentsDuPlan, monthDaysForKey, agentProfiles, heuresContratMois({ ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, info.year, info.month), minCodeCounts, firstEditableDayForAbsSmooth);
         next[key] = clone;
       });
       return next;
@@ -23926,7 +24306,8 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     });
     return t;
   };
-  const notifsAJ = currentRole === "agent" ? notifsAgent(ajoutsHistoJ, avecAttente(flightAgentOverrides, currentAgent, lusLocal), currentAgent, lusLocal, heureVolJ, Date.now()) : [];
+  const notifsEch = currentRole === "agent" || currentRole === "chef" ? echNotifs(echanges, currentAgent) : [];
+  const notifsAJ = currentRole === "chef" ? notifsEch : currentRole === "agent" ? [...notifsEch, ...notifsAgent(ajoutsHistoJ, avecAttente(flightAgentOverrides, currentAgent, lusLocal), currentAgent, lusLocal, heureVolJ, Date.now())] : [];
   const ajSonneRef = useRef(/* @__PURE__ */ new Set());
   const ajCle = notifsAJ.map((a) => a.id + "@" + a.t).join(",");
   useEffect(() => {
@@ -23986,11 +24367,52 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     };
     return /* @__PURE__ */ React.createElement("div", { className: "pmr-mat", style: { position: "relative" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowMailAT((v) => !v), title: "Mails que le robot n'a pas compris : à lire et à saisir à la main", style: { animation: "mailBlink 1.1s ease-in-out infinite", display: "flex", alignItems: "center", gap: 8, background: "#D6334A", color: "#fff", border: "1px solid #D6334A", borderRadius: 10, minHeight: 44, padding: "0 14px", fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" } }, "✉ ", /* @__PURE__ */ React.createElement("span", { className: "hd-long" }, aVer.length > 1 ? "Mails" : "Mail", " à traiter"), /* @__PURE__ */ React.createElement("span", { className: "hd-short" }, aVer.length > 1 ? "Mails" : "Mail"), " ", /* @__PURE__ */ React.createElement("span", { style: { background: "#fff", color: "#D6334A", borderRadius: 999, padding: "0 8px", fontSize: 13 } }, aVer.length)), showMailAT && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { onClick: () => setShowMailAT(false), style: { position: "fixed", inset: 0, zIndex: 299, background: "rgba(0,0,0,0.45)" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", left: "50%", transform: "translateX(-50%)", top: 70, zIndex: 300, width: "min(620px, 94vw)", maxHeight: "78vh", overflowY: "auto", background: "var(--bg-surface)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 12px 32px rgba(0,0,0,0.5)", padding: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'Space Grotesk', sans-serif", fontSize: 15 } }, "Mails non compris par le robot (", aVer.length, ")"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowMailAT(false), style: { background: "none", border: "none", color: "var(--text-muted)", fontSize: 22, cursor: "pointer" } }, "×")), aVer.map((m) => /* @__PURE__ */ React.createElement("div", { key: m.id, style: { padding: "10px 0", borderTop: "1px solid var(--border-color)", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-secondary)", minWidth: 92 } }, String(m.date || "").slice(8, 10), "/", String(m.date || "").slice(5, 7), " ", String(m.date || "").slice(11)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13.5, fontWeight: 600, flex: 1, minWidth: 160 } }, m.sujet), /* @__PURE__ */ React.createElement("button", { onClick: allerBoite, style: { background: "var(--bg-page)", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Ouvrir la boîte mail"), /* @__PURE__ */ React.createElement("button", { onClick: () => boiteMail.annoter(m.id, m.note || "", true), style: { background: "#4FC7B0", color: "#111", border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer" } }, "Traité"))))));
   })());
+  const echVu = (a) => {
+    try {
+      const l = echLus();
+      Object.keys(l).forEach((k) => {
+        if (Date.now() - l[k] > 40 * 864e5) delete l[k];
+      });
+      l[a.id] = Date.now();
+      localStorage.setItem(ECH_LU_LS, JSON.stringify(l));
+    } catch (e) {
+    }
+    setEchOuvrir((n) => n + 1);
+  };
+  const ouvrirEch = (a) => {
+    if (a && a.id && !/\|d$/.test(a.id)) echVu(a);
+    window.__pmrEchOuvrir = true;
+    setRoleTab("planning");
+    setEchOuvrir((n) => n + 1);
+  };
+  const echRole = currentRole === "rds" ? "rds" : activeChefs.includes(currentAgent) ? "chef" : "agent";
+  const echProps = { role: echRole, moi: currentAgent, plannings, publie: isMonthPublished, profils: agentProfiles, groupe: echRole === "chef" ? activeChefs : activeAgents, echanges, ouvrir: echOuvrir, onFait: (valide) => {
+    try {
+      window.dispatchEvent(new Event("focus"));
+      setTimeout(() => window.dispatchEvent(new Event("focus")), 1500);
+    } catch (e) {
+    }
+    if (!valide) return;
+    const c = valide.cibles[0], j = echIso(/* @__PURE__ */ new Date()), sort = valide.a.d === c.b.d ? "" : valide.a.d === j ? valide.de : c.b.d === j ? c.nom : "";
+    if (sort) setFlightAgentOverrides((prev) => {
+      const n = { ...prev || {} };
+      let ch = false;
+      Object.keys(n).forEach((k) => {
+        if (k.indexOf("|") >= 0 || !(n[k] || []).includes(sort)) return;
+        n[k] = n[k].filter((x) => x !== sort);
+        ch = true;
+      });
+      return ch ? n : prev;
+    });
+  } };
+  const nbEch = currentRole === "rds" ? echAValider(echanges).length : echRecues(echanges, currentAgent).length;
+  if (typeof window !== "undefined") window.__pmrEchNb = nbEch;
   const barreVal = {
     criticalCount,
     luHeure: currentRole === "rds",
     suivi: currentRole === "rds" || currentRole === "chef" ? (kv, nom) => activeChefs.includes(nom) ? [] : suiviLu(ajoutsHistoJ, flightAgentOverrides, kv, nom) : null,
     onNotifAller: (a) => {
+      if (a.ech || String(a.cle || "").indexOf("ECH|") === 0) return ouvrirEch(a);
       setRoleTab("today");
       setTimeout(() => {
         try {
@@ -24004,7 +24426,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     notifsMoi: currentAgent,
     notifsTrace: currentRole === "agent" ? traceAgent(ajoutsHistoJ, flightAgentOverrides, currentAgent, lusLocal) : null,
     onNotifClose: (id) => setAlertesVol((a) => a.filter((x) => x.id !== id)),
-    onNotifLu: confirmerLu,
+    onNotifLu: (a) => a.ech ? echVu(a) : confirmerLu(a),
     onCreer: lectureSeule || avantService ? null : () => setShowCreate(true),
     apresMission,
     onUrgent: () => {
@@ -24020,7 +24442,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (b) e.currentTarget.querySelectorAll("button").forEach((x) => {
       if (x !== b) x.click();
     });
-  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), currentRole === "chef" && /* @__PURE__ */ React.createElement(RenfortAutoNotice, { liste: listeRenfortsAuto(flightAgentOverrides, lusLocal) }), currentRole === "rds" && /* @__PURE__ */ React.createElement(PfAnnuleNotice, { liste: [...pfAnnulesParChef(flightAgentOverrides), ...heuresCorrigees(flightAgentOverrides)].sort((a, b) => b.t - a.t) }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
+  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), currentRole === "chef" && notifsEch.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 58, background: "#174078", color: "#fff", padding: "8px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, fontFamily: "'Inter', sans-serif", borderBottom: "1px solid #fff" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 15 } }, notifsEch[0].titre, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 500, fontSize: 13 } }, notifsEch[0].detail)), /* @__PURE__ */ React.createElement("button", { onClick: () => ouvrirEch(notifsEch[0]), style: { background: "#fff", color: "#174078", border: "none", borderRadius: 9, minHeight: 42, padding: "0 18px", fontWeight: 800, fontSize: 15, cursor: "pointer", flex: "none" } }, "Voir")), currentRole === "chef" && /* @__PURE__ */ React.createElement(RenfortAutoNotice, { liste: listeRenfortsAuto(flightAgentOverrides, lusLocal) }), currentRole === "rds" && /* @__PURE__ */ React.createElement(PfAnnuleNotice, { liste: [...pfAnnulesParChef(flightAgentOverrides), ...heuresCorrigees(flightAgentOverrides)].sort((a, b) => b.t - a.t) }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
     const w = fenetreRef.current;
     if (!w || !currentAgent || /do brito|turlas/i.test(String(currentAgent))) return null;
     const dn = /* @__PURE__ */ new Date();
@@ -24237,7 +24659,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   )))), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: menuEntete === "param" ? 66 : "auto" } }, /* @__PURE__ */ React.createElement("button", { className: "pmr-lien" + (menuEntete === "param" ? " on" : ""), onClick: () => setMenuEntete(menuEntete === "param" ? null : "param") }, /* @__PURE__ */ React.createElement("svg", { width: "17", height: "17", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M4 7h9M17 7h3M4 17h3M11 17h9" }), /* @__PURE__ */ React.createElement("circle", { cx: "15", cy: "7", r: "2" }), /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "17", r: "2" })), "Paramètres"), menuEntete === "param" && /* @__PURE__ */ React.createElement("div", { className: "pmr-regs", ref: dansEcran, style: { position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 70, width: 320, maxWidth: "calc(100vw - 24px)", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 14, boxShadow: "0 12px 30px rgba(0,0,0,0.3)", padding: "4px 6px" } }, /* @__PURE__ */ React.createElement(ThemeMenu, { theme, setTheme }), /* @__PURE__ */ React.createElement(LuminositeMenu, null), /* @__PURE__ */ React.createElement("button", { className: "pmr-reg", role: "switch", "aria-checked": !!soundEnabled, onClick: () => setSoundEnabled((v) => !v) }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M4 9.5v5h3.5L12 18V6L7.5 9.5z" }), soundEnabled ? /* @__PURE__ */ React.createElement("path", { d: "M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" }) : /* @__PURE__ */ React.createElement("path", { d: "M16 9.5l5 5M21 9.5l-5 5" })), "Son", /* @__PURE__ */ React.createElement("span", { className: "pmr-tog" + (soundEnabled ? " on" : "") })), session && /* @__PURE__ */ React.createElement("button", { className: "pmr-reg", onClick: () => {
     setMenuEntete(null);
     setShowChangePassword(true);
-  } }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "9", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M8 11V8a4 4 0 0 1 8 0v3" })), "Mon mot de passe", /* @__PURE__ */ React.createElement("em", null, "Changer ›")))), !estMilena && peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres2", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne." }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#CFC3D0" : "#22C55E", boxShadow: discretPref ? "none" : "0 0 0 2px #fff" } }), discretPref ? "Hors ligne" : "En ligne")), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px" } }, showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) }))), currentRole === "rds" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, onglet: rdsTab, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: rdsTab, onChoix: setRdsTab, couleur: "#E0546B", badges: { mail: nbMailsAVerifier }, groupes: [
+  } }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "9", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M8 11V8a4 4 0 0 1 8 0v3" })), "Mon mot de passe", /* @__PURE__ */ React.createElement("em", null, "Changer ›")))), !estMilena && peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres2", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne." }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#CFC3D0" : "#22C55E", boxShadow: discretPref ? "none" : "0 0 0 2px #fff" } }), discretPref ? "Hors ligne" : "En ligne")), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px" } }, showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) }))), currentRole === "rds" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, onglet: rdsTab, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: rdsTab, onChoix: setRdsTab, couleur: "#E0546B", badges: { mail: nbMailsAVerifier, planning: nbEch }, groupes: [
     { titre: "Exploitation", items: [
       { key: "overview", label: "Feuille du jour", icon: "grid" },
       { key: "summary", label: "Résumé par vol", icon: "fileText" },
@@ -24260,7 +24682,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       { key: "stats", label: "Statistiques", icon: "barChart" },
       { key: "historique", label: "Historique", icon: "history", aide: "Historique (archive, recherche, export Excel)" }
     ] }
-  ] })), /* @__PURE__ */ React.createElement("div", { className: "pmr-zone", style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement("div", { id: "pmr-haut0", className: "pmr-haut0" }), /* @__PURE__ */ React.createElement("div", { id: "pmr-haut1", className: "pmr-haut1" }), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, pointage: { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations } }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Pointage équipe"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: terminerService, peutTerminer: (n) => n !== currentAgent, renvoyes: renvoyesJour, onAutoriser: autoriserReconnexion, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
+  ] })), /* @__PURE__ */ React.createElement("div", { className: "pmr-zone", style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement("div", { id: "pmr-haut0", className: "pmr-haut0" }), /* @__PURE__ */ React.createElement("div", { id: "pmr-haut1", className: "pmr-haut1" }), rdsTab === "planning" && /* @__PURE__ */ React.createElement(EchangesBarre, echProps), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && /* @__PURE__ */ React.createElement(HistoriqueView, null), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, pointage: { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations } }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Pointage équipe"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: terminerService, peutTerminer: (n) => n !== currentAgent, renvoyes: renvoyesJour, onAutoriser: autoriserReconnexion, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -24386,7 +24808,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       showAgentStatus: true,
       onViewAgentWorkload: currentRole === "chef" || currentRole === "rds" ? setWorkloadAgent : void 0
     }
-  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, onglet: roleTab, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: roleTab, onChoix: setRoleTab, badges: { mail: nbMailsAVerifier }, groupes: [
+  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, onglet: roleTab, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: roleTab, onChoix: setRoleTab, badges: { mail: nbMailsAVerifier, planning: nbEch }, groupes: [
     { titre: "Exploitation", items: [
       { key: "today", label: "Feuille du jour", icon: "grid" },
       { key: "summary", label: "Résumé par vol", icon: "fileText" },
@@ -24405,7 +24827,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       { key: "pointages", label: "Pointages", icon: "clock" },
       { key: "presence", label: "Heures du mois", icon: "hourglass" }
     ] }
-  ].map((g) => ({ ...g, items: g.items.filter((t) => !(lectureSeule && ["mine", "recap", "team", "workload", "mail"].includes(t.key))) })) })), /* @__PURE__ */ React.createElement("div", { className: "pmr-zone", style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement("div", { id: "pmr-haut0", className: "pmr-haut0" }), /* @__PURE__ */ React.createElement("div", { id: "pmr-haut1", className: "pmr-haut1" }), roleTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), roleTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+  ].map((g) => ({ ...g, items: g.items.filter((t) => !(lectureSeule && ["mine", "recap", "team", "workload", "mail"].includes(t.key))) })) })), /* @__PURE__ */ React.createElement("div", { className: "pmr-zone", style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement("div", { id: "pmr-haut0", className: "pmr-haut0" }), /* @__PURE__ */ React.createElement("div", { id: "pmr-haut1", className: "pmr-haut1" }), roleTab === "planning" && /* @__PURE__ */ React.createElement(EchangesBarre, echProps), roleTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), roleTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
@@ -24467,7 +24889,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       recapFilterAgent: currentAgent,
       onViewAgentWorkload: currentRole === "chef" || currentRole === "rds" ? setWorkloadAgent : void 0
     }
-  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, roleTab === "stats" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent })) : roleTab === "pointages" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onlyPerson: currentAgent })) : roleTab === "planning" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(
+  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, roleTab === "stats" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(StatsView, { requests, onlyPerson: currentAgent })) : roleTab === "pointages" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onlyPerson: currentAgent })) : roleTab === "planning" && currentRole === "agent" ? /* @__PURE__ */ React.createElement(AgentPage, { roleTab, setRoleTab }, /* @__PURE__ */ React.createElement(EchangesBarre, echProps), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
