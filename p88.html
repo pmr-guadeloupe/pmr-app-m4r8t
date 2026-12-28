@@ -556,13 +556,51 @@ body[data-theme="degrade"] {
   .pmr-outl > .pmr-ajd { order: 5; }
   .pmr-outl.pmr-sr4 > button:last-child { flex: none; }
   .pmr-uo:empty { display: none; }
+  .pmr-def { display: contents; }
+  .pmr-barf { display: none; }
   @media screen {
-    html:has(.pmr-racine > .pmr-split), html:has(.pmr-racine > .pmr-split) body { height: 100%; overflow: hidden; }
-    .pmr-racine:has(> .pmr-split) { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 0 !important; padding-bottom: 0 !important; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
-    .pmr-racine:has(> .pmr-split) > * { flex: none; }
-    .pmr-racine > .pmr-split { flex: 1 1 0px !important; height: auto !important; min-height: 240px; padding-bottom: 0 !important; }
+    html:has(.pmr-def > .pmr-split), html:has(.pmr-def > .pmr-split) body { height: 100%; overflow: hidden; }
+    .pmr-racine:has(> .pmr-def > .pmr-split) { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 0 !important; padding-bottom: 0 !important; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+    .pmr-racine:has(> .pmr-def > .pmr-split) > * { flex: none; }
+    .pmr-racine > .pmr-def:has(> .pmr-split) { display: block; position: relative; flex: 1 1 0px; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .pmr-def #sec-arr, .pmr-def #sec-dep { scroll-margin-top: calc(var(--hligne, 0px) + 40px); }
+    .pmr-def > .pmr-split { height: auto !important; min-height: 0; overflow: visible !important; padding-top: 10px !important; padding-bottom: 0 !important; align-items: flex-start !important; }
+    .pmr-def > .pmr-split > .pmr-zone { height: auto !important; overflow: visible !important; }
+    .pmr-def > .pmr-split[data-ong="presence"] > .pmr-zone, .pmr-def > .pmr-split[data-ong="workload"] > .pmr-zone { overflow-x: auto !important; overflow-y: hidden !important; }
+    .pmr-def > .pmr-split > .pmr-rail { position: sticky !important; top: calc(var(--hligne, 0px) + 8px) !important; align-self: flex-start !important; height: auto; max-height: var(--hmenu, 100vh) !important; margin-bottom: var(--dmenu, 0px); overscroll-behavior: auto !important; box-sizing: border-box; }
   }
-  @media screen and (max-height: 430px) { .pmr-racine:has(> .pmr-split) { overflow-y: auto; } }
+  .pmr-def:has(> .pmr-split) > .pmr-barf { display: block; position: sticky; top: 0; height: 0; z-index: 40; }
+  .pmr-bf { position: absolute; top: 0; left: 8px; right: 8px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 0 0 16px 16px; background: linear-gradient(rgba(79,163,209,0.16), rgba(79,163,209,0.16)), var(--bg-page); box-shadow: 0 3px 10px rgba(20,50,100,0.18); visibility: hidden; pointer-events: none; }
+  .pmr-gele > .pmr-barf > .pmr-bf { visibility: visible; pointer-events: auto; }
+  .pmr-cale .pmr-haut1 > * { visibility: hidden; }
+  .pmr-gele > .pmr-barf::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: calc(var(--hligne, 0px) - 14px); background: var(--bg-page); }
+  .pmr-bf > .pmr-bfn { flex: none; display: flex; align-items: center; column-gap: 12px; flex-wrap: nowrap; background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  .pmr-bf > .pmr-bfn > * + *::before { display: none; }
+  .pmr-bf > .pmr-bfn .pmr-bg2 span { height: 34px; padding: 0 9px; }
+  .pmr-bf > .pmr-bfn .pmr-bg3 { min-height: 36px; }
+  .pmr-bf > .pmr-outl { flex: 1 1 0px; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; padding: 0 !important; }
+  @media (max-width: 899px) {
+    .pmr-bf { gap: 8px; padding: 6px 8px; }
+    .pmr-bf > .pmr-bfn { column-gap: 7px; }
+    .pmr-bf > .pmr-bfn .pmr-prog { display: none; }
+    .pmr-bf > .pmr-bfn .pmr-bg1, .pmr-bf > .pmr-bfn .pmr-bg3 { font-size: 15px; gap: 5px; }
+    .pmr-bf > .pmr-bfn .pmr-bg2 { font-size: 15px; }
+    .pmr-bf > .pmr-bfn .pmr-bg2 span { padding: 0 7px; gap: 4px; }
+    .pmr-bf > .pmr-outl { gap: 5px !important; }
+    .pmr-bf > .pmr-outl > button, .pmr-bf > .pmr-outl > div > button, .pmr-bf > .pmr-outl .pmr-uo [role="button"] { padding-left: 9px !important; padding-right: 9px !important; }
+    .pmr-bf:has(.pmr-loupe input) > .pmr-bfn { display: none; }
+  }
+  @media (max-width: 699px) {
+    .pmr-bf { flex-wrap: wrap; gap: 5px; }
+    .pmr-bf > .pmr-bfn { flex: 1 1 100%; column-gap: 12px; }
+    .pmr-bf:has(.pmr-loupe input) > .pmr-bfn { display: flex; }
+    .pmr-bf > .pmr-outl { flex: 1 1 100%; justify-content: space-between; }
+  }
+  @media (max-width: 599px) {
+    .pmr-bf { left: 6px; right: 6px; padding: 5px 7px; }
+    .pmr-bf > .pmr-outl { gap: 3px !important; flex-wrap: wrap; }
+    .pmr-bf > .pmr-outl > button, .pmr-bf > .pmr-outl > div > button, .pmr-bf > .pmr-outl .pmr-uo [role="button"] { padding-left: 5px !important; padding-right: 5px !important; font-size: 12.5px !important; }
+  }
   @media (min-width: 600px) {
     .pmr-split > .pmr-zone { padding-bottom: 0 !important; }
     .pmr-zone .pmr-vols { margin-bottom: 8px !important; }
@@ -584,14 +622,13 @@ body[data-theme="degrade"] {
   }
   .pmr-sr3 > button > svg:first-child { display: none; }
   @media (max-width: 380px) { .pmr-sr3 { gap: 5px !important; } .pmr-sr3 > button { padding: 0 4px !important; font-size: 12px !important; gap: 4px !important; } .pmr-sr3 > button > span[role="button"] { padding: 1px 6px !important; } .pmr-sr1 .hd-date > span:first-child { font-size: 12px !important; } .pmr-sr1 > button, .pmr-sr1 > div > button { width: 28px !important; } }
-  .pmr-haut1 { position: sticky; top: 0; z-index: 27; padding: 6px 0; margin-bottom: 4px; background: var(--bg-page); }
-  .pmr-split > .pmr-zone { scroll-padding-top: var(--hligne, 0px); }
+  .pmr-haut1 { position: relative; z-index: 27; padding: 6px 0; margin-bottom: 4px; background: var(--bg-page); }
   .pmr-split > .pmr-zone [style*="overscroll-behavior: contain"] { overscroll-behavior: auto !important; }
   .pmr-haut1:empty { display: none; }
   .pmr-haut0 { position: relative; z-index: 28; }
   .pmr-haut0:empty { display: none; }
   .pmr-haut0 > .pmr-tj { margin-bottom: 0 !important; }
-  @media (max-width: 599px) { .pmr-zone .pmr-secbar { top: var(--hligne, 0px) !important; } .pmr-zone .pmr-fh { top: calc(var(--hligne, 0px) + 38px) !important; } .pmr-split > .pmr-zone { scroll-padding-top: calc(var(--hligne, 0px) + 38px); } }
+  @media (max-width: 599px) { .pmr-zone .pmr-secbar { top: var(--hligne, 0px) !important; } .pmr-zone .pmr-fh { top: calc(var(--hligne, 0px) + 38px) !important; } }
   @media (max-width: 699px) {
     .pmr-outl .pmr-loupe, .pmr-outl .pmr-aller { position: static !important; }
     .pmr-outl .pmr-loupe > div + div, .pmr-outl .pmr-aller > div + div { left: 0 !important; right: 0 !important; top: 100% !important; width: auto !important; min-width: 0 !important; max-width: 420px; margin: 0 !important; transform: none !important; }
@@ -4501,7 +4538,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.165";
+const AFFICHAGE_VERSION = "3.166";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11821,6 +11858,8 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
             const cible = todo || groupRef.current;
             cible.style.scrollMarginTop = (todo ? 110 : 12) + (window.innerWidth < 600 && hautFige() ? hautFige() + 38 : 0) + "px";
             cible.scrollIntoView({ behavior: "auto", block: "start" });
+            const x = window.innerWidth >= 600 && basBloc();
+            if (x) x.z.scrollTop = x.y;
           }
         } catch (e) {
         }
@@ -12593,8 +12632,8 @@ const mesurerFige = (el) => {
   }
 };
 const hautFige = () => {
-  const e = document.querySelector(".pmr-fige");
-  return e ? e.offsetHeight : 0;
+  const e = document.querySelector(".pmr-fige"), x = e ? null : basBloc();
+  return e ? e.offsetHeight : x ? x.f : 0;
 };
 function useHautColonne(colRef, indep) {
   const [mh, setMh] = useState(null);
@@ -12614,7 +12653,7 @@ function useHautColonne(colRef, indep) {
       const bb = basBloc();
       if (bb && bb.z.contains(el)) {
         const zr = bb.z.getBoundingClientRect(), haut = el.getBoundingClientRect().top + bb.z.scrollTop - bb.y;
-        setMh(Math.max(240, Math.floor(bas - Math.max(haut, zr.top + bb.l.offsetHeight) - 8)));
+        setMh(Math.max(240, Math.floor(bas - Math.max(haut, zr.top + bb.f) - 8)));
         return;
       }
       setMh(Math.max(320, Math.floor(bas - Math.max(el.getBoundingClientRect().top, hautFige()) - 8)));
@@ -14530,7 +14569,7 @@ function SharedDayView({
   ) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, background: "var(--bg-surface)", border: "1px solid #4FA3D1", borderRadius: 9, padding: "0 10px", height: 38 } }, /* @__PURE__ */ React.createElement(Icon, { name: "search", size: 15, color: "var(--text-secondary)" }), /* @__PURE__ */ React.createElement(
     "input",
     {
-      autoFocus: true,
+      ref: focusDoux,
       type: "text",
       value: searchQuery,
       onChange: (e) => setSearchQuery(e.target.value),
@@ -14579,6 +14618,14 @@ function SharedDayView({
   }).sort((x, y) => x.time - y.time);
   const serre = useTel() && !soloJour;
   const outilsLigne = /* @__PURE__ */ React.createElement(LigneOutils, { serre: serre ? "pmr-sr4" : "", style: { order: 4, flexBasis: "100%", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "rgba(79,163,209,0.10)", borderRadius: 12, padding: 6 } }, /* @__PURE__ */ React.createElement(BarreActions, { loupe }), /* @__PURE__ */ React.createElement("div", { className: "pmr-uo" }, /* @__PURE__ */ React.createElement(BarreAlertes, { part: "urg" })));
+  const barreFigee = () => {
+    const nbArr = dayFilteredRequests.filter((r) => r.kind === "arrival").length;
+    const nbDep = dayFilteredRequests.filter((r) => r.kind === "departure").length;
+    const nbPris = dayFilteredRequests.filter((r) => r.noShow || estPrisEnCharge(r)).length;
+    const nbTot = dayFilteredRequests.length;
+    const nbVols = new Set(dayFilteredRequests.filter((r) => (flightAgentOverrides && flightAgentOverrides[`${r.flight}-${r.kind}`] || []).includes(recapFilterAgent || (window.__pmrWho || {}).nom)).map((r) => r.kind + "|" + r.flight)).size;
+    return /* @__PURE__ */ React.createElement("div", { className: "pmr-bf" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-barag pmr-bfn" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-bg1", title: "PMR pris en charge / total du jour" }, /* @__PURE__ */ React.createElement(Icon, { name: "wheelchair", size: 24 }), /* @__PURE__ */ React.createElement("span", null, nbPris, " / ", nbTot)), /* @__PURE__ */ React.createElement("div", { className: "pmr-bg2" }, /* @__PURE__ */ React.createElement("span", { title: "PMR à l'arrivée" }, /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 17 }), nbArr), /* @__PURE__ */ React.createElement("span", { title: "PMR au départ" }, /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 17 }), nbDep)), !((window.__pmrWho || {}).role === "rds") && /* @__PURE__ */ React.createElement("div", { className: "pmr-bg3", role: showMineTab ? "button" : void 0, onClick: showMineTab ? () => onVoirMine ? onVoirMine() : setActiveTab("mine") : void 0, title: showMineTab ? "Voir ma programmation" : "Vols où je suis programmé aujourd'hui", style: { cursor: showMineTab ? "pointer" : "default" } }, /* @__PURE__ */ React.createElement("svg", { className: "pmr-calvol", width: 28, height: 28, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", style: { flex: "none" } }, /* @__PURE__ */ React.createElement("path", { d: "M7.5 1.5v3M16.5 1.5v3M2.5 7.6h19" }), /* @__PURE__ */ React.createElement("rect", { x: 2.5, y: 3, width: 19, height: 19.5, rx: 2.8 }), /* @__PURE__ */ React.createElement("path", { transform: "translate(5.28 8.3) scale(.56)", fill: "currentColor", stroke: "none", d: "M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" })), /* @__PURE__ */ React.createElement("span", null, nbVols, " Vol", nbVols > 1 ? "s" : "", /* @__PURE__ */ React.createElement("span", { className: "pmr-prog" }, " prog.")))), /* @__PURE__ */ React.createElement(LigneOutils, { serre: serre ? "pmr-sr4" : "", style: { display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React.createElement(BarreActions, { loupe }), /* @__PURE__ */ React.createElement("div", { className: "pmr-uo" }, /* @__PURE__ */ React.createElement(BarreAlertes, { part: "urg" }))));
+  };
   return /* @__PURE__ */ React.createElement("div", null, ((bloc) => soloJour ? bloc : activeTab === "ligne" ? null : /* @__PURE__ */ React.createElement(EnHaut, { id: "pmr-haut0" }, bloc))(/* @__PURE__ */ React.createElement("div", { ref: soloJour ? mesurerFige : void 0, className: soloJour ? "pmr-fige" : activeTab === "ligne" ? "pmr-tj cache" : "pmr-tj", style: { display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", ...activeTab === "embarq" ? { position: "sticky", top: 0, zIndex: 25, background: "var(--bg-page)", padding: "6px 0" } : {} } }, /* @__PURE__ */ React.createElement(LigneCompacte, { serre: serre ? "pmr-sr1" : "", dep: String(dayOffset), style: { order: 1, flexBasis: "100%", display: soloJour ? "none" : "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "var(--bg-surface-dim, rgba(128,128,128,0.08))", borderRadius: 12, padding: 6 } }, (() => {
     const opts = soloJour ? [] : dayOptions.filter((o) => (o.offset <= 1 || !(typeof window !== "undefined" && window.__pmrRO)) && (o.offset >= 0 || typeof window !== "undefined" && window.__pmrWho && (window.__pmrWho.role === "rds" || window.__pmrWho.role === "chef")));
     if (!opts.length) return null;
@@ -14620,7 +14667,7 @@ function SharedDayView({
       sansAgent,
       onGoToFlight: handleGoToFlight
     }
-  )))), !soloJour && /* @__PURE__ */ React.createElement(EnHaut, { id: "pmr-haut1" }, outilsLigne), bloqueJ && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "12px 14px", marginBottom: 14, fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } }, "🔒 Tu es de repos aujourd'hui : le détail du jour est masqué."), dayOffset !== 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 13 }), dayOffset < 0 ? "Journée passée — lecture seule, consultation uniquement." : "Aperçu en lecture seule — vous ne pouvez pas agir sur cette journée avant qu'elle n'arrive."), false, quickFilter && /* @__PURE__ */ React.createElement("div", { id: "pmr-quick-panel" }, /* @__PURE__ */ React.createElement(QuickRecapPanel, { requests: dayFilteredRequests, filterKey: quickFilter, onClose: () => setQuickFilter(null), onSelectFlight: handleGoToFlight, agentNom: soloJour ? window.__pmrMe : null, overrides: flightAgentOverrides })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start" } }, !hideTabBar && /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuAgent, { roleTab, setRoleTab, jour: activeTab, setJour: setActiveTab })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, activeTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests: dayFilteredRequests }), activeTab === "embarq" && /* @__PURE__ */ React.createElement(VueEmbarquement, { requests: dayFilteredRequests, onPickup, onFinish, readOnly }), activeTab === "summary" && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, !masquerProgrammationCollegues && /* @__PURE__ */ React.createElement(Repliable, { id: "agentsdispos", titre: `Agents disponibles (${agentsPresentToday.length + chefsPresentToday.length})` }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "10px 14px", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 8, fontFamily: "'Space Grotesk', sans-serif" } }, "Agents disponibles (", agentsPresentToday.length + chefsPresentToday.length, ")", /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 500, fontSize: 11.5, color: "var(--text-muted)", marginLeft: 8 } }, focusAgent ? `${focusAgent} : vert = sur le vol, pointillé bleu = libre, grisé = hors horaires (on peut quand même l'ajouter). Re-clique pour fermer.` : "Clique sur un agent pour voir où il est programmé.")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, agentsPresentToday.length + chefsPresentToday.length === 0 ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Personne de programmé ce jour.") : [...agentsPresentToday.map((n) => [n, false]), ...chefsPresentToday.map((n) => [n, true])].sort((x, y) => (agentWindows?.[x[0]]?.startMin ?? 9999) - (agentWindows?.[y[0]]?.startMin ?? 9999)).map(([n, chef]) => {
+  )))), !soloJour && /* @__PURE__ */ React.createElement(EnHaut, { id: "pmr-haut1" }, outilsLigne), !soloJour && /* @__PURE__ */ React.createElement(EnHaut, { id: "pmr-barf" }, barreFigee()), bloqueJ && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "12px 14px", marginBottom: 14, fontSize: 13.5, fontWeight: 600, color: "var(--text-secondary)" } }, "🔒 Tu es de repos aujourd'hui : le détail du jour est masqué."), dayOffset !== 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", marginBottom: 14 } }, /* @__PURE__ */ React.createElement(Icon, { name: "armchair", size: 13 }), dayOffset < 0 ? "Journée passée — lecture seule, consultation uniquement." : "Aperçu en lecture seule — vous ne pouvez pas agir sur cette journée avant qu'elle n'arrive."), false, quickFilter && /* @__PURE__ */ React.createElement("div", { id: "pmr-quick-panel" }, /* @__PURE__ */ React.createElement(QuickRecapPanel, { requests: dayFilteredRequests, filterKey: quickFilter, onClose: () => setQuickFilter(null), onSelectFlight: handleGoToFlight, agentNom: soloJour ? window.__pmrMe : null, overrides: flightAgentOverrides })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "flex-start" } }, !hideTabBar && /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuAgent, { roleTab, setRoleTab, jour: activeTab, setJour: setActiveTab })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, activeTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests: dayFilteredRequests }), activeTab === "embarq" && /* @__PURE__ */ React.createElement(VueEmbarquement, { requests: dayFilteredRequests, onPickup, onFinish, readOnly }), activeTab === "summary" && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 28 } }, !masquerProgrammationCollegues && /* @__PURE__ */ React.createElement(Repliable, { id: "agentsdispos", titre: `Agents disponibles (${agentsPresentToday.length + chefsPresentToday.length})` }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 10, padding: "10px 14px", marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 8, fontFamily: "'Space Grotesk', sans-serif" } }, "Agents disponibles (", agentsPresentToday.length + chefsPresentToday.length, ")", /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 500, fontSize: 11.5, color: "var(--text-muted)", marginLeft: 8 } }, focusAgent ? `${focusAgent} : vert = sur le vol, pointillé bleu = libre, grisé = hors horaires (on peut quand même l'ajouter). Re-clique pour fermer.` : "Clique sur un agent pour voir où il est programmé.")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, agentsPresentToday.length + chefsPresentToday.length === 0 ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" } }, "Personne de programmé ce jour.") : [...agentsPresentToday.map((n) => [n, false]), ...chefsPresentToday.map((n) => [n, true])].sort((x, y) => (agentWindows?.[x[0]]?.startMin ?? 9999) - (agentWindows?.[y[0]]?.startMin ?? 9999)).map(([n, chef]) => {
     const w = agentWindows?.[n];
     return /* @__PURE__ */ React.createElement(
       "div",
@@ -19496,12 +19543,52 @@ function EnHaut({ id, children }) {
   }, []);
   return el ? ReactDOM.createPortal(children, el) : null;
 }
-const basBloc = () => {
-  const l = document.getElementById("pmr-haut1"), b = document.getElementById("pmr-haut0"), z = l && l.firstElementChild && l.parentElement;
-  return z && b ? { z, l, y: Math.max(0, Math.round((b.firstElementChild ? b.getBoundingClientRect().bottom : l.previousElementSibling === b ? z.getBoundingClientRect().top - z.scrollTop : 0) - z.getBoundingClientRect().top + z.scrollTop)) } : null;
+const focusDoux = (e) => {
+  if (e && getComputedStyle(e).visibility !== "hidden") e.focus({ preventScroll: true });
 };
-function SplitHaut({ boite, children, ...p }) {
+const basBloc = () => {
+  const l = document.getElementById("pmr-haut1"), b = document.getElementById("pmr-barf"), z = l && l.firstElementChild && l.closest(".pmr-def");
+  if (!z || !b) return null;
+  const f = b.firstElementChild ? b.firstElementChild.offsetHeight : 0, o = z.getBoundingClientRect().top - z.scrollTop, n = document.querySelector("#pmr-haut0 .pmr-barrds");
+  const y = Math.max(0, Math.round(l.getBoundingClientRect().bottom - o - f));
+  return { z, l, f, y, g: n && n.offsetHeight ? Math.min(y, Math.max(1, Math.round(n.getBoundingClientRect().top - o))) : y };
+};
+function SplitHaut({ boite, onglet, children, ...p }) {
   const r = useRef(null);
+  React.useLayoutEffect(() => {
+    const z = r.current && r.current.closest(".pmr-def");
+    if (z) z.scrollTop = 0;
+  }, [onglet]);
+  useEffect(() => {
+    const e = r.current, z = e && e.closest(".pmr-def");
+    if (!z) return;
+    const m = () => {
+      const x = basBloc(), h = x ? x.f : 0, t = e.offsetTop + 10, s = z.scrollTop, v = (n, k) => {
+        if (z.style.getPropertyValue(n) !== k) z.style.setProperty(n, k);
+      };
+      const d = Math.max(0, Math.min(s, t - h - 8));
+      v("--hligne", h + "px");
+      v("--hmenu", Math.max(150, z.clientHeight - t + d) + "px");
+      v("--dmenu", -d + "px");
+      z.classList.toggle("pmr-gele", !!x && s >= x.g);
+      z.classList.toggle("pmr-cale", !!x && s >= x.y - 12);
+    };
+    m();
+    z.addEventListener("scroll", m, { passive: true });
+    window.addEventListener("resize", m);
+    const tm = setInterval(m, 1e3);
+    let ro = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(m);
+      [z, e, document.getElementById("pmr-barf"), document.getElementById("pmr-haut0"), document.getElementById("pmr-haut1")].forEach((q) => q && ro.observe(q));
+    }
+    return () => {
+      z.removeEventListener("scroll", m);
+      window.removeEventListener("resize", m);
+      clearInterval(tm);
+      if (ro) ro.disconnect();
+    };
+  }, []);
   useEffect(() => {
     const zone = r.current;
     if (!zone) return;
@@ -19534,24 +19621,15 @@ function SplitHaut({ boite, children, ...p }) {
     zone.addEventListener("touchstart", pose, { passive: true });
     window.addEventListener("touchend", leve, { passive: true });
     window.addEventListener("touchcancel", leve, { passive: true });
-    const l = document.getElementById("pmr-haut1");
-    const m = () => l && zone.style.setProperty("--hligne", (l.firstElementChild ? l.offsetHeight : 0) + "px");
-    m();
-    let ro = null;
-    if (l && typeof ResizeObserver !== "undefined") {
-      ro = new ResizeObserver(m);
-      ro.observe(l);
-    }
     return () => {
       clearTimeout(tm);
-      if (ro) ro.disconnect();
       zone.removeEventListener("scroll", f, { capture: true });
       zone.removeEventListener("touchstart", pose);
       window.removeEventListener("touchend", leve);
       window.removeEventListener("touchcancel", leve);
     };
   }, []);
-  return /* @__PURE__ */ React.createElement("div", { ...p, ref: (e) => {
+  return /* @__PURE__ */ React.createElement("div", { ...p, "data-ong": onglet, ref: (e) => {
     boite.current = e;
     r.current = e;
   } }, children);
@@ -23984,7 +24062,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
       setAlerteVue(sig);
     }, style: { background: "#fff", color: "#B35F00", border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: 800, fontSize: 14, cursor: "pointer" } }, "J'ai vu")) : null;
-  })(), /* @__PURE__ */ React.createElement("div", { className: "pmr-tete" + (estMilena ? " pmr-tete-m" : ""), style: { borderBottom: "1px solid var(--border-color)", marginBottom: 2 } }, /* @__PURE__ */ React.createElement("div", { className: "pmr-hdrwrap" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-hdr" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-logo" }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles" })), /* @__PURE__ */ React.createElement("div", { className: "pmr-ttl" }, "Assistance", /* @__PURE__ */ React.createElement("br", null), "PHMR"), /* @__PURE__ */ React.createElement("div", { className: "pmr-id" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-role" }, /* @__PURE__ */ React.createElement(IconeProfil, { role: currentRole, size: 16 }), /* @__PURE__ */ React.createElement("span", null, currentRole === "rds" ? "RDS" : currentRole === "chef" ? estMilena ? "CE" : "Chef d'équipe" : "Agent", serviceTete ? " · " + serviceTete.heures : "", serviceTete && serviceTete.arrivee && !estMilena ? /* @__PURE__ */ React.createElement("span", { className: "pmr-arr" }, " · Arrivée à " + serviceTete.arrivee) : null)), /* @__PURE__ */ React.createElement("div", { className: "pmr-nom" }, authenticatedAs)), estMilena && /* @__PURE__ */ React.createElement("span", { className: "pmr-vue", title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, [["rds", "RDS", /* @__PURE__ */ React.createElement("path", { key: "a", d: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z M9 12l2 2 4-4" })], ["chef", "CE", /* @__PURE__ */ React.createElement("g", { key: "b" }, /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "8", r: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" }), /* @__PURE__ */ React.createElement("circle", { cx: "17", cy: "9", r: "2.3" }), /* @__PURE__ */ React.createElement("path", { d: "M16 14.2c2.8.3 5 2.6 5 5.8" }))], ["agent", "Agent", /* @__PURE__ */ React.createElement("g", { key: "c" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "8", r: "4" }), /* @__PURE__ */ React.createElement("path", { d: "M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" }))]].map(([k, l, ico], i) => /* @__PURE__ */ React.createElement("button", { key: k, className: currentRole === k ? "on" : "", onClick: () => setVueRole(k), "aria-label": l, title: l }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, ico))))), peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne." }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#CFC3D0" : "#22C55E", boxShadow: discretPref ? "none" : "0 0 0 2px #fff" } }), discretPref ? "Hors ligne" : "En ligne"), /* @__PURE__ */ React.createElement(HeureCourte, null), session && /* @__PURE__ */ React.createElement("button", { className: "pmr-off", onClick: () => {
+  })(), /* @__PURE__ */ React.createElement("div", { className: "pmr-def" }, /* @__PURE__ */ React.createElement("div", { id: "pmr-barf", className: "pmr-barf" }), /* @__PURE__ */ React.createElement("div", { className: "pmr-tete" + (estMilena ? " pmr-tete-m" : ""), style: { borderBottom: "1px solid var(--border-color)", marginBottom: 2 } }, /* @__PURE__ */ React.createElement("div", { className: "pmr-hdrwrap" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-hdr" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-logo" }, /* @__PURE__ */ React.createElement("img", { src: FMC_LOGO_DATA_URI, alt: "FMC Antilles" })), /* @__PURE__ */ React.createElement("div", { className: "pmr-ttl" }, "Assistance", /* @__PURE__ */ React.createElement("br", null), "PHMR"), /* @__PURE__ */ React.createElement("div", { className: "pmr-id" }, /* @__PURE__ */ React.createElement("div", { className: "pmr-role" }, /* @__PURE__ */ React.createElement(IconeProfil, { role: currentRole, size: 16 }), /* @__PURE__ */ React.createElement("span", null, currentRole === "rds" ? "RDS" : currentRole === "chef" ? estMilena ? "CE" : "Chef d'équipe" : "Agent", serviceTete ? " · " + serviceTete.heures : "", serviceTete && serviceTete.arrivee && !estMilena ? /* @__PURE__ */ React.createElement("span", { className: "pmr-arr" }, " · Arrivée à " + serviceTete.arrivee) : null)), /* @__PURE__ */ React.createElement("div", { className: "pmr-nom" }, authenticatedAs)), estMilena && /* @__PURE__ */ React.createElement("span", { className: "pmr-vue", title: "Vue formateur : voir l'application comme un RDS, un chef d'équipe ou un agent" }, [["rds", "RDS", /* @__PURE__ */ React.createElement("path", { key: "a", d: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z M9 12l2 2 4-4" })], ["chef", "CE", /* @__PURE__ */ React.createElement("g", { key: "b" }, /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "8", r: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" }), /* @__PURE__ */ React.createElement("circle", { cx: "17", cy: "9", r: "2.3" }), /* @__PURE__ */ React.createElement("path", { d: "M16 14.2c2.8.3 5 2.6 5 5.8" }))], ["agent", "Agent", /* @__PURE__ */ React.createElement("g", { key: "c" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "8", r: "4" }), /* @__PURE__ */ React.createElement("path", { d: "M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" }))]].map(([k, l, ico], i) => /* @__PURE__ */ React.createElement("button", { key: k, className: currentRole === k ? "on" : "", onClick: () => setVueRole(k), "aria-label": l, title: l }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, ico))))), peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne." }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#CFC3D0" : "#22C55E", boxShadow: discretPref ? "none" : "0 0 0 2px #fff" } }), discretPref ? "Hors ligne" : "En ligne"), /* @__PURE__ */ React.createElement(HeureCourte, null), session && /* @__PURE__ */ React.createElement("button", { className: "pmr-off", onClick: () => {
     setMenuEntete(null);
     setConfirmTete(true);
   }, title: "Se déconnecter", "aria-label": "Se déconnecter" }, /* @__PURE__ */ React.createElement("svg", { width: "23", height: "23", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M12 3v9" }), /* @__PURE__ */ React.createElement("path", { d: "M6.3 7.3a8 8 0 1 0 11.4 0" }))))), confirmTete && /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, padding: 24, maxWidth: 420, width: "100%", textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.5)" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Space Grotesk', sans-serif", fontWeight: 800, fontSize: 22, marginBottom: 8 } }, "Te déconnecter ?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, color: "var(--text-secondary)", marginBottom: 18 } }, (currentRole === "chef" || currentRole === "agent") && !estMilena ? "Ta fin de service sera envoyée au RDS." : "Il faudra te reconnecter avec ton mot de passe."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmTete(false), style: { minHeight: 48, borderRadius: 12, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", flex: "1 1 150px", border: "1.5px solid var(--border-color)", background: "var(--bg-surface)", color: "var(--text-primary)" } }, "Annuler"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
@@ -24149,7 +24227,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   )))), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: menuEntete === "param" ? 66 : "auto" } }, /* @__PURE__ */ React.createElement("button", { className: "pmr-lien" + (menuEntete === "param" ? " on" : ""), onClick: () => setMenuEntete(menuEntete === "param" ? null : "param") }, /* @__PURE__ */ React.createElement("svg", { width: "17", height: "17", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M4 7h9M17 7h3M4 17h3M11 17h9" }), /* @__PURE__ */ React.createElement("circle", { cx: "15", cy: "7", r: "2" }), /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "17", r: "2" })), "Paramètres"), menuEntete === "param" && /* @__PURE__ */ React.createElement("div", { className: "pmr-regs", ref: dansEcran, style: { position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 70, width: 320, maxWidth: "calc(100vw - 24px)", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 14, boxShadow: "0 12px 30px rgba(0,0,0,0.3)", padding: "4px 6px" } }, /* @__PURE__ */ React.createElement(ThemeMenu, { theme, setTheme }), /* @__PURE__ */ React.createElement(LuminositeMenu, null), /* @__PURE__ */ React.createElement("button", { className: "pmr-reg", role: "switch", "aria-checked": !!soundEnabled, onClick: () => setSoundEnabled((v) => !v) }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M4 9.5v5h3.5L12 18V6L7.5 9.5z" }), soundEnabled ? /* @__PURE__ */ React.createElement("path", { d: "M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" }) : /* @__PURE__ */ React.createElement("path", { d: "M16 9.5l5 5M21 9.5l-5 5" })), "Son", /* @__PURE__ */ React.createElement("span", { className: "pmr-tog" + (soundEnabled ? " on" : "") })), session && /* @__PURE__ */ React.createElement("button", { className: "pmr-reg", onClick: () => {
     setMenuEntete(null);
     setShowChangePassword(true);
-  } }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "9", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M8 11V8a4 4 0 0 1 8 0v3" })), "Mon mot de passe", /* @__PURE__ */ React.createElement("em", null, "Changer ›")))), !estMilena && peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres2", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne." }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#CFC3D0" : "#22C55E", boxShadow: discretPref ? "none" : "0 0 0 2px #fff" } }), discretPref ? "Hors ligne" : "En ligne")), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px" } }, showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) }))), currentRole === "rds" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: rdsTab, onChoix: setRdsTab, couleur: "#E0546B", badges: { mail: nbMailsAVerifier }, groupes: [
+  } }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "9", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M8 11V8a4 4 0 0 1 8 0v3" })), "Mon mot de passe", /* @__PURE__ */ React.createElement("em", null, "Changer ›")))), !estMilena && peutBadgePres && /* @__PURE__ */ React.createElement("button", { className: "pmr-pres2", onClick: basculerDiscret, title: discretPref ? "Vous êtes hors ligne : les autres ne voient pas votre connexion. Appuyer pour passer en ligne." : "Vous êtes en ligne. Appuyer pour passer hors ligne." }, /* @__PURE__ */ React.createElement("span", { style: { width: 10, height: 10, borderRadius: "50%", background: discretPref ? "#CFC3D0" : "#22C55E", boxShadow: discretPref ? "none" : "0 0 0 2px #fff" } }), discretPref ? "Hors ligne" : "En ligne")), /* @__PURE__ */ React.createElement("div", { style: { padding: "0 18px" } }, showChangePassword && /* @__PURE__ */ React.createElement(ChangePasswordPanel, { onSave: handleChangeOwnPassword, onClose: () => setShowChangePassword(false) }))), currentRole === "rds" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, onglet: rdsTab, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: rdsTab, onChoix: setRdsTab, couleur: "#E0546B", badges: { mail: nbMailsAVerifier }, groupes: [
     { titre: "Exploitation", items: [
       { key: "overview", label: "Feuille du jour", icon: "grid" },
       { key: "summary", label: "Résumé par vol", icon: "fileText" },
@@ -24298,7 +24376,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       showAgentStatus: true,
       onViewAgentWorkload: currentRole === "chef" || currentRole === "rds" ? setWorkloadAgent : void 0
     }
-  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: roleTab, onChoix: setRoleTab, badges: { mail: nbMailsAVerifier }, groupes: [
+  ))) : /* @__PURE__ */ React.createElement(React.Fragment, null, currentRole === "chef" ? /* @__PURE__ */ React.createElement(SplitHaut, { boite: splitRef, onglet: roleTab, className: "pmr-split", style: { display: "flex", gap: 18, padding: "18px", alignItems: "flex-start", flexWrap: "wrap", ...splitSt || {} } }, /* @__PURE__ */ React.createElement(FollowRail, { width: LARGEUR_MENU }, /* @__PURE__ */ React.createElement(MenuGroupes, { actif: roleTab, onChoix: setRoleTab, badges: { mail: nbMailsAVerifier }, groupes: [
     { titre: "Exploitation", items: [
       { key: "today", label: "Feuille du jour", icon: "grid" },
       { key: "summary", label: "Résumé par vol", icon: "fileText" },
@@ -24438,7 +24516,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       showMineTab: currentRole === "agent" || currentRole === "chef",
       onViewAgentWorkload: currentRole === "chef" || currentRole === "rds" ? setWorkloadAgent : void 0
     }
-  ))))), /* @__PURE__ */ React.createElement(DetailPanel, { req: selected, onClose: () => setSelected(null) }), showCreate && ReactDOM.createPortal(/* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: 120 } }, /* @__PURE__ */ React.createElement(
+  )))))), /* @__PURE__ */ React.createElement(DetailPanel, { req: selected, onClose: () => setSelected(null) }), showCreate && ReactDOM.createPortal(/* @__PURE__ */ React.createElement("div", { style: { position: "relative", zIndex: 120 } }, /* @__PURE__ */ React.createElement(
     CreateMissionForm,
     {
       onClose: () => {
