@@ -496,6 +496,14 @@ body[data-theme="degrade"] {
     .pmr-barag.hd-c > button { flex: 2 1 130px; }
   }
   .pmr-barag.hd-c .pmr-loupe:has(input) { min-width: max-content; }
+  .pmr-fige { position: sticky; top: 0; z-index: 25; background: var(--bg-page); margin-bottom: 8px !important; padding-bottom: 4px; }
+  .pmr-fige .pmr-barag { order: 0; }
+  html.pmr-afige .pmr-rail { top: calc(var(--hfige, 60px) + 2px) !important; max-height: calc(100vh - var(--hfige, 60px) - 10px) !important; max-height: calc(100dvh - var(--hfige, 60px) - 10px) !important; }
+  @media (max-width: 599px) {
+    html.pmr-afige .pmr-secbar { top: var(--hfige, 100px) !important; }
+    html.pmr-afige .pmr-fh { top: calc(var(--hfige, 100px) + 38px) !important; }
+    html.pmr-afige #sec-arr, html.pmr-afige #sec-dep { scroll-margin-top: calc(var(--hfige, 100px) + 40px); }
+  }
   .pmr-couches { display: none; }
   .pmr-barag .pmr-couches { display: block; }
   .pmr-barag .pmr-tabvol { display: none; }
@@ -4376,7 +4384,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.157";
+const AFFICHAGE_VERSION = "3.158";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11694,7 +11702,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
           if (groupRef.current) {
             const todo = groupRef.current.querySelector('[data-pmr-todo="1"]');
             const cible = todo || groupRef.current;
-            cible.style.scrollMarginTop = todo ? "110px" : "12px";
+            cible.style.scrollMarginTop = (todo ? 110 : 12) + (window.innerWidth < 600 && hautFige() ? hautFige() + 38 : 0) + "px";
             cible.scrollIntoView({ behavior: "auto", block: "start" });
           }
         } catch (e) {
@@ -11884,7 +11892,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
         setConfirmSuppr(false);
         window.dispatchEvent(new CustomEvent("pmr-suppr-vol", { detail: { flight, kind: first.kind, ids: missions.map((m) => m.id) } }));
       }, () => setConfirmSuppr(false));
-    })()), /* @__PURE__ */ React.createElement("div", { style: { order: 4, flexBasis: "100%", height: 0 } }), /* @__PURE__ */ React.createElement("div", { style: { order: 10, flexBasis: "100%", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { title: "Nombre de PMR sur ce vol · conformes / non conformes", className: "pmr-nbp", style: { display: "inline-flex", alignItems: "center", gap: 4, background: "#B5D4F4", color: "#042C53", borderRadius: 8, padding: "3px 7px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "wheelchair", size: 13 }), missions.length, " PMR · ", missions.filter((m) => m.conformity === "C").length, "C / ", missions.filter((m) => m.conformity !== "C").length, "NC"), /* @__PURE__ */ React.createElement("span", { title: "Chaises · PMR pris en charge", className: "pmr-dtp", style: { whiteSpace: "nowrap", fontSize: 11.5, fontWeight: 700, color: "var(--text-secondary)" } }, (() => {
+    })()), /* @__PURE__ */ React.createElement("div", { style: { order: 4, flexBasis: "100%", height: 0 } }), /* @__PURE__ */ React.createElement("div", { style: { order: 10, flexBasis: "100%", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { title: "Nombre de PMR sur ce vol · conformes / non conformes", className: "pmr-nbp", style: { display: "inline-flex", alignItems: "center", gap: 4, background: "#B5D4F4", color: "#042C53", borderRadius: 8, padding: "3px 7px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "wheelchair", size: 13 }), missions.length, " PMR · ", missions.filter((m) => m.conformity === "C").length, "C / ", missions.filter((m) => m.conformity !== "C").length, "NC"), /* @__PURE__ */ React.createElement("span", { title: "Chaises · PMR pris en charge", className: "pmr-dtp", style: { whiteSpace: "normal", minWidth: 0, maxWidth: "100%", fontSize: 11.5, fontWeight: 700, color: "var(--text-secondary)" } }, (() => {
       const c = {};
       missions.forEach((m) => {
         const k = String(m.type || "?").replace(/-.*$/, "").replace(/^WCH/i, "");
@@ -11892,7 +11900,7 @@ function FlightGroup({ flight, missions, onPickup, onFinish, onCancel, onSkipPha
       });
       const groupeEmbarq = toutEmbarq;
       const pris = missions.filter((m) => (first.kind === "departure" && !groupeEmbarq ? m.phase === "boarding" || m.status !== "waiting" : m.status !== "waiting" || !!m.passageFacilite) && !m.noShow).length;
-      return "(" + Object.keys(c).sort().map((k) => c[k] + " " + k).join(" · ") + ") · " + pris + "/" + missions.length + " pris";
+      return "(" + Object.keys(c).sort().map((k) => c[k] + " " + k).map((x) => x.replace(" ", "\u00a0")).join(" · ") + ") · " + pris + "/" + missions.length + "\u00a0pris";
     })()), !readOnly && !(first.kind === "arrival" && typeof window !== "undefined" && window.__pmrWho && window.__pmrWho.role === "agent") && /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -12320,7 +12328,7 @@ function BarreSections({ items, fin }) {
   };
   const barre = /* @__PURE__ */ React.createElement(React.Fragment, null, items.map((it) => /* @__PURE__ */ React.createElement("button", { key: it.id, className: it.id === "sec-dep" ? "pmr-fdj pmr-tab-d" : "pmr-fdj pmr-tab-a", onClick: () => go(it.id), style: { flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, overflow: "hidden", background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "6px 2px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 13, color: "var(--text-primary)", cursor: "pointer" } }, !fin && it.icon, /* @__PURE__ */ React.createElement("span", { style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, ...fin ? { fontSize: 12 } : {} } }, it.court ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "pmr-tel" }, it.court), /* @__PURE__ */ React.createElement("span", { className: "pmr-ntel" }, it.title)) : it.title), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--text-muted)", fontWeight: 500, fontSize: 12, flex: "none" } }, "(", it.n, ")"))), fin);
   const base = { height: 38, boxSizing: "border-box", background: "var(--bg-page)", display: "flex", alignItems: "center", gap: 6 };
-  return /* @__PURE__ */ React.createElement("div", { ref: phRef, style: { flex: "0 0 100%", minWidth: 0, maxWidth: "100%", height: 38, position: "sticky", top: 0, zIndex: 8 } }, fix ? /* @__PURE__ */ React.createElement("div", { style: { ...base, position: "fixed", top: fix.top, left: fix.left, width: fix.width, zIndex: 55, boxShadow: "0 2px 6px rgba(0,0,0,0.25)" } }, barre) : /* @__PURE__ */ React.createElement("div", { style: base }, barre));
+  return /* @__PURE__ */ React.createElement("div", { ref: phRef, className: "pmr-secbar", style: { flex: "0 0 100%", minWidth: 0, maxWidth: "100%", height: 38, position: "sticky", top: 0, zIndex: 8 } }, fix ? /* @__PURE__ */ React.createElement("div", { style: { ...base, position: "fixed", top: fix.top, left: fix.left, width: fix.width, zIndex: 55, boxShadow: "0 2px 6px rgba(0,0,0,0.25)" } }, barre) : /* @__PURE__ */ React.createElement("div", { style: base }, barre));
 }
 function useTel() {
   const [t, setT] = useState(typeof window !== "undefined" && window.innerWidth < 600);
@@ -12416,6 +12424,23 @@ function MineBloc({ arr, dep, columnProps, toggleDansEntete }) {
     { id: "sec-dep", title: "Départs / Embarquements", court: "Départs", n: dep.reduce((s, g) => s + g.length, 0), icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 15, style: { flex: "none" } }) }
   ] }), /* @__PURE__ */ React.createElement(FlightColumn, { secId: "sec-arr", title: "Arrivées", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeLanding", size: 16, color: "#9BD14B" }), groups: arr, emptyLabel: "Aucune arrivée pour le moment.", ...columnProps }), /* @__PURE__ */ React.createElement(FlightColumn, { secId: "sec-dep", title: "Départs / Embarquements", icon: /* @__PURE__ */ React.createElement(Icon, { name: "planeTakeoff", size: 16, color: "#2E90FA" }), groups: dep, emptyLabel: "Aucun départ pour le moment.", ...columnProps })));
 }
+const mesurerFige = (el) => {
+  const h = document.documentElement;
+  if (mesurerFige.o) mesurerFige.o.disconnect();
+  mesurerFige.o = null;
+  h.classList.toggle("pmr-afige", !!el);
+  if (!el) return;
+  const m = () => h.style.setProperty("--hfige", el.offsetHeight + "px");
+  m();
+  if (typeof ResizeObserver !== "undefined") {
+    mesurerFige.o = new ResizeObserver(m);
+    mesurerFige.o.observe(el);
+  }
+};
+const hautFige = () => {
+  const e = document.querySelector(".pmr-fige");
+  return e ? e.offsetHeight : 0;
+};
 function useHautColonne(colRef, indep) {
   const [mh, setMh] = useState(null);
   useEffect(() => {
@@ -12431,7 +12456,7 @@ function useHautColonne(colRef, indep) {
       for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
         if (getComputedStyle(p).overflowY !== "visible") bas = Math.min(bas, p.getBoundingClientRect().bottom);
       }
-      setMh(Math.max(320, Math.floor(bas - Math.max(el.getBoundingClientRect().top, 0) - 8)));
+      setMh(Math.max(320, Math.floor(bas - Math.max(el.getBoundingClientRect().top, hautFige()) - 8)));
     };
     const plan = () => {
       if (!raf) raf = requestAnimationFrame(calc);
@@ -14386,7 +14411,7 @@ function SharedDayView({
   }).sort((x, y) => x.time - y.time);
   const serre = useTel() && !soloJour;
   const outilsLigne = /* @__PURE__ */ React.createElement(LigneCompacte, { serre: serre ? "pmr-sr4" : "", dep: String(sansAgent.length) + activeTab, style: { order: 4, flexBasis: "100%", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "rgba(79,163,209,0.10)", borderRadius: 12, padding: 6 } }, /* @__PURE__ */ React.createElement(BarreActions, { loupe }), activeTab === "day" && /* @__PURE__ */ React.createElement(BoutonDebarquer, { groups: departureGroups, readOnly }), activeTab === "day" && !serre && /* @__PURE__ */ React.createElement(BasculeVue, { colle: !soloJour && !readOnly }));
-  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", ...activeTab === "embarq" ? { position: "sticky", top: 0, zIndex: 25, background: "var(--bg-page)", padding: "6px 0" } : {} } }, /* @__PURE__ */ React.createElement(LigneCompacte, { serre: serre ? "pmr-sr1" : "", dep: String(dayOffset), style: { order: 1, flexBasis: "100%", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "var(--bg-surface-dim, rgba(128,128,128,0.08))", borderRadius: 12, padding: 6 } }, (() => {
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { ref: soloJour ? mesurerFige : void 0, className: soloJour ? "pmr-fige" : void 0, style: { display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", ...activeTab === "embarq" ? { position: "sticky", top: 0, zIndex: 25, background: "var(--bg-page)", padding: "6px 0" } : {} } }, /* @__PURE__ */ React.createElement(LigneCompacte, { serre: serre ? "pmr-sr1" : "", dep: String(dayOffset), style: { order: 1, flexBasis: "100%", display: soloJour ? "none" : "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "var(--bg-surface-dim, rgba(128,128,128,0.08))", borderRadius: 12, padding: 6 } }, (() => {
     const opts = soloJour ? [] : dayOptions.filter((o) => (o.offset <= 1 || !(typeof window !== "undefined" && window.__pmrRO)) && (o.offset >= 0 || typeof window !== "undefined" && window.__pmrWho && (window.__pmrWho.role === "rds" || window.__pmrWho.role === "chef")));
     if (!opts.length) return null;
     const idx = Math.max(0, opts.findIndex((o) => o.offset === dayOffset));
