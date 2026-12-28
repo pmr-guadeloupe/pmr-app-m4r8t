@@ -758,7 +758,7 @@ function volAjoutePour(ov, kv, nom) {
   let r = null;
   ((ov || {})["LU|QVA|" + kv] || []).forEach((e) => {
     const p = String(e).split("@");
-    if (p[0] === nom) r = { ms: Number(p[1]) || 0, par: p[2] === "R" ? "le RDS" : "le chef d'équipe" };
+    if (p[0] === nom) r = { ms: Number(p[1]) || 0, par: p[2] === "A" ? "le dispatch automatique" : p[2] === "R" ? "le RDS" : "le chef d'équipe" };
   });
   return r;
 }
@@ -4284,7 +4284,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.152";
+const AFFICHAGE_VERSION = "3.153";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9810,7 +9810,8 @@ function wchcPourVol(type, flight, place) {
   if (type !== "WCHC-INT" && type !== "WCHC-REG") return type;
   const pl = String(place || "");
   const fl = String(flight || "").replace(/\s+/g, "").toUpperCase();
-  if (/^(AF|SS|CO|BF|AC|AA|DO)\d/.test(fl)) return "WCHC-INT";
+  if (/^DO\d/.test(fl)) return "WCHC-REG";
+  if (/^(AF|SS|CO|BF|AC|AA)\d/.test(fl)) return "WCHC-INT";
   if (/^TX5\d\d$/.test(fl)) return "WCHC-INT";
   if (/Paris|Orly|Miami|Montr|Toronto/i.test(pl)) return "WCHC-INT";
   if (/Santo Domingo|Bel[ée]m/i.test(pl)) return /^TX/.test(fl) ? "WCHC-REG" : "WCHC-INT";
@@ -10052,117 +10053,271 @@ function runOneDispatchAttempt(flightList, agentsPresentToday, agentWindows, age
   });
   return { result, load };
 }
-function computeBalancedDailyFlightAgents(flightList, agentsPresentToday, agentWindows, agentHoursToday) {
-  const totalHours = (agentsPresentToday || []).reduce((s, a) => s + (agentHoursToday?.[a] || 1), 0);
-  const target = {};
-  const setTarget = (totalSlots) => {
-    (agentsPresentToday || []).forEach((a) => {
-      target[a] = totalHours > 0 ? (agentHoursToday?.[a] || 1) / totalHours * totalSlots : 0;
-    });
+const CODE_FERMETURE = /^(C8|C9|A12|A13)$/i, CODE_NAVETTE = /^NAV/i;
+let memoDispatch = { cle: "", res: null };
+function computeBalancedDailyFlightAgents(flightList, agentsPresentToday, agentWindows, agentHoursToday, infos) {
+  let cle = "";
+  try {
+    cle = JSON.stringify([flightList.map((f) => [f.flightKey, f.time, f.eligibilityTime, f.passengerCount, f.typeCounts, f.cCount, f.ncCount, f.place]), agentsPresentToday, agentWindows, agentHoursToday, infos, DISPATCH_PROFILES]);
+  } catch (e) {
+  }
+  if (cle && memoDispatch.cle === cle) return memoDispatch.res;
+  const res = calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHoursToday, infos);
+  memoDispatch = { cle, res };
+  return res;
+}
+function calculerDispatch(flightList, agentsPresentToday, agentWindows, agentHoursToday, infos) {
+  const MIN = 6e4, codes = infos && infos.codes || {}, W = agentWindows || {}, H = (a) => Math.max(1, agentHoursToday && agentHoursToday[a] || 1);
+  if (!flightList.length) return {};
+  const code = (a) => String(codes[a] || "").trim();
+  const chefsFerm = (infos && infos.chefs || []).filter((a) => CODE_FERMETURE.test(code(a)));
+  const A = [.../* @__PURE__ */ new Set([...agentsPresentToday || [], ...chefsFerm])];
+  const res = {};
+  const vols = [...flightList].sort((a, b) => (a.eligibilityTime ?? a.time) - (b.eligibilityTime ?? b.time) || String(a.flightKey).localeCompare(String(b.flightKey)));
+  vols.forEach((f) => {
+    res[f.flightKey] = [];
+  });
+  if (!A.length || !vols.length) return res;
+  let graine = 7;
+  const hasard = () => (graine = graine * 16807 % 2147483647) / 2147483647;
+  const minJour = (t) => {
+    const d = new Date(t);
+    return d.getHours() * 60 + d.getMinutes();
   };
-  let best = null;
-  let bestScore = Infinity;
-  let bestTotal = 0;
-  const attempts = (agentsPresentToday || []).length > 1 ? 25 : 1;
-  for (let i = 0; i < attempts; i++) {
-    const { result, load } = runOneDispatchAttempt(flightList, agentsPresentToday, agentWindows, agentHoursToday);
-    setTarget(Object.values(load).reduce((x, y) => x + y, 0));
-    const score = (agentsPresentToday || []).reduce((s, a) => s + Math.pow((load[a] || 0) - (target[a] || 0), 2), 0);
-    if (score < bestScore) {
-      bestScore = score;
-      best = result;
-      bestTotal = Object.values(load).reduce((x, y) => x + y, 0);
-    }
-  }
-  if (best) {
-    setTarget(bestTotal);
-    const flightMeta = {};
-    flightList.forEach((f) => {
-      flightMeta[f.flightKey] = f;
+  const debut = (f) => f.eligibilityTime ?? f.time;
+  const profil = (a) => DISPATCH_PROFILES && DISPATCH_PROFILES[a] || null;
+  const forme = (a) => !profil(a) || !!profil(a).stcrTrained;
+  const ferme = A.filter((a) => CODE_FERMETURE.test(code(a)));
+  const petits = A.filter((a) => H(a) <= 6 && !ferme.includes(a) && !CODE_NAVETTE.test(code(a)));
+  const grosArr = vols.filter((f) => f.kind === "arrival" && boardingCategoryFor(f.place, f.flight) === "grosPorteur" && minJour(f.time) < 21 * 60).map((f) => f.time);
+  const finGros = grosArr.length ? Math.max(...grosArr) : Infinity;
+  const nuit = (f) => f.kind === "arrival" && minJour(f.time) >= 21 * 60 + 45;
+  const soir = (f) => f.kind === "departure" && debut(f) > finGros;
+  const deps = vols.filter((f) => f.kind === "departure").sort((a, b) => b.time - a.time);
+  const dernier = deps.length && soir(deps[0]) ? deps[0] : null;
+  const civ = (f) => (f.typeCounts || {}).STCR || 0;
+  const besoinCiv = (f) => civ(f) ? Math.min(3, civ(f) + 1) : 0;
+  const wchc = (f) => Object.entries(f.typeCounts || {}).reduce((s, [t, c]) => s + (/^WCHC/.test(t) ? c : 0), 0);
+  const n = (f) => Math.max(0, (f.passengerCount || 0) - civ(f));
+  const contre = (a, f) => {
+    const p = profil(a), t = f.typeCounts || {};
+    return !!p && ((t["WCHC-REG"] || 0) > 0 && !!p.wchcRegContraindication || ((t["WCHC-INT"] || 0) > 0 || (t.WCHC || 0) > 0) && !!p.wchcIntContraindication);
+  };
+  const mini = (f) => n(f) ? Math.max(wchc(f) ? 2 : 1, Math.ceil(n(f) / 2)) : 0;
+  const cible = (f) => n(f) ? f === dernier || nuit(f) ? mini(f) : Math.max(n(f), wchc(f) ? 2 : 1) : 0;
+  const depReg = (f) => f.kind === "departure" && (wchcPourVol("WCHC-INT", f.flight, f.place) === "WCHC-REG" || /^AF6\d\d$/.test(String(f.flight || "").replace(/\s+/g, "").toUpperCase()));
+  const suite = (f, g) => {
+    if (f === g || !depReg(f) || !depReg(g)) return false;
+    const e = Math.abs(debut(f) - debut(g)) / MIN;
+    return e >= 5 && e <= 20;
+  };
+  const enSuite = vols.filter((f) => vols.some((g) => suite(f, g)));
+  const elig = {}, reserve = {};
+  vols.forEach((f) => {
+    const m = minJour(debut(f)), dep = f.kind === "departure";
+    const okNav = (a) => !CODE_NAVETTE.test(code(a)) || !W[a] || (dep ? m <= W[a].endMin + 10 : m < W[a].endMin - 20);
+    let l = getEligibleAgentsForFlight(debut(f), A, W).filter(okNav);
+    if (!l.length) l = getEligibleAgentsForFlight(debut(f), A.filter((a) => !CODE_NAVETTE.test(code(a))), W);
+    if (nuit(f) && ferme.length) l = [...ferme, ...l.filter((a) => !ferme.includes(a) && W[a] && m <= W[a].endMin)];
+    const p = l.filter((a) => petits.includes(a) && (soir(f) || !dep && W[a] && W[a].endMin < m + 15));
+    elig[f.flightKey] = l.filter((a) => !p.includes(a));
+    reserve[f.flightKey] = p;
+    if (!elig[f.flightKey].length) elig[f.flightKey] = p;
+  });
+  const fenetre = (f, k) => {
+    if (f.kind === "departure" || flightIsNcOnly(f)) return flightBusyWindow(f);
+    const d = Math.min(45, Math.max(15, 10 + 4 * Math.ceil((f.passengerCount || 0) / Math.max(1, k))));
+    return [f.time + 15 * MIN, f.time + (15 + d) * MIN];
+  };
+  const TOL = 10 * MIN, croise = (x, y) => x[0] + TOL < y[1] && y[0] + TOL < x[1];
+  const seul = infos && infos.fixe ? vols.find((f) => f.flightKey === infos.seul) : null;
+  let meilleur = null, score = null;
+  const essais = 24;
+  for (let e = 0; e < essais; e++) {
+    const C = {}, R = {}, L = {}, tirage = {};
+    A.forEach((a) => {
+      L[a] = 0;
+      tirage[a] = hasard();
     });
-    let currentLoad = {};
-    (agentsPresentToday || []).forEach((a) => {
-      currentLoad[a] = 0;
+    vols.forEach((f) => {
+      C[f.flightKey] = [];
+      R[f.flightKey] = [];
     });
-    Object.values(best).forEach((list) => (list || []).forEach((a) => {
-      currentLoad[a] = (currentLoad[a] || 0) + 1;
-    }));
-    for (let pass = 0; pass < 4; pass++) {
-      const underServed = (agentsPresentToday || []).filter((a) => (currentLoad[a] || 0) < (target[a] || 0) * 0.85).sort((a, b) => (currentLoad[a] || 0) / (target[a] || 1) - (currentLoad[b] || 0) / (target[b] || 1));
-      let anySwap = false;
-      underServed.forEach((under) => {
-        for (const flightKey of Object.keys(best)) {
-          const meta = flightMeta[flightKey];
-          if (!meta) continue;
-          const list = best[flightKey];
-          if (list.includes(under)) continue;
-          const eligibleHere = getEligibleAgentsForFlight(meta.eligibilityTime ?? meta.time, agentsPresentToday || [], agentWindows).includes(under);
-          if (!eligibleHere) continue;
-          const winHere = flightBusyWindow(meta);
-          const clash = Object.keys(best).some((k2) => k2 !== flightKey && best[k2].includes(under) && flightMeta[k2] && busyWindowsOverlap(flightBusyWindow(flightMeta[k2]), winHere));
-          if (clash) continue;
-          const overIdx = list.findIndex((a) => (currentLoad[a] || 0) > (target[a] || 0) * 1.1);
-          if (overIdx === -1) continue;
-          const over = list[overIdx];
-          list[overIdx] = under;
-          currentLoad[over] -= 1;
-          currentLoad[under] = (currentLoad[under] || 0) + 1;
-          anySwap = true;
-          break;
-        }
-      });
-      if (!anySwap) break;
-    }
-  }
-  if (best) {
-    const fm = {};
-    flightList.forEach((f) => {
-      fm[f.flightKey] = f;
-    });
-    const nPmr = (f) => f.kind === "arrival" ? f.cCount !== void 0 ? f.cCount : f.passengerCount || 0 : f.passengerCount || 0;
-    const realWin = (f, k) => {
-      if (f.kind === "arrival" && !flightIsNcOnly(f)) {
-        const n = nPmr(f);
-        const dur = Math.min(45, Math.max(15, 10 + 4 * Math.ceil(n / Math.max(1, k))));
-        return [f.time + 15 * 6e4, f.time + (15 + dur) * 6e4];
-      }
-      return flightBusyWindow(f);
-    };
-    const TOL = 12 * 6e4;
-    const clash = (w1, w2) => w1[0] + TOL < w2[1] && w2[0] + TOL < w1[1];
+    const sur = (f) => C[f.flightKey].length + R[f.flightKey].length;
+    const pris = (a, f) => C[f.flightKey].includes(a) || R[f.flightKey].includes(a);
     const libre = (a, f) => {
-      const w = realWin(f, (best[f.flightKey] || []).length + 1);
-      return !Object.keys(best).some((k2) => k2 !== f.flightKey && fm[k2] && best[k2].includes(a) && clash(realWin(fm[k2], best[k2].length), w));
+      const w = fenetre(f, sur(f) + 1);
+      return !vols.some((g) => g !== f && pris(a, g) && !suite(f, g) && croise(fenetre(g, sur(g)), w));
     };
-    const load2 = {};
-    (agentsPresentToday || []).forEach((a) => {
-      load2[a] = 0;
-    });
-    Object.values(best).forEach((l) => (l || []).forEach((a) => {
-      load2[a] = (load2[a] || 0) + 1;
-    }));
-    for (let guard = 0; guard < 400; guard++) {
-      let bestF = null, bestA = null, bestRatio = 1;
-      flightList.forEach((f) => {
-        const list = best[f.flightKey];
-        if (!list) return;
-        const n = nPmr(f);
-        if (n <= 0 || flightIsNcOnly(f) || list.length >= n) return;
-        const ratio = n / Math.max(1, list.length);
-        if (ratio <= bestRatio) return;
-        const elig = getEligibleAgentsForFlight(f.eligibilityTime ?? f.time, agentsPresentToday || [], agentWindows);
-        const cands = elig.filter((a) => !list.includes(a) && agentQualifiePourVol(a, f) && libre(a, f)).sort((a, b) => (load2[a] || 0) / (agentHoursToday?.[a] || 1) - (load2[b] || 0) / (agentHoursToday?.[b] || 1));
-        if (!cands.length) return;
-        bestRatio = ratio;
-        bestF = f;
-        bestA = cands[0];
+    const finNav = (a, f) => f.kind === "departure" && CODE_NAVETTE.test(code(a)) && W[a] && W[a].endMin - minJour(debut(f)) <= 30 ? 0 : 1;
+    const surPlace = (a, f) => depReg(f) && vols.some((g) => suite(f, g) && pris(a, g)) ? 0 : 1;
+    const rang = (f, l) => l.sort((a, b) => (nuit(f) ? (ferme.includes(a) ? 0 : 1) - (ferme.includes(b) ? 0 : 1) : 0) || surPlace(a, f) - surPlace(b, f) || finNav(a, f) - finNav(b, f) || L[a] / H(a) - L[b] / H(b) || tirage[a] - tirage[b]);
+    const poser = (f, tab, l) => {
+      if (!l.length) return false;
+      tab[f.flightKey].push(l[0]);
+      L[l[0]]++;
+      return true;
+    };
+    const candidats = (f, l) => {
+      const eq = R[f.flightKey], w = wchc(f);
+      const nbC = eq.filter((a) => contre(a, f)).length, nbOk = eq.length - nbC;
+      return l.filter((a) => !pris(a, f) && (!contre(a, f) || nbOk >= Math.min(2, w * 2) && nbC < n(f) - w));
+    };
+    const ajouter = (f, l, force) => {
+      const c = candidats(f, l || elig[f.flightKey]);
+      return poser(f, R, rang(f, force ? c : c.filter((a) => libre(a, f))));
+    };
+    if (seul) {
+      vols.forEach((f) => {
+        const l = infos.fixe[f.flightKey] || [];
+        C[f.flightKey] = civ(f) ? l.filter(forme).slice(0, besoinCiv(f)) : [];
+        R[f.flightKey] = l.filter((a) => !C[f.flightKey].includes(a));
+        l.forEach((a) => {
+          if (L[a] !== void 0) L[a]++;
+        });
       });
-      if (!bestF) break;
-      best[bestF.flightKey].push(bestA);
-      load2[bestA] = (load2[bestA] || 0) + 1;
+      const k = seul.flightKey, avant = [...C[k], ...R[k]];
+      for (let i = 0; i < infos.plus; i++) {
+        if (C[k].length < besoinCiv(seul) && poser(seul, C, rang(seul, [...elig[k], ...reserve[k]].filter((a) => forme(a) && !pris(a, seul) && libre(a, seul))))) continue;
+        if (R[k].length < cible(seul) && (ajouter(seul) || R[k].length < mini(seul) && ajouter(seul, reserve[k]))) continue;
+        break;
+      }
+      return { plus: [...C[k], ...R[k]].filter((a) => !avant.includes(a)), manque: C[k].length < Math.min(2, besoinCiv(seul)) || R[k].length < cible(seul) };
+    }
+    const ordre = vols.map((f) => [debut(f) + (hasard() - 0.5) * e / essais * 60 * MIN, f]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    ordre.unshift(...enSuite);
+    ordre.splice(0, ordre.length, .../* @__PURE__ */ new Set(ordre));
+    ordre.filter((f) => civ(f) > 0).forEach((f) => {
+      const eq = [...elig[f.flightKey], ...reserve[f.flightKey]].filter(forme);
+      for (let i = 0; i < besoinCiv(f); i++) if (!poser(f, C, rang(f, eq.filter((a) => !pris(a, f) && libre(a, f))))) break;
+      while (C[f.flightKey].length < 2 && poser(f, C, rang(f, eq.filter((a) => !pris(a, f))))) ;
+    });
+    for (let t = 1; t < 30; t++) ordre.forEach((f) => {
+      if (R[f.flightKey].length < Math.min(t, mini(f))) ajouter(f);
+    });
+    ordre.forEach((f) => {
+      while (R[f.flightKey].length < mini(f) && reserve[f.flightKey].length && ajouter(f, reserve[f.flightKey])) ;
+      if (n(f) && !R[f.flightKey].length) ajouter(f, null, true);
+    });
+    for (let g = 0; g < 600; g++) {
+      const c = ordre.filter((f) => R[f.flightKey].length < cible(f)).sort((a, b) => n(b) / Math.max(1, R[b.flightKey].length) - n(a) / Math.max(1, R[a.flightKey].length));
+      if (!c.some((f) => ajouter(f))) break;
+    }
+    let s = 0;
+    vols.forEach((f) => {
+      const k = R[f.flightKey].length;
+      s += 1e3 * Math.max(0, mini(f) - k) + 1e3 * Math.max(0, Math.min(2, besoinCiv(f)) - C[f.flightKey].length) + n(f) * n(f) / Math.max(1, k);
+    });
+    const moy = A.reduce((q, a) => q + L[a] / H(a), 0) / A.length;
+    A.forEach((a) => {
+      s += 4 * Math.pow(L[a] / H(a) - moy, 2) * H(a);
+    });
+    if (score === null || s < score) {
+      score = s;
+      meilleur = [C, R];
     }
   }
-  return best;
+  vols.forEach((f) => {
+    res[f.flightKey] = [...meilleur[0][f.flightKey], ...meilleur[1][f.flightKey]];
+  });
+  return res;
+}
+
+function metaVolsJour(requests) {
+  const d0 = /* @__PURE__ */ new Date();
+  d0.setHours(0, 0, 0, 0);
+  const a = d0.getTime(), b = a + 864e5, m = {};
+  (requests || []).forEach((r) => {
+    if (!r.flight || r.removed || !(r.time >= a && r.time < b)) return;
+    const k = r.flight + "-" + r.kind;
+    (m[k] = m[k] || []).push(r);
+  });
+  return Object.keys(m).map((k) => {
+    const g = m[k].some((r) => !r.noShow) ? m[k].filter((r) => !r.noShow) : m[k], f = g[0], typeCounts = {};
+    g.forEach((r) => {
+      typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
+    });
+    const emb = f.kind === "departure" ? computeBoardingTimeForRequest(f) : null;
+    return { flightKey: k, flight: f.flight, time: f.time, eligibilityTime: emb != null ? emb : f.time, kind: f.kind, passengerCount: g.length, typeCounts, cCount: g.filter((r) => r.conformity !== "NC").length, ncCount: g.filter((r) => r.conformity === "NC").length, place: f.place || f.lieu || "" };
+  });
+}
+function marqueNb(ov, k) {
+  const l = ((ov || {})["LU|QNB|" + k] || []).map((e) => String(e).split("@")).map((p) => [Number(p[0]) || 0, Number(p[1]) || 0]);
+  return l.length ? l.sort((a, b) => b[1] - a[1])[0][0] : null;
+}
+function marquerDispatch(ov, vols, toute) {
+  const n = { ...ov }, ms = Date.now();
+  vols.forEach((f) => {
+    n["LU|QNB|" + f.flightKey] = [f.passengerCount + "@" + ms];
+  });
+  if (toute) n["LU|QNB|JOUR"] = ["1@" + ms];
+  return n;
+}
+function renfortsAuto(ov, vols, equipe) {
+  const ms = Date.now(), jour = marqueNb(ov, "JOUR") !== null;
+  let n = ov;
+  vols.forEach((f) => {
+    const k = f.flightKey, l = n[k] || [], m0 = marqueNb(n, k);
+    if (m0 === null && !jour && !l.length) return;
+    const m = m0 !== null ? m0 : l.length || !jour ? f.passengerCount : 0;
+    if (m0 !== null && f.passengerCount <= m) return;
+    n = { ...n, ["LU|QNB|" + k]: [f.passengerCount + "@" + ms] };
+    if (f.passengerCount <= m || (f.kind === "arrival" ? f.time + 20 * 6e4 : f.eligibilityTime + 10 * 6e4) < ms) return;
+    const r = calculerDispatch(vols, equipe.agents, equipe.windows, equipe.hours, { codes: equipe.codes, chefs: equipe.chefs, fixe: n, seul: k, plus: m ? f.passengerCount - m : 99 });
+    if (!r || !r.plus || !r.plus.length && !r.manque) return;
+    n["LU|QRA|" + k] = [...n["LU|QRA|" + k] || [], ...(r.plus.length ? r.plus : [""]).map((a) => a + "~" + f.passengerCount + "@" + ms)];
+    if (!r.plus.length) return;
+    n[k] = [...l, ...r.plus];
+    n["LU|QVA|" + k] = [...(n["LU|QVA|" + k] || []).filter((e) => !r.plus.includes(String(e).split("@")[0])), ...r.plus.map((a) => a + "@" + ms + "@A@")];
+    n["LU|HJ|" + k] = [...n["LU|HJ|" + k] || [], ...r.plus.map((a) => "VOL~" + a + "@" + ms + "@C@Dispatch automatique")];
+  });
+  return n;
+}
+function listeRenfortsAuto(ov, lusLocal) {
+  const out = {};
+  Object.keys(ov || {}).forEach((c) => {
+    if (c.indexOf("LU|QRA|") !== 0) return;
+    const kv = c.slice(7);
+    (ov[c] || []).forEach((e) => {
+      const t = String(e), i = t.lastIndexOf("@"), [nom, nb] = t.slice(0, i).split("~"), ms = Number(t.slice(i + 1)) || 0;
+      if (nom && !(ov[kv] || []).includes(nom)) return;
+      const lu = nom ? heureLu(ov, "VA", kv, nom, lusLocal) : 0;
+      out[kv + "|" + nom + "|" + nb] = { id: kv + "|" + nom + "|" + nb, flight: kv.slice(0, kv.lastIndexOf("-")), kind: kv.slice(kv.lastIndexOf("-") + 1), nom, nb, ms, lu: lu >= ms ? lu : 0 };
+    });
+  });
+  return Object.values(out).sort((a, b) => b.ms - a.ms);
+}
+const RAUTO_VUS_LS = "pmr_rauto_vus";
+function RenfortAutoNotice({ liste }) {
+  const [vus, setVus] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(RAUTO_VUS_LS) || "[]") || [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const items = liste.filter((x) => Date.now() - x.ms < 864e5 && !vus.includes(x.id + "|" + todayDateKey()));
+  const cles = items.map((x) => x.id).join(",");
+  const sonnes = useRef(/* @__PURE__ */ new Set());
+  useEffect(() => {
+    const neufs = items.filter((x) => !sonnes.current.has(x.id));
+    if (!neufs.length) return;
+    neufs.forEach((x) => sonnes.current.add(x.id));
+    try {
+      if (localStorage.getItem("pmr_sound_v1") !== "off") playAlertBeep("cascade");
+    } catch (e) {
+    }
+  }, [cles]);
+  if (!items.length) return null;
+  const ok = () => {
+    const n = [...vus, ...items.map((x) => x.id + "|" + todayDateKey())].slice(-200);
+    try {
+      localStorage.setItem(RAUTO_VUS_LS, JSON.stringify(n));
+    } catch (e) {
+    }
+    setVus(n);
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-pfa pmr-rauto", style: { background: "#F5A6231F", borderBottom: "2px solid #F5A623", color: "var(--text-primary)", padding: "10px 14px", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Icon, { name: "bell", size: 18 }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 200, fontSize: 13.5, maxHeight: 190, overflowY: "auto" } }, /* @__PURE__ */ React.createElement("b", null, "PMR ajouté après le dispatch"), items.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { padding: "2px 0" } }, "Vol ", x.flight, " (", x.kind === "arrival" ? "arrivée" : "départ", ") · ", x.nb, " PMR · ", x.nom ? /* @__PURE__ */ React.createElement(React.Fragment, null, "agent ajouté : ", /* @__PURE__ */ React.createElement("b", null, x.nom), " · ", /* @__PURE__ */ React.createElement("b", { style: { color: x.lu ? "#15803D" : "#C93A52" } }, x.lu ? "Lu à " + formatClockTime(x.lu) : "Pas encore lu")) : /* @__PURE__ */ React.createElement("b", { style: { color: "#C93A52" } }, "aucun agent libre")))), /* @__PURE__ */ React.createElement("button", { onClick: ok, style: { background: "#F5A623", color: "#111", border: "none", borderRadius: 8, minHeight: 40, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" } }, "J'ai vu")));
 }
 function isLateAssignment(r) {
   if (r.assignedAt == null) return false;
@@ -13928,8 +14083,8 @@ function SharedDayView({
     });
   }, [arrivalGroupsAll, departureGroupsAll]);
   const flightAutoAgents = useMemo(() => {
-    return computeBalancedDailyFlightAgents(allFlightsMeta, agentsPresentToday, agentWindows, agentHoursToday);
-  }, [allFlightsMeta, agentsPresentToday, agentWindows, agentHoursToday]);
+    return computeBalancedDailyFlightAgents(allFlightsMeta, agentsPresentToday, agentWindows, agentHoursToday, { codes: _dad && _dad.codes || {}, chefs: chefsPresentToday });
+  }, [allFlightsMeta, agentsPresentToday, chefsPresentToday, agentWindows, agentHoursToday, _dad]);
   const mineRequests = useMemo(() => {
     if (!recapFilterAgent) return [];
     return dayFilteredRequests.filter((r) => {
@@ -22419,13 +22574,15 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const current = prev[flightKey] || baseList;
     return { ...prev, [flightKey]: current.filter((a) => a !== agentName) };
   });
-  const handleAutoDispatchFlight = (flightKey, autoList) => majOv((prev) => ({ ...prev, [flightKey]: autoList }));
+  const volsJourRef = useRef([]);
+  volsJourRef.current = metaVolsJour(requests);
+  const handleAutoDispatchFlight = (flightKey, autoList) => majOv((prev) => marquerDispatch({ ...prev, [flightKey]: autoList }, volsJourRef.current.filter((f) => f.flightKey === flightKey), false));
   const handleAutoDispatchAllDay = (autoAgentsMap) => majOv((prev) => {
     const next = { ...prev };
     Object.keys(autoAgentsMap).forEach((flightKey) => {
       next[flightKey] = autoAgentsMap[flightKey];
     });
-    return next;
+    return marquerDispatch(next, volsJourRef.current.filter((f) => autoAgentsMap[f.flightKey]), true);
   });
   const [histo, setHisto] = useState({ liste: [], ajust: [] });
   const [histoPret, setHistoPret] = useState(false);
@@ -23151,7 +23308,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (purgeAbsentsFait.current) return;
     if (presCle && !renfortsPrets) return;
     purgeAbsentsFait.current = true;
-    const presents = /* @__PURE__ */ new Set([...agentsPresentToday, ...chefsPresentToday]);
+    const presents = /* @__PURE__ */ new Set([...agentsPresentToday, ...chefsPresentToday]), connus = /* @__PURE__ */ new Set([...activeAgents, ...activeChefs]);
     setFlightAgentOverrides((prev) => {
       let change = false;
       const next = {};
@@ -23161,13 +23318,22 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
           next[k] = l;
           return;
         }
-        const f = l.filter((a) => presents.has(a));
+        const f = l.filter((a) => presents.has(a) || !connus.has(a) || !planningToday[a] && !absentsJour.has(a));
         if (f.length !== l.length) change = true;
         next[k] = f;
       });
       return change ? next : prev;
     });
   }, [renfortsPrets, presCle]);
+  const renfAuto = useRef({});
+  const eqJ = dayAgentData[0] || {};
+  renfAuto.current = { agents: agentsPresentToday, chefs: chefsPresentToday, windows: eqJ.windows || {}, hours: eqJ.hours || {}, codes: eqJ.codes || {} };
+  const sigRenf = (currentRole === "rds" || currentRole === "chef") && !lectureSeule && !avantService ? volsJourRef.current.map((f) => f.flightKey + ":" + f.passengerCount).sort().join(",") : "";
+  useEffect(() => {
+    if (!sigRenf || etatSynchro.ok !== true || cfgSynchro.ok !== true || presCle && !renfortsPrets) return;
+    const t = setTimeout(() => setFlightAgentOverrides((prev) => renfortsAuto(prev || {}, volsJourRef.current, renfAuto.current)), currentRole === "rds" ? 9e3 : 22e3);
+    return () => clearTimeout(t);
+  }, [sigRenf, etatSynchro.ok, cfgSynchro.ok, renfortsPrets, presCle, currentRole]);
   const criticalCount = (() => {
     const d0 = /* @__PURE__ */ new Date();
     d0.setHours(0, 0, 0, 0);
@@ -23289,7 +23455,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     if (b) e.currentTarget.querySelectorAll("button").forEach((x) => {
       if (x !== b) x.click();
     });
-  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), currentRole === "rds" && /* @__PURE__ */ React.createElement(PfAnnuleNotice, { liste: [...pfAnnulesParChef(flightAgentOverrides), ...heuresCorrigees(flightAgentOverrides)].sort((a, b) => b.t - a.t) }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
+  } }, /* @__PURE__ */ React.createElement("style", null, ".pmr-une-banniere > div ~ div { display: none !important; }"), /* @__PURE__ */ React.createElement(PlanningChangesBanner, { journal, nom: currentAgent, role: currentRole }), currentRole !== "agent" && /* @__PURE__ */ React.createElement(RenfortNotice, { liste: listeRenf, nom: currentAgent, role: currentRole })), currentRole === "chef" && /* @__PURE__ */ React.createElement(RenfortAutoNotice, { liste: listeRenfortsAuto(flightAgentOverrides, lusLocal) }), currentRole === "rds" && /* @__PURE__ */ React.createElement(PfAnnuleNotice, { liste: [...pfAnnulesParChef(flightAgentOverrides), ...heuresCorrigees(flightAgentOverrides)].sort((a, b) => b.t - a.t) }), !!avantService && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, "🔒 Lecture seule : ton service commence à ", avantService, "."), lectureSeule && /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 56, background: "#5B6B7F", color: "#fff", padding: "9px 14px", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14 } }, currentRole === "agent" ? "🔒 Tu es de repos ou absent aujourd'hui : seul le planning est accessible." : "🔒 Lecture seule : tu es de repos ou absent aujourd'hui. Aucune action possible."), (() => {
     const w = fenetreRef.current;
     if (!w || !currentAgent || /do brito|turlas/i.test(String(currentAgent))) return null;
     const dn = /* @__PURE__ */ new Date();
