@@ -4573,7 +4573,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.167";
+const AFFICHAGE_VERSION = "3.168";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -18784,6 +18784,17 @@ function EchangesBarre(p) {
   const pastille = n > 0 && React.createElement("i", null, n);
   return React.createElement("div", { className: "pmr-ech-barre" }, rds ? React.createElement(React.Fragment, null, React.createElement("button", { className: "b", onClick: () => setVue("liste") }, "⇄ Échanges à valider", pastille), React.createElement("button", { className: "w", onClick: () => setVue("histo") }, "Historique des échanges")) : React.createElement(React.Fragment, null, React.createElement("button", { className: "b", onClick: () => setVue("demande") }, "⇄ Échanger une vacation"), React.createElement("button", { className: "w", onClick: () => setVue("liste") }, "Mes échanges", pastille)), msg && React.createElement("div", { className: "g", role: "status" }, msg), vue === "demande" && React.createElement(EchDemande, { p, onFermer: () => setVue(""), onFait: fait }), vue === "histo" && React.createElement(EchHisto, { p, onFermer: () => setVue("") }), vue === "liste" && React.createElement(EchCadre, { titre: rds ? "Échanges à valider" : "Mes échanges", sous: rds ? "RDS" : moi, onFermer: () => setVue("") }, msg && React.createElement("div", { className: "g" }, msg), liste.length ? liste.map((e) => React.createElement(EchCarte, { key: e.id, e, p, rds, onFait: fait })) : React.createElement("div", { className: "s" }, rds ? "Aucun échange à valider." : "Aucun échange pour le moment.")));
 }
+function PlanningPlus({ monthLabel, pertes, onRefaire, fait }) {
+  const [menu, setMenu] = useState(false), [demande, setDemande] = useState(false);
+  const x = demande && pertes ? pertes() : null, pl = (n, t) => n + " " + t + (n > 1 ? "s" : "");
+  return React.createElement("div", { style: { position: "relative" } }, React.createElement("button", { onClick: () => setMenu((v) => !v), title: "Plus d'actions", "aria-label": "Plus d'actions", "aria-expanded": menu, style: { minWidth: 44, height: "100%", minHeight: 36, background: fait ? "#2BA84A1E" : "var(--bg-surface)", color: "var(--text-secondary)", border: "1px solid " + (fait ? "#2BA84A" : "var(--border-color)"), borderRadius: 9, padding: "0 12px", fontSize: fait ? 12.5 : 19, lineHeight: 1, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" } }, fait ? "✔ Mois refait" : "⋯"), menu && React.createElement(React.Fragment, null, React.createElement("div", { onClick: () => setMenu(false), style: { position: "fixed", inset: 0, zIndex: 85 } }), React.createElement("div", { ref: (el) => dansEcran(el), style: { position: "absolute", top: "calc(100% + 5px)", left: 0, zIndex: 86, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 8px 22px rgba(0,0,0,0.3)", padding: 6 } }, React.createElement("button", { onClick: () => {
+    setMenu(false);
+    setDemande(true);
+  }, style: { display: "flex", alignItems: "center", gap: 8, minHeight: 46, padding: "0 14px", background: "none", border: "none", color: "var(--text-primary)", fontSize: 14.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif", whiteSpace: "nowrap" } }, React.createElement(Icon, { name: "calendar", size: 16 }), "Refaire tout le mois"))), x && React.createElement(EchCadre, { titre: "Refaire tout le mois ?", sous: monthLabel, onFermer: () => setDemande(false) }, x.passe ? React.createElement("div", { className: "o" }, "Ce mois est terminé ou presque : il ne peut plus être refait.") : React.createElement(React.Fragment, null, React.createElement("div", { className: "s", style: { fontSize: 15 } }, "L'application recalcule tout le planning d'après les profils, les contrats et les absences."), React.createElement("div", { className: "r" }, "Ce que vous allez perdre :", React.createElement("div", null, "• ", x.cases > 0 ? (x.plus ? "au moins " : "") + pl(x.cases, "case") + (x.cases > 1 ? " modifiées" : " modifiée") + " depuis la création" : "les cases corrigées à la main (aucune trouvée dans le journal)"), React.createElement("div", null, "• ", x.ech > 0 ? pl(x.ech, "échange") + (x.ech > 1 ? " accordés" : " accordé") + " entre collègues" : "aucun échange entre collègues")), x.debut > 1 && React.createElement("div", { className: "s" }, "Les jours jusqu'au " + (x.debut - 1) + " inclus ne changent pas."), React.createElement("div", { className: "s" }, "En cas d'erreur, le bouton « Retour » remet le planning d'avant.")), React.createElement("div", { className: "n" }, React.createElement("button", { className: "b", onClick: () => setDemande(false) }, "Ne rien changer"), !x.passe && React.createElement("button", { className: "k", onClick: () => {
+    setDemande(false);
+    onRefaire();
+  } }, "Refaire le mois"))));
+}
 function relisserSansEchanges(cle, clone, ...args) {
   const garde = [];
   Object.keys(window.__pmrEch || {}).forEach((k) => {
@@ -18799,7 +18810,7 @@ function echMarque(p, j, v, label) {
   const m = moisDepuisLibelle(label), x = m && (window.__pmrEch || {})[p + "|" + m.year + "-" + String(m.month + 1).padStart(2, "0") + "-" + String(j).padStart(2, "0")];
   return x && x.ap === String(v || "").trim() ? React.createElement("span", { className: "pmr-ech-m", title: x.t }, "⇄") : null;
 }
-function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, onCellBlur, onRegenerate, onUndo, canUndo, readOnly, chefs, agents, canRegenerate, scheduledAbsenceDaysByPerson, restrictedView, renfortsPlan }) {
+function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, onCellBlur, onRegenerate, onUndo, canUndo, readOnly, chefs, agents, canRegenerate, scheduledAbsenceDaysByPerson, restrictedView, renfortsPlan, pertesRefaire }) {
   const [justRegenerated, setJustRegenerated] = useState(false);
   const handleRegenerateClick = () => {
     const proceeded = onRegenerate();
@@ -18983,12 +18994,12 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
     },
     /* @__PURE__ */ React.createElement("span", { style: { fontSize: 15, lineHeight: 1 } }, "←"),
     "Retour"
-  ), !readOnly && /* @__PURE__ */ React.createElement(
+  ), !readOnly && !(chefPeople.length + agentPeople.length) && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: canRegenerate ? handleRegenerateClick : void 0,
       disabled: !canRegenerate,
-      title: canRegenerate ? "Recalcule tout le planning à partir des profils actuels (écrase les ajustements manuels)" : "Le planning de ce mois est le planning réel (fiche de présence) : il ne se régénère jamais automatiquement",
+      title: canRegenerate ? "Crée le planning du mois à partir des profils, des contrats et des absences" : "Le planning de ce mois est le planning réel (fiche de présence) : il ne se régénère jamais automatiquement",
       style: {
         display: "flex",
         alignItems: "center",
@@ -19006,8 +19017,8 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
       }
     },
     /* @__PURE__ */ React.createElement(Icon, { name: justRegenerated ? "check" : "calendar", size: 14 }),
-    justRegenerated ? "Planning régénéré !" : "Générer / régénérer le planning"
-  ), !sansExport() && /* @__PURE__ */ React.createElement("button", { onClick: () => exportPlanningToExcel(planning, monthDays, monthLabel, chefPeople, agentPeople), style: {
+    justRegenerated ? "Planning créé !" : "Générer le planning"
+  ), !readOnly && chefPeople.length + agentPeople.length > 0 && React.createElement(PlanningPlus, { monthLabel, pertes: pertesRefaire, onRefaire: handleRegenerateClick, fait: justRegenerated }), !sansExport() && /* @__PURE__ */ React.createElement("button", { onClick: () => exportPlanningToExcel(planning, monthDays, monthLabel, chefPeople, agentPeople), style: {
     display: "flex",
     alignItems: "center",
     gap: 6,
@@ -22200,7 +22211,7 @@ function PMRAgentApp() {
     faits.forEach((e) => (e.cells || []).forEach((c) => {
       const k = c.p + "|" + c.d;
       delete remettre[k];
-      const touche = (journal || []).some((x) => x.p === c.p && x.date === c.d && x.t > e.quand && !/^ECH\|/.test(String(x.id)));
+      const touche = (journal || []).some((x) => x.p === c.p && x.date === c.d && x.t > e.quand && !/^ECH\|/.test(String(x.id)) || x.resume && x.t > e.quand);
       if (!touche && c.av !== c.ap && echCase(plannings, c.p, c.d) === c.av) remettre[k] = c;
     }));
     const l = Object.values(remettre);
@@ -22881,17 +22892,20 @@ function PMRAgentApp() {
     applyOneAbsenceToExistingPlannings(next);
     return next;
   });
+  const pertesRefaire = () => {
+    const x = /* @__PURE__ */ new Date(), a = selectedMonthInfo.year, m = selectedMonthInfo.month, ecart = (a - x.getFullYear()) * 12 + m - x.getMonth();
+    const debut = ecart === 0 ? x.getDate() + 2 : 1, mois = a + "-" + String(m + 1).padStart(2, "0"), pl = plannings[selectedMonthKey] || {}, vus = /* @__PURE__ */ new Set();
+    (journal || []).slice().sort((u, v) => v.t - u.t).forEach((e) => {
+      if (!e.p || String(e.date).slice(0, 7) !== mois || Number(e.d) < debut || e.src === "echange" || vus.has(e.p + "|" + e.d)) return;
+      if (String((pl[e.p] || {})[e.d] || "").trim() === String(e.ap || "").trim()) vus.add(e.p + "|" + e.d);
+    });
+    return { passe: ecart < 0 || debut > new Date(a, m + 1, 0).getDate(), debut, cases: vus.size, plus: (journal || []).length >= 300 || (journal || []).some((e) => e.resume), ech: echanges.filter((e) => e.st === "accorde" && (e.cells || []).some((c) => c.d.slice(0, 7) === mois && Number(c.d.slice(8)) >= debut && echCase(plannings, c.p, c.d) === c.ap)).length };
+  };
   const handleRegeneratePlanning = () => {
     {
       const todayForLock = /* @__PURE__ */ new Date();
       const monthIsPast = selectedMonthInfo.year < todayForLock.getFullYear() || selectedMonthInfo.year === todayForLock.getFullYear() && selectedMonthInfo.month < todayForLock.getMonth();
       if (monthIsPast) return false;
-    }
-    if (plannings[selectedMonthKey]) {
-      const confirmed = window.confirm(
-        "Régénérer va RECALCULER ENTIÈREMENT ce mois et effacer tous les ajustements manuels déjà faits dessus (cellule par cellule, trous comblés à la main, etc.).\n\nÊtes-vous sûr de vouloir continuer ?"
-      );
-      if (!confirmed) return false;
     }
     const prevInfo = getPreviousMonthInfo(selectedMonthInfo.year, selectedMonthInfo.month);
     const prevKey = `${prevInfo.year}-${prevInfo.month}`;
@@ -24727,7 +24741,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const h = histRefA.current[planToast.mk] || [];
     if (h[h.length - 1] === planToast.avant) handleUndoPlanning(planToast.mk);
     setPlanToast(null);
-  }, style: { background: "#E0546B", color: "#fff", border: "none", borderRadius: 9, padding: "9px 14px", fontWeight: 800, fontSize: 13.5, cursor: "pointer", whiteSpace: "nowrap" } }, "↩ Annuler"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPlanToast(null), title: "Fermer", style: { background: "none", border: "none", color: "var(--text-muted)", fontSize: 18, cursor: "pointer" } }, "✕")), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, onChange: handlePlanningChangeRaw, onCellFocus: handlePlanningCellFocus, onCellBlur: handlePlanningCellBlur, onRegenerate: handleRegeneratePlanning, onUndo: () => handleUndoPlanning(selectedMonthKey), canUndo: (planningHistory[selectedMonthKey] || []).length > 0, chefs: monthFilteredChefs, agents: monthFilteredAgents, canRegenerate: true, scheduledAbsenceDaysByPerson, renfortsPlan })), rdsTab === "profiles" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  }, style: { background: "#E0546B", color: "#fff", border: "none", borderRadius: 9, padding: "9px 14px", fontWeight: 800, fontSize: 13.5, cursor: "pointer", whiteSpace: "nowrap" } }, "↩ Annuler"), /* @__PURE__ */ React.createElement("button", { onClick: () => setPlanToast(null), title: "Fermer", style: { background: "none", border: "none", color: "var(--text-muted)", fontSize: 18, cursor: "pointer" } }, "✕")), /* @__PURE__ */ React.createElement(PlanningView, { planning, monthDays, monthLabel, onChange: handlePlanningChangeRaw, onCellFocus: handlePlanningCellFocus, onCellBlur: handlePlanningCellBlur, onRegenerate: handleRegeneratePlanning, pertesRefaire, onUndo: () => handleUndoPlanning(selectedMonthKey), canUndo: (planningHistory[selectedMonthKey] || []).length > 0, chefs: monthFilteredChefs, agents: monthFilteredAgents, canRegenerate: true, scheduledAbsenceDaysByPerson, renfortsPlan })), rdsTab === "profiles" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
     ProfilesView,
     {
       profiles: agentProfiles,
