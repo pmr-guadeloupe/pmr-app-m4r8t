@@ -4613,7 +4613,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.172";
+const AFFICHAGE_VERSION = "3.173";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16033,7 +16033,57 @@ function PonctualiteView({ robotStats, pointage }) {
     { key: "salMoy", label: "Temps moyen départ (jusqu'à la salle d'embarquement)" }
   ] }));
 }
-function StatsView({ pointage, requests, onlyPerson }) {
+const PMR_TYPES_STATS = [["WCHR", "fauteuil, monte les marches"], ["WCHS", "ne monte pas les marches"], ["WCHC", "ne peut pas marcher"], ["STCR", "civière"], ["BLND", "non voyant / malvoyant"], ["DEAF", "malentendant"], ["DPNA", "handicap mental ou cognitif"], ["MAAS", "accueil et accompagnement"]];
+const PMR_CSS_STATS = `
+.pmr-ms{display:flex;flex-direction:column;gap:12px;color:var(--text-primary)}
+.pmr-ms .c{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:12px;padding:12px 16px;min-width:0}
+.pmr-ms .s{font-size:12.5px;color:var(--text-secondary)}
+.pmr-ms h3{margin:0;font:800 15px 'Space Grotesk',sans-serif}
+.pmr-ms .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pmr-ms .t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pmr-ms .b{display:block;font:800 34px 'Space Grotesk',sans-serif;line-height:1.15}
+.pmr-ms .u{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:12px;padding:12px 8px;text-align:center;min-width:0}
+.pmr-ms .u strong{font-size:13px}
+.pmr-ms .u b{display:block;font:800 30px 'Space Grotesk',sans-serif;color:var(--accent-vue)}
+.pmr-ms .u.z b{color:var(--text-secondary);opacity:.45}
+.pmr-ms .u div{font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.pmr-ms .barre{display:flex;height:40px;border-radius:10px;overflow:hidden;margin-top:12px;background:var(--bg-surface-dim);color:#fff;font:800 16px 'Space Grotesk',sans-serif}
+.pmr-ms .barre span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:48px}
+@media (max-width:600px){.pmr-ms .t{grid-template-columns:repeat(2,minmax(0,1fr))}.pmr-ms .g{grid-template-columns:minmax(0,1fr)}.pmr-ms .u{padding:10px 3px}.pmr-ms .u div{font-size:11px;overflow-wrap:anywhere}.pmr-ms .b{font-size:28px}.pmr-ms .barre{font-size:14px}}
+`;
+function MesStats({ requests, onlyPerson }) {
+  const e = React.createElement;
+  const mois = monthKeyOf(Date.now());
+  const detail = computeAgentMonthDetail(requests.filter((r) => !r.noShow && !r.sortieSeule && !r.removed), mois);
+  const a = detail.rows.find((r) => r.name === onlyPerson) || { total: 0, arrivees: 0, departs: 0, conformes: 0, nonConformes: 0, pf: 0, autres: 0, arrMin: [], salleMin: [], embMin: [] };
+  const juges = a.conformes + a.nonConformes;
+  const pc = juges ? Math.round(a.conformes / juges * 100) : 0;
+  const pnc = juges ? 100 - pc : 0;
+  const arr = average(a.arrMin), salle = average(a.salleMin), emb = average(a.embMin);
+  const depart = salle != null && emb != null ? salle + emb : null;
+  const s = (n) => n > 1 ? "s" : "";
+  const types = PMR_TYPES_STATS.map(([c, d]) => [c, d, a[c.toLowerCase()] || 0]);
+  if (a.autres) types.push(["Autres", "autre type", a.autres]);
+  const temps = (titre, v, sous) => e("div", { className: "c" }, e("h3", null, titre), e("span", { className: "b" }, formatMinutes(v)), e("div", { className: "s" }, sous));
+  return e("div", { className: "pmr-ms" }, e("style", null, PMR_CSS_STATS),
+    e("div", { style: { fontWeight: 700, fontSize: 15 } }, "Mois en cours : " + new Date(Date.now()).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })),
+    e("div", { className: "c" },
+      e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 } }, e("h3", null, a.total + " passager" + s(a.total) + " pris en charge"), e("span", { className: "s" }, a.arrivees + " arrivée" + s(a.arrivees) + " · " + a.departs + " départ" + s(a.departs))),
+      e("div", { className: "barre" },
+        a.conformes > 0 && e("span", { style: { flex: a.conformes, background: "#1E8E4E" } }, pc + " %"),
+        a.nonConformes > 0 && e("span", { style: { flex: a.nonConformes, background: "#C0392B" } }, pnc + " %")),
+      juges ? e("div", { className: "s", style: { display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginTop: 4 } }, e("span", null, pc + " % : " + a.conformes + " conforme" + s(a.conformes)), e("span", null, pnc + " % : " + a.nonConformes + " non conforme" + s(a.nonConformes))) : e("div", { className: "s", style: { marginTop: 4 } }, "Pas encore de conformité ce mois-ci.")),
+    e("div", { className: "g" },
+      temps("Temps moyen à l'arrivée", arr, arr == null ? "pas encore de donnée" : "de l'avion à la fin de la prise en charge"),
+      temps("Temps moyen au départ", depart, salle == null && emb == null ? "pas encore de donnée" : "salle " + formatMinutes(salle) + " · avion " + formatMinutes(emb))),
+    e("h3", { style: { marginTop: 4 } }, "Par type d'assistance"),
+    e("div", { className: "t" }, types.map(([c, d, n]) => e("div", { key: c, className: "u" + (n ? "" : " z") }, e("strong", null, c), e("b", null, n), e("div", null, d)))),
+    e("div", { className: "c", style: { display: "flex", justifyContent: "space-between", gap: 10 } }, e("span", null, "Passages facilités (PF) non conformes"), e("b", null, a.pf)));
+}
+function StatsView(props) {
+  return React.createElement(props.onlyPerson ? MesStats : StatsViewRds, props);
+}
+function StatsViewRds({ pointage, requests, onlyPerson }) {
   const [statsGroup, setStatsGroup] = useState(onlyPerson ? "personnel" : "exploitation");
   const [personnelMonth, setPersonnelMonth] = useState(() => monthKeyOf(Date.now()));
   const [personnelSelection, setPersonnelSelection] = useState(null);
