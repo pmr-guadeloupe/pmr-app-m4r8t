@@ -4613,7 +4613,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.174";
+const AFFICHAGE_VERSION = "3.175";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -10708,6 +10708,54 @@ function average(values) {
   if (values.length === 0) return null;
   return values.reduce((s, v) => s + v, 0) / values.length;
 }
+function pmrConfirmer(nom, action) {
+  if (document.getElementById("pmr-confirm")) return;
+  const fond = document.createElement("div");
+  fond.id = "pmr-confirm";
+  fond.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(10,15,25,.55);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box";
+  const boite = document.createElement("div");
+  boite.setAttribute("role", "alertdialog");
+  boite.setAttribute("aria-modal", "true");
+  boite.style.cssText = "background:var(--bg-surface,#fff);color:var(--text-primary,#111);border-radius:16px;padding:22px 20px;width:100%;max-width:380px;box-sizing:border-box;text-align:center;font-family:Inter,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35)";
+  const ligne = (t, css) => { const d = document.createElement("div"); d.textContent = t; d.style.cssText = css; boite.appendChild(d); };
+  ligne("Annuler la dernière action ?", "font:800 19px 'Space Grotesk',sans-serif;margin-bottom:10px");
+  if (nom) ligne(nom, "font-weight:800;font-size:16px;overflow-wrap:anywhere");
+  ligne("L'heure enregistrée pour cette action sera effacée.", "font-size:14px;margin-top:6px;color:var(--text-secondary,#555)");
+  const rang = document.createElement("div");
+  rang.style.cssText = "display:flex;gap:10px;margin-top:18px";
+  const fermer = () => { fond.remove(); document.removeEventListener("keydown", echap); };
+  const echap = (ev) => { if (ev.key === "Escape") fermer(); };
+  const bouton = (t, css, f) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.style.cssText = "flex:1;min-height:48px;border-radius:10px;font:800 15px Inter,sans-serif;cursor:pointer;" + css; b.onclick = f; rang.appendChild(b); return b; };
+  const non = bouton("Non, garder", "background:var(--bg-surface,#fff);color:var(--text-primary,#111);border:1.5px solid var(--border-color,#bbb)", fermer);
+  bouton("Oui, annuler", "background:#C93A52;color:#fff;border:1.5px solid #C93A52", () => { fermer(); action(); });
+  boite.appendChild(rang);
+  fond.appendChild(boite);
+  fond.addEventListener("click", (ev) => { if (ev.target === fond) fermer(); });
+  document.addEventListener("keydown", echap);
+  document.body.appendChild(fond);
+  non.focus();
+}
+const PMR_ICO = {
+  "🕑": ["M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18z", "M12 7.5V12l3 2"],
+  "✎": ["M12 20h9", "M16.5 3.6a2 2 0 0 1 2.9 2.9L8 18l-4 1l1-4z"],
+  "♿": ["M10 3.2a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 0 1 0-3.4z", "M10 8v6h5.5l2.5 5h2", "M10 10.5h5", "M7.6 11.5a5.3 5.3 0 1 0 7.2 6.6"],
+  "🚶": ["M13 2.8a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 0 1 0-3.4z", "M12.5 8.5L11 14l3 3v4", "M11 14l-2.5 7", "M12.5 8.5L8.5 10v3", "M12.5 8.5l2.5 3l3 1"],
+  "🛂": ["M13 3h7v18h-7", "M7 3.6a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 0 1 0-3.4z", "M7 9l-1 5.5l2.5 2.5v4", "M6 14.5L4 21", "M7 9l-3 2v3", "M7 9l2.5 3l3 .5"],
+  "🛋️": ["M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3", "M5 11a2 2 0 0 0-2 2v4h18v-4a2 2 0 0 0-4 0v1H7v-1a2 2 0 0 0-2-2z", "M5 17v2", "M19 17v2"],
+  "🚫": ["M9 4a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7z", "M3 20c0-3.5 2.7-6 6-6s6 2.500 6 6", "M16 8l5 5", "M21 8l-5 5"],
+  "↶": ["M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 0 12h-3"],
+  "PF": ["M4 5l8 7l-8 7z", "M13 5l8 7l-8 7z"],
+  "⇄": ["M4 8h15", "M15 4l4 4l-4 4", "M20 16H5", "M9 12l-4 4l4 4"],
+  "📝": ["M21 14a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", "M8 8h8", "M8 11.500h5"],
+  "📷": ["M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z", "M12 10a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7z"],
+  "🗑": ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13", "M10 11v6", "M14 11v6"],
+  "✓": ["M5 12.500l4.500 4.500L19 7"]
+};
+function pmrIco(k, rouge) {
+  const d = PMR_ICO[k];
+  if (!d) return k;
+  return React.createElement("span", { "aria-hidden": true, style: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: 8, background: rouge ? "rgba(214,51,74,0.12)" : "var(--bg-surface-dim)", color: rouge ? "#D6334A" : "var(--accent-vue)" } }, React.createElement("svg", { width: 19, height: 19, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round" }, d.map((p, i) => React.createElement("path", { key: i, d: p }))));
+}
 function computeAgentStats(requests) {
   const byAgent = {};
   const byChef = {};
@@ -11561,7 +11609,7 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
   ), readOnly && mission.salon && /* @__PURE__ */ React.createElement(Chip, { color: "#9B7FE0" }, "Salon"), /* @__PURE__ */ React.createElement(React.Fragment, null, !readOnly && pfArrivee && /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => onConfirmPF(mission.id),
+      onClick: () => mission.passageFacilite ? pmrConfirmer(mission.passenger, () => onConfirmPF(mission.id)) : onConfirmPF(mission.id),
       title: mission.passageFacilite ? "Retirer le passage facilité" : "Passage facilité (arrivée)",
       style: { background: mission.passageFacilite ? "#1E88D622" : "none", border: "1px solid " + (mission.passageFacilite ? "#1E88D6" : "var(--border-color)"), color: mission.passageFacilite ? "#4FA3D1" : "var(--text-secondary)", borderRadius: 7, padding: "4px 8px", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }
     },
@@ -11623,7 +11671,7 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
   ), isWaitingLike && isDeparture && mission.phase === "boarding" && /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => onGoBackPhase(mission.id),
+      onClick: () => pmrConfirmer(mission.passenger, () => onGoBackPhase(mission.id)),
       title: "Revenir en arrière (annuler le passage à cette phase)",
       style: { ...iconBtnStyleShared(), color: "#E0546B", borderColor: "#E0546B55" }
     },
@@ -11631,7 +11679,7 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
   ), mission.status === "in_progress" && /* @__PURE__ */ React.createElement(React.Fragment, null, isSTCR && !mission.planeContactAt ? /* @__PURE__ */ React.createElement("button", { onClick: () => onPlaneContact(mission.id), style: btnStyle("#F5A623") }, "→ Ouverture porte avion") : /* @__PURE__ */ React.createElement("button", { onClick: () => onFinish(mission.id), style: btnStyle(isFirstPhase ? "#4FC7B0" : "#2BA84A") }, isFirstPhase ? /* @__PURE__ */ React.createElement(React.Fragment, null, "→ Passer à ", nextPhaseLabel) : isSTCR ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " Fin de prise en charge") : isDeparture && mission.phase === "boarding" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " 2 · Installé au siège avion") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " ", isDeparture ? "Terminer" : mission.transit ? "Fin en salle d'embarquement" : "Sortie salle bagages")), isDeparture && mission.phase === "boarding" && /* @__PURE__ */ React.createElement("button", { onClick: () => setShowDecharge(true), title: "Le passager termine à la porte de l'avion : il signe une décharge", style: btnStyle("#C7A24F") }, "3 · Fin en porte-avion (décharge)"), /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => onCancel(mission.id),
+      onClick: () => pmrConfirmer(mission.passenger, () => onCancel(mission.id)),
       title: "Annuler la prise en charge",
       style: { ...iconBtnStyleShared(), color: "#E0546B", borderColor: "#E0546B55" }
     },
@@ -11645,7 +11693,7 @@ function MissionRow({ rang, mission, onPickup, onFinish, onCancel, onSkipPhase, 
   } }), mission.status === "done" && isDeparture && mission.phase === "boarding" && /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => window.dispatchEvent(new CustomEvent("pmr-annuler-embarq", { detail: { id: mission.id } })),
+      onClick: () => pmrConfirmer(mission.passenger, () => window.dispatchEvent(new CustomEvent("pmr-annuler-embarq", { detail: { id: mission.id } }))),
       title: "Annuler (le passager reste en salle d'embarquement)",
       style: { display: "flex", alignItems: "center", gap: 5, background: "none", border: "1px solid #E0546B66", color: "#E0546B", borderRadius: 7, padding: "6px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" }
     },
@@ -12381,6 +12429,10 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
     else if (m.status === "done") retour = () => rp.onEditMission(m.id, { status: "in_progress", doneAt: null, seatOnly: false, finPorteAvion: false, decharge: null });
   }
   if (retour && who.role === "agent" && (!dernierMien(m, who.nom) || dep && !pfB && m.phase === "boarding" && wait && m.hallAssignedAt == null && m.salleAgent && m.salleAgent !== who.nom)) retour = null;
+  if (retour) {
+    const faire = retour;
+    retour = () => pmrConfirmer(m.passenger, faire);
+  }
   let actions = null;
   if (m.noShow) actions = null;
   else if (m.status === "done") actions = stcr ? /* @__PURE__ */ React.createElement("span", { style: { color: "#2BA84A", fontWeight: 800, fontSize: 13 } }, "✔ Fin de prise en charge") : null;
@@ -12478,9 +12530,9 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
     const it = (ico, txt, fn, rouge) => /* @__PURE__ */ React.createElement("div", { key: txt, onClick: () => {
       setMenu(false);
       fn();
-    }, style: { display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: "pointer", color: rouge ? "#D6334A" : "var(--text-primary)", borderTop: rouge ? "1px solid var(--border-color)" : "none", marginTop: rouge ? 4 : 0, whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 22, textAlign: "center" } }, ico), txt);
+    }, style: { display: "flex", alignItems: "center", gap: 10, padding: "5px 12px", minHeight: 40, borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: "pointer", color: rouge ? "#D6334A" : "var(--text-primary)", borderTop: rouge ? "1px solid var(--border-color)" : "none", marginTop: rouge ? 4 : 0, whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 30, textAlign: "center" } }, pmrIco(ico, rouge)), txt);
     const ouvrir = (a) => () => setDetail({ a, k: Date.now() });
-    return /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 96, minWidth: 290, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 10px 28px rgba(0,0,0,0.35)", padding: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", padding: "4px 12px" } }, m.passenger), trAll.length > 1 && it("🕑", histo ? "Masquer l'historique des heures" : "Historique des heures", () => setHisto((v) => !v)), !ro && it("✎", "Modifier le nom", ouvrir("nom")), !ro && it("♿", "Modifier la catégorie", ouvrir("chaise")), !ro && it(m.sansChaise ? "✓" : "🚶", m.sansChaise ? "Retirer « Sans chaise »" : "Sans chaise", () => rp.onEditMission(m.id, { sansChaise: !m.sansChaise })), !ro && dep && m.conformity === "C" && it(m.entreSeul ? "✓" : "🛂", m.entreSeul ? "Retirer « Entré seul »" : "Entré seul", () => rp.onEditMission(m.id, { entreSeul: !m.entreSeul, ...!m.entreSeul ? { accueil: false } : hall && wait ? { salon: false } : {} })), !ro && hall && wait && !m.noShow && m.conformity === "C" && it(m.salon ? "✓" : "🛋️", m.salon ? "Retirer « Au salon »" : "Au salon", () => rp.onEditMission(m.id, { salon: !m.salon })), !ro && !pfB && (m.noShow || !(m.status === "in_progress" || m.status === "done" || dep && m.phase === "boarding" || !dep && m.phase === "baggageHall")) && it(m.noShow ? "✓" : "🚫", m.noShow ? "Retirer « No Show »" : "NS (No Show)", () => rp.onToggleNoShow(m.id)), !ro && !m.noShow && peutAnnulerPF(m) && it("↶", "Annuler le PF (erreur)", () => rp.onConfirmPF(m.id)), !ro && pfOk && !m.passageFacilite && it("PF", "Passage facilité", dep ? ouvrir("pf") : () => rp.onConfirmPF(m.id)), !ro && it("⇄", m.transit ? "Transit : modifier le vol de correspondance" : "Transit : vol de correspondance", ouvrir("transit")), !ro && it("📝", "Observation", ouvrir("obs")), it("📷", "Photo et détails", ouvrir("detail")), !ro && quiPeut && it("🗑", "Supprimer le PMR", ouvrir("supprimer"), true));
+    return /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 96, minWidth: 290, background: "var(--bg-surface)", border: "1px solid var(--border-color)", borderRadius: 12, boxShadow: "0 10px 28px rgba(0,0,0,0.35)", padding: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 800, color: "var(--text-secondary)", padding: "4px 12px" } }, m.passenger), trAll.length > 1 && !frise && it("🕑", histo ? "Masquer l'historique des heures" : "Historique des heures", () => setHisto((v) => !v)), !ro && it("✎", "Modifier le nom", ouvrir("nom")), !ro && it("♿", "Modifier la catégorie", ouvrir("chaise")), !ro && it(m.sansChaise ? "✓" : "🚶", m.sansChaise ? "Retirer « Sans chaise »" : "Sans chaise", () => rp.onEditMission(m.id, { sansChaise: !m.sansChaise })), !ro && dep && m.conformity === "C" && it(m.entreSeul ? "✓" : "🛂", m.entreSeul ? "Retirer « Entré seul »" : "Entré seul", () => rp.onEditMission(m.id, { entreSeul: !m.entreSeul, ...!m.entreSeul ? { accueil: false } : hall && wait ? { salon: false } : {} })), !ro && hall && wait && !m.noShow && m.conformity === "C" && it(m.salon ? "✓" : "🛋️", m.salon ? "Retirer « Au salon »" : "Au salon", () => rp.onEditMission(m.id, { salon: !m.salon })), !ro && !pfB && (m.noShow || !(m.status === "in_progress" || m.status === "done" || dep && m.phase === "boarding" || !dep && m.phase === "baggageHall")) && it(m.noShow ? "✓" : "🚫", m.noShow ? "Retirer « No Show »" : "NS (No Show)", () => rp.onToggleNoShow(m.id)), !ro && !m.noShow && peutAnnulerPF(m) && it("↶", "Annuler le PF (erreur)", () => rp.onConfirmPF(m.id)), !ro && pfOk && !m.passageFacilite && it("PF", "Passage facilité", dep ? ouvrir("pf") : () => rp.onConfirmPF(m.id)), !ro && it("⇄", m.transit ? "Transit : modifier le vol de correspondance" : "Transit : vol de correspondance", ouvrir("transit")), !ro && it("📝", "Observation", ouvrir("obs")), it("📷", "Photo et détails", ouvrir("detail")), !ro && quiPeut && it("🗑", "Supprimer le PMR", ouvrir("supprimer"), true));
   })())), histo && trAll.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "0 10px 8px 16px", display: "flex", flexWrap: "wrap", gap: 6 } }, trAll.map((t) => /* @__PURE__ */ React.createElement("span", { key: t, style: { background: "#DDF3E6", color: "#1E7F45", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" } }, "✓ ", t))), m.observation && !(detail && detail.a === "obs") && /* @__PURE__ */ React.createElement("div", { style: { padding: "0 10px 8px 16px" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", alignItems: "flex-start", gap: 6, fontSize: 12.5, fontWeight: 600, color: "#E0A93F", background: "rgba(224,169,63,0.12)", border: "1px solid rgba(224,169,63,0.45)", borderRadius: 8, padding: "5px 9px", maxWidth: "100%", whiteSpace: "normal", wordBreak: "break-word" } }, /* @__PURE__ */ React.createElement(Icon, { name: "alertTriangle", size: 14, style: { flexShrink: 0, marginTop: 1 } }), /* @__PURE__ */ React.createElement("span", null, "Observation : ", m.observation))), detail && (["nom", "chaise", "transit", "obs", "detail", "supprimer", "pf"].includes(detail.a) ? /* @__PURE__ */ React.createElement(EditeurCible, { key: detail.k, a: detail.a, m, rp, onClose: () => setDetail(null) }) : /* @__PURE__ */ React.createElement("div", { style: { padding: "0 10px 10px" } }, /* @__PURE__ */ React.createElement(MissionRow, { key: detail.k, auto: detail.a, rang: 0, mission: m, ...rp }))), showStcr && /* @__PURE__ */ React.createElement(StcrFicheModal, { mission: m, onAnnuler: () => setShowStcr(false), onValider: (d) => {
     setShowStcr(false);
     window.dispatchEvent(new CustomEvent("pmr-stcr-fiche", { detail: { id: m.id, ...d } }));
@@ -15131,7 +15183,7 @@ function PassengerRow({ req, onAssign, onAdvance, onSelect, onTakeOver, onCancel
     borderRadius: 7,
     cursor: "pointer",
     padding: 0
-  } }, /* @__PURE__ */ React.createElement(Icon, { name: "camera", size: 14 })), /* @__PURE__ */ React.createElement("input", { ref: fileInputRef, type: "file", accept: "image/*", capture: "environment", style: { display: "none" }, onChange: handlePhotoChange })), req.status === "assigned" && isMine && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle("#F5A623") }, "Démarrer"), req.status === "in_progress" && isMine && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle(isDeparture && req.phase === "hall" ? "#4FC7B0" : "#2BA84A") }, isDeparture && req.phase === "hall" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "→ Passer à l'embarquement") : isDeparture && req.phase === "boarding" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " 2 · Installé au siège avion") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " Terminer")), (req.status === "assigned" || req.status === "in_progress") && !isMine && /* @__PURE__ */ React.createElement("button", { onClick: () => onTakeOver(req.id), style: btnStyle("var(--text-secondary)") }, "Reprendre")), isMine && (req.status === "assigned" || req.status === "in_progress") && !readOnly && /* @__PURE__ */ React.createElement("button", { onClick: () => onCancelPickup(req.id), title: "Annuler la prise en charge (erreur de passager)", style: {
+  } }, /* @__PURE__ */ React.createElement(Icon, { name: "camera", size: 14 })), /* @__PURE__ */ React.createElement("input", { ref: fileInputRef, type: "file", accept: "image/*", capture: "environment", style: { display: "none" }, onChange: handlePhotoChange })), req.status === "assigned" && isMine && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle("#F5A623") }, "Démarrer"), req.status === "in_progress" && isMine && /* @__PURE__ */ React.createElement("button", { onClick: () => onAdvance(req.id), style: btnStyle(isDeparture && req.phase === "hall" ? "#4FC7B0" : "#2BA84A") }, isDeparture && req.phase === "hall" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "→ Passer à l'embarquement") : isDeparture && req.phase === "boarding" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " 2 · Installé au siège avion") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Icon, { name: "check", size: 13 }), " Terminer")), (req.status === "assigned" || req.status === "in_progress") && !isMine && /* @__PURE__ */ React.createElement("button", { onClick: () => onTakeOver(req.id), style: btnStyle("var(--text-secondary)") }, "Reprendre")), isMine && (req.status === "assigned" || req.status === "in_progress") && !readOnly && /* @__PURE__ */ React.createElement("button", { onClick: () => pmrConfirmer(req.passenger, () => onCancelPickup(req.id)), title: "Annuler la prise en charge (erreur de passager)", style: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
