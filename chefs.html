@@ -4613,7 +4613,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.173";
+const AFFICHAGE_VERSION = "3.174";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -16043,6 +16043,16 @@ const PMR_CSS_STATS = `
 .pmr-ms .t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .pmr-ms .b{display:block;font:800 34px 'Space Grotesk',sans-serif;line-height:1.15}
 .pmr-ms .u{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:12px;padding:12px 8px;text-align:center;min-width:0}
+.pmr-ms button.u{font:inherit;color:inherit;cursor:pointer}
+.pmr-ms button.u:disabled{cursor:default}
+.pmr-ms button.u.on{border:2px solid var(--accent-vue);background:var(--bg-surface-dim)}
+.pmr-ms .li{display:grid;grid-template-columns:48px minmax(0,1fr) auto 28px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border-color);font-size:14px}
+.pmr-ms .li strong{overflow-wrap:anywhere}
+.pmr-ms .li b{text-align:right}
+.pmr-ms .fermer{background:var(--bg-surface);color:var(--text-secondary);border:1px solid var(--border-color);border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
+.pmr-ms button.pf{display:flex;justify-content:space-between;gap:10px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pmr-ms button.pf:disabled{cursor:default}
+.pmr-ms button.pf.on{border:2px solid var(--accent-vue);background:var(--bg-surface-dim)}
 .pmr-ms .u strong{font-size:13px}
 .pmr-ms .u b{display:block;font:800 30px 'Space Grotesk',sans-serif;color:var(--accent-vue)}
 .pmr-ms .u.z b{color:var(--text-secondary);opacity:.45}
@@ -16054,7 +16064,9 @@ const PMR_CSS_STATS = `
 function MesStats({ requests, onlyPerson }) {
   const e = React.createElement;
   const mois = monthKeyOf(Date.now());
-  const detail = computeAgentMonthDetail(requests.filter((r) => !r.noShow && !r.sortieSeule && !r.removed), mois);
+  const [choix, setChoix] = useState(null);
+  const comptes = requests.filter((r) => !r.noShow && !r.sortieSeule && !r.removed);
+  const detail = computeAgentMonthDetail(comptes, mois);
   const a = detail.rows.find((r) => r.name === onlyPerson) || { total: 0, arrivees: 0, departs: 0, conformes: 0, nonConformes: 0, pf: 0, autres: 0, arrMin: [], salleMin: [], embMin: [] };
   const juges = a.conformes + a.nonConformes;
   const pc = juges ? Math.round(a.conformes / juges * 100) : 0;
@@ -16064,6 +16076,8 @@ function MesStats({ requests, onlyPerson }) {
   const s = (n) => n > 1 ? "s" : "";
   const types = PMR_TYPES_STATS.map(([c, d]) => [c, d, a[c.toLowerCase()] || 0]);
   if (a.autres) types.push(["Autres", "autre type", a.autres]);
+  const dansMois = (r) => r.createdAt && monthKeyOf(r.createdAt) === mois;
+  const liste = !choix ? [] : choix === "PF" ? comptes.filter((r) => dansMois(r) && r.pfAgent === onlyPerson && r.passageFacilite && r.conformity !== "C").sort((x, y) => (x.time || x.createdAt) - (y.time || y.createdAt)) : comptes.filter((r) => r.createdAt && monthKeyOf(r.createdAt) === mois && [r.agent, r.agent2, agentPF(r)].includes(onlyPerson) && (choix === "Autres" ? !PMR_TYPES_STATS.some(([c]) => c === (CHAIR_TYPE_GROUP[r.type] || r.type)) : (CHAIR_TYPE_GROUP[r.type] || r.type) === choix)).sort((x, y) => (x.time || x.createdAt) - (y.time || y.createdAt));
   const temps = (titre, v, sous) => e("div", { className: "c" }, e("h3", null, titre), e("span", { className: "b" }, formatMinutes(v)), e("div", { className: "s" }, sous));
   return e("div", { className: "pmr-ms" }, e("style", null, PMR_CSS_STATS),
     e("div", { style: { fontWeight: 700, fontSize: 15 } }, "Mois en cours : " + new Date(Date.now()).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })),
@@ -16077,8 +16091,15 @@ function MesStats({ requests, onlyPerson }) {
       temps("Temps moyen à l'arrivée", arr, arr == null ? "pas encore de donnée" : "de l'avion à la fin de la prise en charge"),
       temps("Temps moyen au départ", depart, salle == null && emb == null ? "pas encore de donnée" : "salle " + formatMinutes(salle) + " · avion " + formatMinutes(emb))),
     e("h3", { style: { marginTop: 4 } }, "Par type d'assistance"),
-    e("div", { className: "t" }, types.map(([c, d, n]) => e("div", { key: c, className: "u" + (n ? "" : " z") }, e("strong", null, c), e("b", null, n), e("div", null, d)))),
-    e("div", { className: "c", style: { display: "flex", justifyContent: "space-between", gap: 10 } }, e("span", null, "Passages facilités (PF) non conformes"), e("b", null, a.pf)));
+    e("div", { className: "t" }, types.map(([c, d, n]) => e("button", { key: c, type: "button", disabled: !n, "aria-expanded": choix === c, onClick: () => setChoix(choix === c ? null : c), className: "u" + (n ? "" : " z") + (choix === c && n ? " on" : "") }, e("strong", null, c), e("b", null, n), e("div", null, d)))),
+    e("button", { type: "button", disabled: !a.pf, "aria-expanded": choix === "PF", onClick: () => setChoix(choix === "PF" ? null : "PF"), className: "c pf" + (choix === "PF" && a.pf ? " on" : "") }, e("span", null, "Passages facilités (PF) non conformes"), e("b", null, a.pf)),
+    choix && liste.length > 0 && e("div", { className: "c" },
+      e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 4 } }, e("h3", null, (choix === "PF" ? "PF non conformes" : choix) + " : " + liste.length + " passager" + s(liste.length)), e("button", { type: "button", className: "fermer", onClick: () => setChoix(null) }, "Fermer")),
+      liste.map((r) => e("div", { key: r.id, className: "li" },
+        e("span", { className: "s" }, new Date(r.time || r.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })),
+        e("strong", null, r.passenger),
+        e("span", { className: "s" }, r.flight + " · " + (r.kind === "arrival" ? "Arrivée" : "Départ")),
+        e("b", { style: { color: r.conformity === "NC" ? "#C0392B" : "#1E8E4E" } }, r.conformity || "")))));
 }
 function StatsView(props) {
   return React.createElement(props.onlyPerson ? MesStats : StatsViewRds, props);
