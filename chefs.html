@@ -550,6 +550,33 @@ body[data-theme="degrade"] {
   .pmr-vl { position: relative; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: 0 1px 3px rgba(20,40,80,.08); margin-bottom: 10px; }
   .pmr-vl.demande { border-color: #D6334A; box-shadow: 0 0 0 1px #D6334A; }
   div:has(> .pmr-vl) { background: none !important; border: none !important; }
+  @media (orientation: landscape) and (min-width: 900px) {
+    .pmr-vl > div:first-child { display: grid !important; grid-template-columns: 290px 92px 46px minmax(0, 1fr) 46px 46px; column-gap: 10px !important; padding: 8px 12px !important; }
+    .pmr-vl > div:first-child > * { grid-row: 1; }
+    .pmr-vl > div:first-child > .pmr-vl-id { grid-column: 1; }
+    .pmr-vl > div:first-child:not(:has(> div[title="Nombre de bagages"])) > button[role="switch"] { grid-column: 2; justify-self: center; }
+    .pmr-vl > div:first-child:not(:has(> div[title="Nombre de bagages"])) > button:not([role="switch"]):not([title="Annuler la dernière action"]) { grid-column: 3; }
+    .pmr-vl > div:first-child:not(:has(> div[title="Nombre de bagages"])) > .pmr-act { grid-column: 4; }
+    .pmr-vl > div:first-child:has(> div[title="Nombre de bagages"]) { grid-template-columns: 290px 46px minmax(0, 1fr) 120px 46px 46px; }
+    .pmr-vl > div:first-child:has(> div[title="Nombre de bagages"]) > button:not([role="switch"]):not([title="Annuler la dernière action"]) { grid-column: 2; }
+    .pmr-vl > div:first-child:has(> div[title="Nombre de bagages"]) > .pmr-act { grid-column: 3; }
+    .pmr-vl > div:first-child:has(> div[title="Nombre de bagages"]) > div[title="Nombre de bagages"] { grid-column: 4; justify-self: center; }
+    .pmr-vl > div:first-child > button[title="Annuler la dernière action"] { grid-column: 5; }
+    .pmr-vl > div:first-child > div:last-child { grid-column: 6; }
+    .pmr-vl { margin-bottom: 8px; }
+  }
+  @media (orientation: landscape) and (min-width: 900px) and (max-width: 1100px) {
+    .pmr-vl > div:first-child:not(:has(> div[title="Nombre de bagages"])) { grid-template-columns: 200px 86px 40px minmax(0, 1fr) 40px 40px; column-gap: 7px !important; }
+    .pmr-vl > div:first-child:has(> div[title="Nombre de bagages"]) { column-gap: 7px !important; grid-template-columns: 200px 40px minmax(0, 1fr) 120px 40px 40px; }
+    .pmr-vl > div:first-child > button[title="Annuler la dernière action"], .pmr-vl > div:first-child > button[title="No Show"], .pmr-vl > div:first-child > div:last-child > button { width: 40px !important; }
+    .pmr-vl .pmr-fz { gap: 5px; }
+    .pmr-vl .pmr-fz-c, .pmr-vl .pmr-fz-d { font-size: 13px; }
+    .pmr-vl .pmr-fz-d i { display: none; }
+    .pmr-vl .pmr-fz-d button:last-child { border-left: 1px solid rgba(128,128,128,.55); border-radius: 0; }
+    .pmr-vl .pmr-fz-d button.pa { flex: 1 1 0; }
+    .pmr-vl .pmr-fz.dep { grid-template-columns: 1fr 1.6fr 1fr 1.7fr; }
+    .pmr-vl-conf button { padding: 0 12px; }
+  }
   .pmr-vl-id { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
   .pmr-vl .pmr-fz { max-width: none; width: 100%; gap: 8px; }
   .pmr-vl .pmr-fz.dep { grid-template-columns: 1fr 1.4fr 1fr 1.6fr; }
@@ -4627,7 +4654,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.176";
+const AFFICHAGE_VERSION = "3.177";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
