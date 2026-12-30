@@ -4659,7 +4659,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.181";
+const AFFICHAGE_VERSION = "3.182";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -9989,19 +9989,23 @@ function phmrChefPlanning(r, plannings, chefs, tsRef) {
     const d = new Date(tsRef || r.time);
     const pl = plannings && plannings[d.getFullYear() + "-" + d.getMonth()];
     if (!pl) return "";
-    const mn = d.getHours() * 60 + d.getMinutes();
-    const trouves = [];
-    (chefs || []).forEach((c) => {
-      const ps = pl[c] && parseShiftCode(pl[c][d.getDate()]);
+    const mn = d.getHours() * 60 + d.getMinutes(), l = [];
+    const m = (x) => {
+      const p = String(x).split(/[h:]/).map(Number);
+      return p[0] * 60 + p[1];
+    };
+    Object.keys(pl).forEach((n) => {
+      const c = String((pl[n] || {})[d.getDate()] || "").trim().toUpperCase();
+      const ps = /^CE\d/.test(c) && parseShiftCode(c);
       if (!ps || !ps.start || !ps.end) return;
-      const [h1, m1] = ps.start.split(":").map(Number);
-      const [h2, m2] = ps.end.split(":").map(Number);
-      const a = h1 * 60 + m1;
-      let b = h2 * 60 + m2;
+      const a = m(ps.start);
+      let b = m(ps.end);
       if (b <= a) b += 1440;
-      if (mn >= a - 30 && mn <= b + 30) trouves.push(c);
+      const e = mn >= a && mn <= b ? 0 : mn < a ? a - mn : mn - b;
+      if (e <= 30) l.push([e, a, n]);
     });
-    return trouves.length ? trouves[0] : "";
+    l.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    return l.length ? l[0][2] : "";
   } catch (e) {
     return "";
   }
@@ -10101,9 +10105,9 @@ function PhmrExportTab({ requests, pointage }) {
     setCharge(true);
     setErr("");
     setBrut([]);
-    const un = (mm) => {
+    const un = (mm, j1, j2) => {
       const [y, m] = mm.split("-").map(Number);
-      return fetch(`${s.url}?token=${encodeURIComponent(s.token)}${cleParam()}&action=historique&du=${mm}-01&au=${mm}-${deux(new Date(y, m, 0).getDate())}&q=`).then((r) => r.json()).then((x) => {
+      return fetch(`${s.url}?token=${encodeURIComponent(s.token)}${cleParam()}&action=historique&du=${mm}-${j1}&au=${mm}-${j2 || deux(new Date(y, m, 0).getDate())}&q=`).then((r) => r.json()).then((x) => {
         if (x.erreur) throw new Error(String(x.erreur));
         const liste = [];
         [x.prises, x.demandes, x.fiches].forEach((b) => {
@@ -10124,7 +10128,7 @@ function PhmrExportTab({ requests, pointage }) {
     (async () => {
       try {
         let tout = [];
-        for (const mm of mois) tout = tout.concat(await un(mm));
+        for (const mm of mois) tout = tout.concat(...await Promise.all([["01", "08"], ["09", "16"], ["17", "24"], ["25", ""]].map((b) => un(mm, b[0], b[1]))));
         if (vivant) setBrut(tout);
       } catch (e) {
         if (vivant) setErr("Connexion impossible : les anciennes lignes ne sont pas toutes affichées.");
@@ -22623,7 +22627,21 @@ function PMRAgentApp() {
     setRoleTab("today");
     setRdsTab("overview");
   };
-  const currentRole = estMilena && (vueRole === "rds" || vueRole === "chef" || vueRole === "agent") ? vueRole : roleReel;
+  const chefEnAgent = (() => {
+    if (roleReel !== "chef" || estMilena) return false;
+    const d = /* @__PURE__ */ new Date();
+    const c = String((((plannings || {})[d.getFullYear() + "-" + d.getMonth()] || {})[currentAgent] || {})[d.getDate()] || "").trim().toUpperCase();
+    if (!c || /^CE/.test(c) || c === "RDS" || c === "FORM") return false;
+    const p = parseShiftCode(c);
+    return !!(p && p.hours > 0);
+  })();
+  const currentRole = estMilena && (vueRole === "rds" || vueRole === "chef" || vueRole === "agent") ? vueRole : chefEnAgent ? "agent" : roleReel;
+  const roleAvant = useRef(currentRole);
+  useEffect(() => {
+    if (roleAvant.current === currentRole) return;
+    roleAvant.current = currentRole;
+    setRoleTab("today");
+  }, [currentRole]);
   if (typeof window !== "undefined") window.__pmrWho = { nom: currentAgent, role: currentRole };
   const rdsTitulaire = currentRole === "rds" && USERS.find((u) => u.name === currentAgent)?.role === "rds";
   const [journal, setJournal] = useState(() => {
