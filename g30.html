@@ -4660,7 +4660,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.185";
+const AFFICHAGE_VERSION = "3.186";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -11830,7 +11830,7 @@ function iconBtnStyleShared() {
 function peutCorrigerHeure(m) {
   const w = typeof window !== "undefined" && window.__pmrWho || null;
   if (!w || !w.nom || !m || !m.assignedAt) return false;
-  if (w.role === "rds") return true;
+  return w.role === "rds";
   if (new Date(m.assignedAt).toDateString() !== (/* @__PURE__ */ new Date()).toDateString()) return false;
   if (w.role === "chef") return true;
   return m.agent === w.nom || m.cardAgent === w.nom;
@@ -12909,7 +12909,7 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
     if (stcr) return ["Fin de prise en charge", m.doneAt];
     return [dep ? m.finPorteAvion ? "Porte avion" : "Siège" : m.transit ? "Salle d'embarq." : "Sortie bagages", m.doneAt];
   })();
-  if (retour && who.role === "agent" && (!dernierMien(m, who.nom) || dep && !pfB && m.phase === "boarding" && wait && m.hallAssignedAt == null && m.salleAgent && m.salleAgent !== who.nom)) retour = null;
+  if (retour && who.role !== "rds" && (!dernierMien(m, who.nom) || dep && !pfB && m.phase === "boarding" && wait && m.hallAssignedAt == null && m.salleAgent && m.salleAgent !== who.nom)) retour = null;
   if (stcr && !habil) retour = null;
   if (retour && stcr) retour = () => {
     const l = [["a", m.assignedAt], ["p", m.planeContactAt], ["f", m.status === "done" ? m.doneAt : null]].filter((x) => x[1]).sort((x, y) => y[1] - x[1]);
@@ -13020,7 +13020,7 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
     const auteur = (i) => (dep && i === 1 && m.hallAssignedAt == null ? m.salleAgent : (quiE[i] || {}).a) || "";
     const autre = (i) => who.role === "agent" && !!who.nom && !!auteur(i) && auteur(i) !== who.nom;
     const voitNoms = who.role === "rds" || who.role === "chef";
-    const mot = (i) => motifHeure(m, i, quiE[i] || (dep && i === 1 && m.salleAt ? { v: m.salleAt } : null));
+    const mot = (i) => { const x = quiE[i] || (dep && i === 1 && m.salleAt ? { v: m.salleAt, a: m.salleAgent } : null); return [motifHeure(m, i, x), modHeure(m, i, x)].filter(Boolean).join(" · "); };
     const fait = (i, txt, t, large) => voitNoms && auteur(i) || mot(i) ? E("div", { className: "pmr-fz-q" }, faitC(i, txt, t, large), E("small", { title: "Fait par " + auteur(i) + (mot(i) ? " · heure saisie après coup : " + mot(i) : "") }, voitNoms && auteur(i) ? abbreviateAgentName(auteur(i)) : null, mot(i) && E("b", { className: "pmr-motif", style: { color: "var(--pmr-motif, #8A4B00)" } }, (voitNoms && auteur(i) ? " · " : "") + "✎ " + mot(i)))) : faitC(i, txt, t, large);
     const faitC = (i, txt, t, large) => E("div", { className: "pmr-fz-c d" + (autre(i) ? " g" : ""), title: txt + (t ? " à " + hh(t) : "") + (autre(i) ? " : fait par un collègue" : "") }, E("span", null, E("span", { className: "ck" }, "✓ "), txt, large ? " " : t ? E("br") : null, hh(t)));
     const gris = (txt) => E("div", { className: "pmr-fz-c x" }, txt);
@@ -13518,7 +13518,7 @@ function RecapEditHeures({ e }) {
   const ref = e.pickup || e.end;
   if (!ref) return null;
   const memeJour = new Date(ref).toDateString() === (/* @__PURE__ */ new Date()).toDateString();
-  const ok = w.role === "rds" || memeJour && (w.role === "chef" || e.agent === w.nom || (e.agents || []).includes(w.nom));
+  const ok = w.role === "rds";
   if (!ok) return null;
   const hhmm = (t) => t ? new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
   const ouvrir = () => {
@@ -13901,8 +13901,12 @@ function PecLigne({ l, dep, cols, P, tel, mini, nom, onUndo, premier, th, equipe
   const mien = (x) => x && (!nom || x.a === nom) ? x : null;
   const prenom = (x) => !nom && x && x.a ? abbreviateAgentName(x.a) : "";
   const ref = (et.find(Boolean) || {}).v || r.time, memeJour = new Date(ref).toDateString() === (/* @__PURE__ */ new Date()).toDateString();
-  const corrigeable = !!equipe && !!w.nom && !window.__pmrRO && !window.__pmrAvant && (w.role === "rds" || w.role === "chef" && memeJour);
-  const annulable = w.role !== "agent" || dernierMien(r, w.nom);
+  const oubl = !!w.nom && !window.__pmrRO && !window.__pmrAvant && (w.role === "rds" || memeJour) ? etapesOubliees(r, etapesAvecSalle(r)).filter((i) => !(w.role === "agent" && dep && i === 1 && et[0] && et[0].a !== w.nom)) : [];
+  const caseVide = (i) => oubl.includes(i) ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "pmr-casev", title: "Heure manquante : toucher pour la mettre", onClick: () => window.dispatchEvent(new CustomEvent("pmr-ouvrir-vide", { detail: { id: r.id, i } })), style: { width: "100%", minHeight: tel ? 34 : 30, boxSizing: "border-box", background: "#FFE0B0", color: "#6B3700", border: "2px dashed #D07B12", borderRadius: 8, margin: tel ? "-4px 0" : "-3px 0", padding: 0, font: "inherit", fontWeight: 800, cursor: "pointer" } }, "--:--") : "—";
+  const libre = !!w.nom && !window.__pmrRO && !window.__pmrAvant;
+  const corrigeable = !!equipe && libre && w.role === "rds";
+  const sienCrayon = !corrigeable && libre && memeJour && !r.passageFacilite && !r.noShow && et.some((x) => x && x.v && !x.pf && x.a === w.nom);
+  const annulable = w.role === "rds" || dernierMien(r, w.nom);
   const NOMS = dep ? ["Accueil", "Salle / salon", "Début embarq.", r.finPorteAvion ? "Fin porte avion" : "Fin au siège"] : ["Prise en charge avion", "Fin d'assistance"];
   const [avertis, setAvertis] = useState([]);
   const ouvrir = () => setMode(mode === "edit" ? "" : "edit");
@@ -13919,10 +13923,10 @@ function PecLigne({ l, dep, cols, P, tel, mini, nom, onUndo, premier, th, equipe
   return /* @__PURE__ */ React.createElement("div", { className: "pmr-pec", style: { borderTop: premier ? "none" : "1px solid var(--border-color)" } }, tel ? /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 10px 10px" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "flex-start", flexWrap: mini ? "wrap" : "nowrap" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: mini ? "1 1 100%" : 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, fontSize: 13.5, lineHeight: 1.25, color: "var(--text-primary)", overflowWrap: "break-word" } }, r.passenger), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", marginTop: 3 } }, puce(type, cat[0], cat[1]), r.chaiseCourtoisie && puce("Chaise de courtoisie", "#8A4008", "#FCE9D2"), r.vuBagages && r.kind === "arrival" && puce("Vu en salle bagages", "#075985", "#DCEFFA"), r.sansChaise && puce("Sans chaise", "#0B6B66", "#D3F1EE"), r.entreSeul && r.conformity === "C" && puce("Entré seul", "#3240A0", "#E3E7FB"), r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 5, alignItems: "center", flex: "none" } }, obs && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(mode === "obs" ? "" : "obs"), title: "Lire l'observation", "aria-label": "Lire l'observation", style: { background: "none", border: "none", padding: "6px 3px", cursor: "pointer", color: th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: "plein", t: 20 })), mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setMode("");
     onUndo(r.id);
-  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, corrigeable && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger une heure", "aria-label": "Corriger une heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: tel ? 20 : 18 })), annulable && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: tel ? 20 : 18 }))))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(" + (mini ? 2 : et.length) + ", minmax(0, 1fr))", gap: 5, marginTop: 7, alignItems: nom ? "end" : "stretch" } }, et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { minWidth: 0, textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, fontWeight: 600, lineHeight: 1.15, color: "var(--text-secondary)", marginBottom: 3, ...nom || !dep ? {} : { minHeight: 23, display: "flex", alignItems: "flex-end", justifyContent: "center" } } }, (dep ? ["Accueil", "Salle", "Embarq.", "Fin siège/ porte"] : ["Prise en charge avion", "Fin d'assistance"])[i]), /* @__PURE__ */ React.createElement("div", { style: { background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 7, padding: "4px 0", fontWeight: 800, fontSize: 13, lineHeight: 1.25 } }, x ? x.pf ? "PF" : hhmm(x.v) : !nom && (r.heuresNR || {})[i] ? "N.R." : "—"), !nom && /* @__PURE__ */ React.createElement("div", { className: "pmr-pren", style: { fontSize: 10.5, fontWeight: 600, lineHeight: 1.2, marginTop: 2, minHeight: 13, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x), motifHeure(r, i, x) && /* @__PURE__ */ React.createElement("div", { className: "pmr-motif", style: { color: th.nuit ? "#FFC46B" : "#8A4B00", fontWeight: 700 } }, "✎ ", motifHeure(r, i, x))))))) : /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, padding: "7px 12px", alignItems: "center", textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 9, textAlign: "left", minWidth: 0, color: "var(--text-secondary)" } }, !P && /* @__PURE__ */ React.createElement(PecIcone, { n: "pers", t: 20 }), /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, fontSize: P ? 13 : 14, lineHeight: 1.2, color: "var(--text-primary)", overflowWrap: "anywhere" } }, r.passenger, " ", r.chaiseCourtoisie && puce("Chaise de courtoisie", "#8A4008", "#FCE9D2"), r.vuBagages && r.kind === "arrival" && puce("Vu en salle bagages", "#075985", "#DCEFFA"), r.sansChaise && puce("Sans chaise", "#0B6B66", "#D3F1EE"), r.entreSeul && r.conformity === "C" && puce("Entré seul", "#3240A0", "#E3E7FB"), r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { style: { background: cat[1], color: cat[0], borderRadius: 9, padding: P ? "4px 7px" : "4px 10px", fontWeight: 700, fontSize: P ? 11 : 12 } }, type)), et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: P ? 4 : 7, background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 7, padding: P ? "5px 2px" : "6px", fontWeight: 700, fontSize: P ? 13 : 14, lineHeight: 1.2 } }, x ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("svg", { "aria-hidden": "true", width: P ? 13 : 15, height: P ? 13 : 15, viewBox: "0 0 24 24", style: { flex: "none" } }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "11", fill: "#13803A" }), /* @__PURE__ */ React.createElement("path", { d: "M7 12.5l3.3 3.3L17 9", fill: "none", stroke: "#fff", strokeWidth: "2.8", strokeLinecap: "round", strokeLinejoin: "round" })), x.pf ? "PF" : hhmm(x.v)) : !nom && (r.heuresNR || {})[i] ? /* @__PURE__ */ React.createElement("span", { title: "Non renseigné par " + (abbreviateAgentName(r.heuresNR[i].par) || "?"), style: { fontSize: 11.5, fontWeight: 700 } }, "Non renseigné") : "—"), !nom && /* @__PURE__ */ React.createElement("span", { className: "pmr-pren", style: { display: "block", fontSize: P ? 11 : 12, fontWeight: 500, lineHeight: 1.2, marginTop: 2, minHeight: 14, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x), motifHeure(r, i, x) && /* @__PURE__ */ React.createElement("span", { className: "pmr-motif", style: { display: "block", color: th.nuit ? "#FFC46B" : "#8A4B00", fontWeight: 700 } }, "✎ ", motifHeure(r, i, x))))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", justifyContent: "center" } }, obs && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(mode === "obs" ? "" : "obs"), title: "Lire l'observation", "aria-label": "Lire l'observation", style: { background: "none", border: "none", padding: 4, cursor: "pointer", color: th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: "plein", t: P ? 20 : 22 }))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: P && mode === "undo" ? 4 : 6, justifyContent: "flex-end" } }, mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, (corrigeable || sienCrayon) && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: corrigeable ? "Corriger une heure" : "Modifier mon heure", "aria-label": corrigeable ? "Corriger une heure" : "Modifier mon heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: tel ? 20 : 18 })), annulable && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: tel ? 20 : 18 }))))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(" + (mini ? 2 : et.length) + ", minmax(0, 1fr))", gap: 5, marginTop: 7, alignItems: nom ? "end" : "stretch" } }, et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { minWidth: 0, textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, fontWeight: 600, lineHeight: 1.15, color: "var(--text-secondary)", marginBottom: 3, ...nom || !dep ? {} : { minHeight: 23, display: "flex", alignItems: "flex-end", justifyContent: "center" } } }, (dep ? ["Accueil", "Salle", "Embarq.", "Fin siège/ porte"] : ["Prise en charge avion", "Fin d'assistance"])[i]), /* @__PURE__ */ React.createElement("div", { style: { background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 7, padding: "4px 0", fontWeight: 800, fontSize: 13, lineHeight: 1.25 } }, x ? x.pf ? "PF" : hhmm(x.v) : !nom && (r.heuresNR || {})[i] ? "N.R." : caseVide(i)), (!nom || motifHeure(r, i, x) || modHeure(r, i, x)) && /* @__PURE__ */ React.createElement("div", { className: "pmr-pren", style: { fontSize: 10.5, fontWeight: 600, lineHeight: 1.2, marginTop: 2, minHeight: 13, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x), motifHeure(r, i, x) && /* @__PURE__ */ React.createElement("div", { className: "pmr-motif", style: { color: th.nuit ? "#FFC46B" : "#8A4B00", fontWeight: 700 } }, "✎ ", motifHeure(r, i, x)), modHeure(r, i, x) && /* @__PURE__ */ React.createElement("div", { className: "pmr-modif", style: { color: th.nuit ? "#FFC46B" : "#8A4B00", fontWeight: 700 } }, "✎ ", modHeure(r, i, x))))))) : /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: cols, gap: P ? 6 : 10, padding: "7px 12px", alignItems: "center", textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 9, textAlign: "left", minWidth: 0, color: "var(--text-secondary)" } }, !P && /* @__PURE__ */ React.createElement(PecIcone, { n: "pers", t: 20 }), /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, fontSize: P ? 13 : 14, lineHeight: 1.2, color: "var(--text-primary)", overflowWrap: "anywhere" } }, r.passenger, " ", r.chaiseCourtoisie && puce("Chaise de courtoisie", "#8A4008", "#FCE9D2"), r.vuBagages && r.kind === "arrival" && puce("Vu en salle bagages", "#075985", "#DCEFFA"), r.sansChaise && puce("Sans chaise", "#0B6B66", "#D3F1EE"), r.entreSeul && r.conformity === "C" && puce("Entré seul", "#3240A0", "#E3E7FB"), r.passageFacilite && puce("PF", "var(--text-primary)", "var(--bg-highlight)"), r.noShow && puce("No Show", "#A32D2D", "#FBDDDD"), n.includes("CMP") && puce("WCMP", "#6B5310", "#F4E9C6"), (n.includes("WCBD") || n.includes("CLB")) && puce("WCBD", "#6B5310", "#F4E9C6"))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { style: { background: cat[1], color: cat[0], borderRadius: 9, padding: P ? "4px 7px" : "4px 10px", fontWeight: 700, fontSize: P ? 11 : 12 } }, type)), et.map(mien).map((x, i) => /* @__PURE__ */ React.createElement("span", { key: i, style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: P ? 4 : 7, background: x ? th.nuit ? "#1E4A2C" : "#DDF7D3" : "var(--bg-surface-dim)", color: x ? th.nuit ? "#E4F7E1" : "#10240C" : "var(--text-secondary)", borderRadius: 7, padding: P ? "5px 2px" : "6px", fontWeight: 700, fontSize: P ? 13 : 14, lineHeight: 1.2 } }, x ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("svg", { "aria-hidden": "true", width: P ? 13 : 15, height: P ? 13 : 15, viewBox: "0 0 24 24", style: { flex: "none" } }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "11", fill: "#13803A" }), /* @__PURE__ */ React.createElement("path", { d: "M7 12.5l3.3 3.3L17 9", fill: "none", stroke: "#fff", strokeWidth: "2.8", strokeLinecap: "round", strokeLinejoin: "round" })), x.pf ? "PF" : hhmm(x.v)) : !nom && (r.heuresNR || {})[i] ? /* @__PURE__ */ React.createElement("span", { title: "Non renseigné par " + (abbreviateAgentName(r.heuresNR[i].par) || "?"), style: { fontSize: 11.5, fontWeight: 700 } }, "Non renseigné") : caseVide(i)), (!nom || motifHeure(r, i, x) || modHeure(r, i, x)) && /* @__PURE__ */ React.createElement("span", { className: "pmr-pren", style: { display: "block", fontSize: P ? 11 : 12, fontWeight: 500, lineHeight: 1.2, marginTop: 2, minHeight: 14, color: "var(--text-secondary)", overflowWrap: "anywhere" } }, prenom(x), motifHeure(r, i, x) && /* @__PURE__ */ React.createElement("span", { className: "pmr-motif", style: { display: "block", color: th.nuit ? "#FFC46B" : "#8A4B00", fontWeight: 700 } }, "✎ ", motifHeure(r, i, x)), modHeure(r, i, x) && /* @__PURE__ */ React.createElement("span", { className: "pmr-modif", style: { display: "block", color: th.nuit ? "#FFC46B" : "#8A4B00", fontWeight: 700 } }, "✎ ", modHeure(r, i, x))))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", justifyContent: "center" } }, obs && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(mode === "obs" ? "" : "obs"), title: "Lire l'observation", "aria-label": "Lire l'observation", style: { background: "none", border: "none", padding: 4, cursor: "pointer", color: th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)" } }, /* @__PURE__ */ React.createElement(PecIcone, { n: "plein", t: P ? 20 : 22 }))), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: P && mode === "undo" ? 4 : 6, justifyContent: "flex-end" } }, mode === "undo" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setMode("");
     onUndo(r.id);
-  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, corrigeable && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: "Corriger une heure", "aria-label": "Corriger une heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: tel ? 20 : 18 })), annulable && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: tel ? 20 : 18 }))))), mode === "undo" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: tel ? 12.5 : 13, fontWeight: 700, textAlign: "right" } }, "Annuler cette prise en charge ?"), mode === "obs" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: 13 } }, /* @__PURE__ */ React.createElement("b", null, "Observation :"), " ", obs), mode === "edit" && /* @__PURE__ */ React.createElement(PecEdition, { r, et, dep, tel, NOMS, noms: equipe || [], bande, petit, onFermer: () => setMode(""), onFini: (chef, l) => {
+  }, title: "Confirmer l'annulation", style: petit("#fff", "#C93A52") }, "Oui"), /* @__PURE__ */ React.createElement("button", { onClick: () => setMode(""), title: "Ne pas annuler", style: petit("var(--text-primary)", "transparent") }, "Non")) : /* @__PURE__ */ React.createElement(React.Fragment, null, (corrigeable || sienCrayon) && /* @__PURE__ */ React.createElement("button", { onClick: ouvrir, title: corrigeable ? "Corriger une heure" : "Modifier mon heure", "aria-label": corrigeable ? "Corriger une heure" : "Modifier mon heure", style: rond(th.nuit ? "#8FB4E3" : "var(--accent-vue, #174078)") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "crayon", t: tel ? 20 : 18 })), annulable && /* @__PURE__ */ React.createElement("button", { onClick: () => setMode("undo"), title: "Annuler cette prise en charge (erreur)", "aria-label": "Annuler cette prise en charge", style: rond("#D9445C") }, /* @__PURE__ */ React.createElement(PecIcone, { n: "retour", t: tel ? 20 : 18 }))))), mode === "undo" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: tel ? 12.5 : 13, fontWeight: 700, textAlign: "right" } }, "Annuler cette prise en charge ?"), mode === "obs" && /* @__PURE__ */ React.createElement("div", { style: { ...bande, fontSize: 13 } }, /* @__PURE__ */ React.createElement("b", null, "Observation :"), " ", obs), mode === "edit" && !corrigeable && sienCrayon && /* @__PURE__ */ React.createElement(MonHeure, { r, et, NOMS, tel, nom: w.nom, bande, petit, onFermer: () => setMode("") }), mode === "edit" && corrigeable && /* @__PURE__ */ React.createElement(PecEdition, { r, et, dep, tel, NOMS, noms: equipe || [], bande, petit, onFermer: () => setMode(""), onFini: (chef, l) => {
     setAvertis(l);
     setMode(chef ? "envoye" : "");
   } }), mode === "envoye" && /* @__PURE__ */ React.createElement("div", { role: "status", className: "pmr-envoye", style: { padding: tel ? "10px" : "12px", borderTop: "1px solid #13803A", background: th.nuit ? "#1E4A2C" : "#E3F7E9", color: th.nuit ? "#E4F7E1" : "#0C5A2A", fontWeight: 800, fontSize: tel ? 13.5 : 13 } }, typeof navigator !== "undefined" && navigator.onLine === false ? "✓ Modification enregistrée. Elle sera envoyée " + listeNoms(avertis) + " dès le retour du réseau." : "✓ Modification enregistrée et envoyée " + listeNoms(avertis)));
@@ -21020,15 +21024,22 @@ const etapesAvecSalle = (r) => {
   if (r.kind === "departure" && !et[1] && r.salleAt) et[1] = { v: r.salleAt, a: r.salleAgent || r.agent || null };
   return et;
 };
+// Etapes sans heure : une etape suivante est faite, ou l'avion est parti / atterri depuis 1h30
+function etapesOubliees(r, et) {
+  if (r.removed || r.noShow || r.passageFacilite || r.type === "STCR" || r.volAnnule || r.debarque || !r.time) return [];
+  const dep = r.kind === "departure", ref = dep ? volParti(r) : atterriMs(r), nr = r.heuresNR || {};
+  const du = Date.now() >= (dep ? ref != null ? ref : r.time + 36e5 : (ref != null ? ref : r.time) + 54e5);
+  return et.map((x, i) => i).filter((i) => !et[i] && !nr[i] && (du || et.slice(i + 1).some(Boolean)) && !(dep && i < 2 && r.entreSeul) && !(!dep && i === 0 && r.vuBagages));
+}
 function videSeul(requests, q) {
   const r = (requests || []).find((x) => x.id === q.id && !x.removed);
   if (!r) return [];
-  const et = etapesAvecSalle(r), dep = r.kind === "departure", vides = et.map((x, i) => i).filter((i) => !et[i] && et.slice(i + 1).some(Boolean) && !(dep && i < 2 && r.entreSeul));
+  const et = etapesAvecSalle(r), dep = r.kind === "departure", vides = etapesOubliees(r, et);
   return vides.length ? [{ kv: r.flight + "-" + r.kind, vol: r.flight, dep, t: r.time, reel: dep ? volParti(r) : atterriMs(r), l: [{ r, et, vides, auto: q.i, salon: q.salon }] }] : [];
 }
 function heuresVides(requests, ov, who, deco) {
   const now = Date.now(), jour = (t) => new Date(t).toDateString(), m = {}, agent = who.role === "agent";
-  if (!who.nom || who.role !== "agent" && who.role !== "chef") return [];
+  if (!who.nom || who.role !== "agent" && who.role !== "chef" && who.role !== "rds") return [];
   (requests || []).forEach((r) => {
     if (r.removed || r.noShow || r.passageFacilite || r.type === "STCR" || r.volAnnule || r.debarque || !r.time) return;
     if (jour(r.time) !== jour(now) && !(new Date(now).getHours() < 5 && now - r.time < 9 * 36e5 && now > r.time)) return;
@@ -21051,6 +21062,52 @@ function PuceVides() {
   if (!v || !v.n) return null;
   return /* @__PURE__ */ React.createElement("button", { type: "button", className: "pmr-vides", onClick: v.ouvrir, title: "Heures à compléter", style: { display: "flex", alignItems: "center", gap: 6, background: "#FFE0B0", color: "#6B3700", border: "1px solid #E59A33", borderRadius: 999, minHeight: 42, padding: "0 13px", fontSize: 14, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "'Space Grotesk', sans-serif" } }, /* @__PURE__ */ React.createElement(Icon, { name: "clock", size: 17 }), /* @__PURE__ */ React.createElement("span", null, v.n, " heure", v.n > 1 ? "s" : ""), /* @__PURE__ */ React.createElement("span", { className: "pmr-videsl" }, typeof window !== "undefined" && window.innerWidth < 700 ? "" : "à compléter"));
 }
+function modHeure(r, i, x) {
+  const m = x && (r.heuresModif || {})[i], w = typeof window !== "undefined" && window.__pmrWho || {};
+  if (!m || Math.abs(m.v - x.v) >= 6e4 || w.role === "agent" && m.par !== w.nom) return "";
+  return "Modifié à " + formatTime(m.le) + " par " + abbreviateAgentName(m.par);
+}
+function suivreMotif(r0, r1) {
+  if (!r0.heuresMotif) return r1;
+  const A = etapesAvecSalle(r0), B = etapesAvecSalle(r1), o = { ...r0.heuresMotif };
+  Object.keys(o).forEach((i) => {
+    if (motifHeure(r0, i, A[i]) && B[i]) o[i] = { ...o[i], v: B[i].v, a: B[i].a };
+  });
+  return { ...r1, heuresMotif: o };
+}
+// Controle d'une heure tapee : ordre des etapes, atterrissage, decollage
+function verifierHeure(r, et, i, m, reel) {
+  const hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), noms = NOMS_ETAPES(r), dep = r.kind === "departure";
+  const d = new Date(r.time);
+  d.setHours(+m[1], +m[2], 0, 0);
+  let v = d.getTime();
+  if (r.time - v > 12 * 36e5) v += 864e5;
+  else if (v - r.time > 12 * 36e5) v -= 864e5;
+  const av = et.slice(0, i).filter(Boolean).pop(), ap = et.slice(i + 1).find(Boolean), mn = (t) => Math.floor(t / 6e4);
+  if (v > Date.now()) return { err: "Cette heure n'est pas encore passée." };
+  if (av && mn(v) < mn(av.v)) return { err: noms[i] + " ne peut pas être avant " + hm(av.v) + "." };
+  if (ap && mn(v) > mn(ap.v)) return { err: noms[i] + " ne peut pas être après " + hm(ap.v) + "." };
+  if (!dep && reel != null && v < reel - 6e5) return { err: "L'avion a atterri à " + hm(reel) + " : heure impossible." };
+  if (dep && reel != null && v > reel + 3e5) return { err: "L'avion a décollé à " + hm(reel) + " : heure impossible." };
+  if (av && v <= av.v) v = av.v + 3e3;
+  if (ap && v >= ap.v) v = ap.v - 3e3;
+  return { v };
+}
+function MonHeure({ r, et, NOMS, tel, nom, bande, petit, onFermer }) {
+  const [err, setErr] = useState(""), hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const poser = (i, val) => {
+    setErr("");
+    const m = /^(\d{1,2}):(\d{2})$/.exec(val || "");
+    if (!m || val === hm(et[i].v)) return;
+    const h = verifierHeure(r, et, i, m, r.kind === "departure" ? volParti(r) : atterriMs(r));
+    if (h.err) return setErr(h.err);
+    const detail = { id: r.id, i, v: h.v, mod: true };
+    window.dispatchEvent(new CustomEvent("pmr-heure-vide", { detail }));
+    if (!detail.ok) return setErr("Modification impossible.");
+    onFermer();
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "pmr-monheure", style: bande }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 8 } }, "Modifier mon heure : touchez l'heure à corriger"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" } }, et.map((x, i) => x && x.v && !x.pf && x.a === nom ? /* @__PURE__ */ React.createElement("div", { key: i, style: { flex: tel ? "1 1 130px" : "0 1 190px", minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "var(--text-secondary)", marginBottom: 4 } }, NOMS[i]), /* @__PURE__ */ React.createElement(HeureClavier, { value: hm(x.v), title: NOMS[i], onChange: (ev) => poser(i, ev.target.value), style: { background: "var(--bg-surface)", color: "var(--text-primary)", border: "2px solid var(--accent-vue, #174078)", borderRadius: 9, width: "100%", boxSizing: "border-box", minHeight: 44, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, fontWeight: 800 } })) : null), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onFermer, style: { ...petit("var(--text-primary)", "transparent"), padding: "0 14px", height: 44 } }, "Fermer")), err && /* @__PURE__ */ React.createElement("div", { role: "alert", style: { marginTop: 8, color: "#C4402F", fontSize: 13, fontWeight: 700 } }, err));
+}
 function LigneVide({ x, g, who, equipe, tel, onOk }) {
   const { r, et, vides } = x, chef = who.role !== "agent", noms = NOMS_ETAPES(r);
   const [err, setErr] = useState("");
@@ -21064,19 +21121,9 @@ function LigneVide({ x, g, who, equipe, tel, onOk }) {
     const a = chef ? g.dep && i === 1 && et[0] ? et[0].a : qui[i] : who.nom;
     if (!a) return setErr(noms[i] + " : choisissez d'abord l'agent.");
     if (g.dep && i === 1 && !et[0]) return setErr("Mettez d'abord l'heure Accueil.");
-    const d = new Date(r.time);
-    d.setHours(+m[1], +m[2], 0, 0);
-    let v = d.getTime();
-    if (r.time - v > 12 * 36e5) v += 864e5;
-    else if (v - r.time > 12 * 36e5) v -= 864e5;
-    const av = et.slice(0, i).filter(Boolean).pop(), ap = et.slice(i + 1).find(Boolean), mn = (t) => Math.floor(t / 6e4);
-    if (v > Date.now()) return setErr("Cette heure n'est pas encore passée.");
-    if (av && mn(v) < mn(av.v)) return setErr(noms[i] + " ne peut pas être avant " + hm(av.v) + ".");
-    if (ap && mn(v) > mn(ap.v)) return setErr(noms[i] + " ne peut pas être après " + hm(ap.v) + ".");
-    if (!g.dep && g.reel != null && v < g.reel - 6e5) return setErr("L'avion a atterri à " + hm(g.reel) + " : heure impossible.");
-    if (g.dep && g.reel != null && v > g.reel + 3e5) return setErr("L'avion a décollé à " + hm(g.reel) + " : heure impossible.");
-    if (av && v <= av.v) v = av.v + 3e3;
-    if (ap && v >= ap.v) v = ap.v - 3e3;
+    const h = verifierHeure(r, et, i, m, g.reel);
+    if (h.err) return setErr(h.err);
+    const v = h.v;
     if (who.role === "chef" && a === who.nom && !sur) return setSien({ i, val, motif });
     setSien(null);
     const cib = et.map((e, k) => k === i ? { v, a } : e ? { v: e.v, a: e.a } : null);
@@ -24234,7 +24281,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
             if (c && (d.champs || [])[i]) x[d.champs[i]] = c.v;
           });
           if (d.pf0 && d.cib[0]) x[d.pf0] = d.cib[0].a;
-        } else x = appliquerEtapes(r, d.cib);
+        } else x = suivreMotif(r, appliquerEtapes(r, d.cib));
         const vu = (y) => etapesPec(y, buildLogEntriesForRequest(y)).map((e) => e ? { v: e.v, a: e.a } : null);
         return { ...x, tempsManuel: { par: w.nom, le: Date.now(), journal: [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant: vu(r), apres: vu(x) }] } };
       };
@@ -24266,6 +24313,26 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       }
       if (d.salon != null) {
         setRequests((rs) => rs.map((r) => r.id === d.id ? { ...r, salon: !!d.salon } : r));
+        return;
+      }
+      if (d.mod) {
+        const et0 = etapesAvecSalle(r0), x0 = et0[d.i];
+        if (!x0 || x0.a !== w.nom || !(d.v <= Date.now()) || new Date(x0.v).toDateString() !== (/* @__PURE__ */ new Date()).toDateString()) return;
+        const f = (r) => {
+          if (r.id !== d.id) return r;
+          const c = etapesAvecSalle(r).map((e) => e ? { v: e.v, a: e.a } : null), avant = c.map((e) => e && { ...e });
+          if (!c[d.i] || c[d.i].a !== w.nom) return r;
+          c[d.i] = { v: d.v, a: w.nom };
+          const y = r.type === "STCR" ? { ...r, [x0.f]: d.v } : d.i === 1 && r.kind === "departure" && !c[0] ? { ...r, salleAt: d.v } : suivreMotif(r, appliquerEtapes(r, c));
+          const vrai = (etapesAvecSalle(y)[d.i] || {}).v || d.v;
+          return { ...y, ...w.role === "rds" ? {} : { heuresModif: { ...r.heuresModif || {}, [d.i]: { v: vrai, avant: x0.v, par: w.nom, le: Date.now() } } }, tempsManuel: { par: w.nom, le: Date.now(), journal: [...r.tempsManuel && r.tempsManuel.journal || [], { par: w.nom, role: w.role, le: Date.now(), avant, apres: c }] } };
+        };
+        setRequests((rs) => rs.map(f));
+        d.ok = true;
+        if (w.role === "rds") return;
+        const net = (t) => String(t || "").replace(/[@~|]/g, " "), k = "LU|QHC|" + r0.flight + "-" + r0.kind;
+        const ce = net(w.nom) + "~" + net(r0.passenger) + "~" + net(NOMS_ETAPES(r0)[d.i] + " " + formatTime(x0.v) + " → " + formatTime(d.v)) + "@" + Date.now() + "@A@" + w.nom;
+        setFlightAgentOverrides((prev) => ({ ...prev || {}, [k]: [...(prev || {})[k] || [], ce] }));
         return;
       }
       if (d.mv) {
@@ -24626,7 +24693,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     setRequests(
       (rs) => rs.map((r) => {
         if (r.id !== id) return r;
-        if (currentRole === "agent") return seulRetour(annulerSien(r, currentAgent));
+        if (currentRole !== "rds") return seulRetour(annulerSien(r, currentAgent));
         const isSecondPhase = r.kind === "departure" && r.phase === "boarding" || r.kind === "arrival" && r.phase === "baggageHall";
         if (r.kind === "departure" && r.phase === "boarding" && (r.status !== "waiting" || r.cardAt != null || r.assignedAt != null)) {
           return seulRetour({ ...r, status: "waiting", assignedAt: null, startedAt: null, doneAt: null, seatOnly: false, cardAt: null, cardAgent: null, finPorteAvion: false, decharge: null });
@@ -25695,7 +25762,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   const videsWho = { nom: currentAgent, role: currentRole }, videsOk = !lectureSeule && !avantService;
   const videsVols = videsOk ? heuresVides(requests, flightAgentOverrides, videsWho) : [];
   const videsListe = !videsOk || !voirVides ? [] : voirVides.id ? videSeul(requests, voirVides) : voirVides === "deco" ? heuresVides(requests, flightAgentOverrides, videsWho, true) : videsVols;
-  const quitter = () => videsOk && heuresVides(requests, flightAgentOverrides, videsWho, true).length ? setVoirVides("deco") : deconnexion();
+  const quitter = () => videsOk && currentRole !== "rds" && heuresVides(requests, flightAgentOverrides, videsWho, true).length ? setVoirVides("deco") : deconnexion();
   const barreVal = {
     vides: { n: nbVides(videsVols), ouvrir: () => setVoirVides("liste") },
     criticalCount,
