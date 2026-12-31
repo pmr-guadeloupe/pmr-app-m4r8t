@@ -4685,7 +4685,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.192";
+const AFFICHAGE_VERSION = "3.193";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -21074,21 +21074,19 @@ const etapesAvecSalle = (r) => {
 // Etapes sans heure : une etape suivante est faite, ou l'avion est parti / atterri depuis 1h30
 // Delai pour noter une heure manquante (regle JP du 31/12/2026), compte depuis l'heure ou l'autre case a ete touchee.
 // Arrivee : Fin notee, 10 min pour le Debut ; Debut note, 1h30 pour la Fin.
-// Depart : Debut note, 30 min pour la salle ; salle notee, 10 min pour le Debut ; Debut d'embarq. note : les 2 premieres cases
-// sont grisees tout de suite, 40 min pour la Fin ; Fin notee, 10 min pour le Debut d'embarq.
+// Depart : Debut note, 40 min pour la salle ; salle notee, 10 min pour le Debut ; Debut d'embarq. note : les 2 premieres cases
+// sont grisees tout de suite, 25 min pour la Fin ; Fin notee, 10 min pour le Debut d'embarq.
 function finCase(r, et, i) {
   if (et[i] || r.type === "STCR" || r.noShow || r.passageFacilite || r.volAnnule || r.debarque || r.removed) return null;
   const dep = r.kind === "departure", mn = 6e4, hm = r.heuresMotif || {};
   if (dep && i < 2 && r.entreSeul || !dep && i === 0 && r.vuBagages) return null;
   const quand = (k) => et[k] ? Math.max(et[k].v || 0, motifHeure(r, k, et[k]) && hm[k].le || 0) : null;
-  const vol = () => volParti(r) || r.time + 36e5;
   const q = [0, 1, 2, 3].map(quand), tot = (...x) => x.some(Boolean) ? Math.min(...x.filter(Boolean)) : null;
   if (!dep) return i === 0 ? q[1] && q[1] + 10 * mn : q[0] && q[0] + 90 * mn;
   if (i === 0) return tot(q[1] && q[1] + 10 * mn, q[2], q[3]);
-  if (i === 1) return tot(q[0] && q[0] + 30 * mn, q[2], q[3]);
-  if (i === 3 && q[2]) return q[2] + 40 * mn;
-  if (i === 2 && q[3]) return q[3] > vol() ? vol() : q[3] + 10 * mn;
-  return q[0] || q[1] ? vol() : null;
+  if (i === 1) return tot(q[0] && q[0] + 40 * mn, q[2], q[3]);
+  // Les etapes suivantes ne sont jamais bloquees par les 2 premieres, meme vol parti (JP, 31/12)
+  return i === 3 ? q[2] && q[2] + 25 * mn : q[3] && q[3] + 10 * mn;
 }
 function caseGrisee(r, et, i) {
   const f = finCase(r, et, i);
