@@ -4690,7 +4690,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.196";
+const AFFICHAGE_VERSION = "3.197";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14791,8 +14791,55 @@ function trouverPersonne(nomExcel, candidats) {
   }
   return null;
 }
-const JANVIER_2027_SEED = { "ELIEVANESSA": ["R", "R", "CE1C", "CE1C", "A13", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1C", "C1", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1B", "R", "R", "CE2"], "MIGNERWILLY": ["A8", "A8", "A8", "R", "R", "A3", "C8", "A8", "R", "R", "A8", "A8", "R", "R", "R", "A8", "A8", "A8", "A8", "A8", "R", "R", "C8", "A8", "A8", "A8", "A8", "R", "R", "A8", "R"], "RUPAIREESTELLE": ["CE2", "CE2", "R", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1B", "R", "R", "CE2", "CE2", "C1", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1C", "R"], "NSOMOEBEDEJONATHAN": ["CE1C", "CE1C", "R", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1B", "R", "C1", "CE2", "CE2", "R", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "R"], "SIWSANKERJULIEN": ["A8", "A8", "A8", "R", "A8", "A8", "R", "R", "A8", "A8", "C9", "A8", "R", "R", "A3", "R", "R", "A8", "A8", "A8", "R", "R", "A8", "A8", "A8", "A8", "A8", "R", "R", "A8", "R"], "BELAIRURSULE": ["R", "A8", "A8", "A8", "R", "R", "A8", "A8", "A8", "A8", "R", "R", "R", "C8", "A8", "A8", "A8", "A8", "R", "R", "A3", "A8", "A8", "A8", "R", "R", "A8", "A8", "A8", "R", "R"], "MENTORJEANANDRE": ["R", "NAV", "NAV", "A6", "A8", "R", "R", "NAV", "NAV", "A6", "A7", "R", "R", "NAV", "NAV", "A7", "C8", "R", "R", "NAV", "NAV", "A7", "A7", "R", "R", "NAV", "NAV", "A7", "A7", "R", "R"], "PLANTIERKEVIN": ["A5", "R", "R", "NAV", "NAV", "A5", "A5", "R", "R", "NAV", "NAV", "A5", "A8", "R", "R", "NAV", "NAV", "A5", "C8", "R", "R", "NAV", "NAV", "A5", "A5", "R", "R", "NAV", "NAV", "A6", "A6"], "JOSEPHJOHANA": ["R", "C8", "A8", "R", "R", "R", "A8", "A8", "A8", "A8", "R", "R", "A8", "A8", "A8", "A8", "A8", "R", "R", "A3", "C8", "R", "R", "R", "A8", "A8", "R", "A8", "A8", "A8", "A8"], "VIATORPASCAL": ["NAV", "A5", "A5", "R", "R", "NAV", "NAV", "A5", "A5", "R", "R", "NAV", "NAV", "A5", "A5", "R", "R", "NAV", "NAV", "A6", "A6", "R", "R", "NAV", "NAV", "A6", "C8", "R", "R", "NAV", "NAV"], "CONFIACTATIANA": ["A8", "R", "R", "A8", "R", "R", "A8", "A8", "A8", "A8", "A8", "R", "R", "R", "A8", "A8", "A3", "A8", "A8", "R", "R", "A8", "A8", "R", "R", "A8", "A8", "R", "A8", "C8", "A8"], "MUGERINJORDAN": ["A8", "A8", "A8", "A8", "A8", "R", "R", "A8", "A8", "C8", "A8", "R", "R", "A8", "A8", "A8", "R", "R", "R", "A8", "A3", "A8", "A8", "A8", "R", "R", "A8", "C8", "R", "R", "R"], "PRADELPHILIPPE": ["R", "R", "A8", "A8", "A8", "A8", "A3", "R", "R", "R", "A8", "C8", "A8", "R", "R", "R", "A8", "A8", "A8", "R", "R", "R", "A8", "A8", "A8", "C8", "R", "A8", "A8", "A8", "A8"], "MONDORPATRICK": ["R", "A9", "R", "R", "R", "A8", "R", "R", "A8", "A8", "R", "R", "A8", "A8", "A8", "A8", "R", "R", "R", "A9", "A8", "A8", "R", "R", "A8", "A8", "R", "R", "A9", "A8", "C8"], "TURLASMILENA": ["R", "A8", "A8", "R", "R", "A8", "A8", "A8", "R", "R", "A8", "A8", "R", "R", "R", "C8", "A8", "R", "R", "A8", "A8", "A3", "A8", "C8", "R", "R", "A8", "A8", "A8", "A8", "A8"], "JACQUETINDRICK": ["R", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "A13", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "R", "R", "CE1C", "CE1C", "R", "R", "CE2", "CE2", "R", "R", "CE1C"], "MALICIEUXNORBERT": ["C9", "A8", "R", "A8", "A8", "A8", "R", "R", "A8", "R", "R", "A8", "A8", "A8", "A8", "R", "R", "R", "A8", "A8", "A3", "A8", "R", "R", "A8", "A8", "A8", "A8", "A8", "R", "R"], "GENESARAH": ["A8", "R", "R", "A8", "R", "R", "A8", "A8", "C8", "A8", "A8", "R", "R", "A3", "A8", "R", "R", "C9", "A8", "A8", "A8", "R", "R", "A8", "A8", "A8", "A8", "A8", "R", "R", "A8"], "SEIZEELODIE": ["A8", "R", "R", "A8", "R", "R", "R", "A8", "A8", "A8", "A8", "A8", "R", "R", "C9", "A8", "A8", "R", "R", "A8", "A6", "A8", "A8", "R", "R", "A8", "A3", "R", "C9", "A8", "A8"], "MILNESTEEVE": ["A8", "A8", "A8", "R", "A8", "C8", "A8", "A8", "R", "R", "A8", "R", "R", "A8", "R", "R", "A8", "A8", "A8", "A3", "A8", "R", "R", "A8", "R", "R", "A8", "A8", "R", "A8", "A8"], "PISTOLSYLVIO": ["A9", "R", "C8", "A8", "A8", "R", "R", "R", "A8", "A8", "R", "R", "A9", "A8", "R", "R", "A8", "A8", "R", "R", "A8", "A8", "A8", "R", "R", "R", "A8", "A9", "A8", "R", "R"], "FOFANAMOHAMED": ["R", "R", "R", "A8", "A8", "R", "R", "A9", "A9", "R", "R", "A8", "A8", "A8", "A8", "R", "R", "R", "A8", "C8", "R", "R", "R", "A8", "A8", "A8", "A8", "A9", "R", "R", "A8"], "SORDIERDAVID": ["A8", "A8", "A8", "C9", "A8", "R", "R", "R", "A8", "A3", "R", "R", "A6", "R", "R", "A8", "A8", "A8", "A8", "R", "R", "A8", "R", "R", "C9", "A8", "A8", "A8", "R", "A8", "A8"], "BOUNGOELODIE": ["R", "A8", "A9", "R", "R", "A8", "A9", "C9", "R", "R", "R", "A8", "A7", "A9", "A8", "A8", "R", "R", "A8", "R", "R", "R", "A8", "A8", "A8", "A8", "R", "R", "A8", "R", "R"], "BEAUZILEALLAN": ["R", "R", "R", "A8", "A7", "A8", "A9", "R", "R", "A8", "A8", "A8", "R", "R", "A8", "A9", "A8", "A8", "R", "R", "R", "C9", "A8", "A8", "A8", "R", "R", "R", "A9", "R", "R"], "MONTILLAGRISELL": ["BB4", "R", "BB4", "BB4", "R", "R", "BB4", "BB4", "BB4", "R", "R", "BB4", "BB5", "BB4", "BB5", "BB4", "R", "R", "R", "BB4", "BB5", "BB5", "R", "R", "BB4", "R", "R", "R", "BB4", "BB4", "BB4"], "SALONDYXAVIER": ["BB3", "BB3", "BB3", "R", "BB3", "BB3", "BB3", "BB3", "R", "R", "BB3", "BB3", "BB3", "R", "R", "BB3", "BB3", "BB3", "BB3", "R", "R", "BB3", "BB3", "BB3", "BB3", "R", "R", "BB3", "R", "R", "BB3"], "FLERETFREDDY": ["C3", "C3", "C3", "R", "C3", "C3", "C3", "C3", "R", "R", "C3", "C3", "C3", "C3", "C3", "R", "R", "C3", "C3", "C3", "C3", "R", "R", "R", "C3", "C3", "R", "R", "C3", "C3", "R"], "COYEREMAEVA": ["BB3", "BB3", "R", "BB3", "BB4", "BB3", "R", "R", "BB3", "BB3", "BB3", "R", "R", "BB4", "R", "R", "R", "BB3", "BB3", "R", "R", "BB3", "BB3", "R", "R", "BB3", "R", "R", "R", "BB3", "BB3"] };
-const JANVIER_2027_CONTRATS = { "ELIEVANESSA": 151.67, "MIGNERWILLY": 140, "RUPAIREESTELLE": 151.67, "NSOMOEBEDEJONATHAN": 151.67, "SIWSANKERJULIEN": 140, "BELAIRURSULE": 140, "MENTORJEANANDRE": 140, "PLANTIERKEVIN": 140, "JOSEPHJOHANA": 140, "VIATORPASCAL": 140, "CONFIACTATIANA": 140, "MUGERINJORDAN": 140, "PRADELPHILIPPE": 140, "MONDORPATRICK": 121.33, "TURLASMILENA": 140, "JACQUETINDRICK": 151.67, "MALICIEUXNORBERT": 140, "GENESARAH": 140, "SEIZEELODIE": 140, "MILNESTEEVE": 140, "PISTOLSYLVIO": 121.33, "FOFANAMOHAMED": 121.33, "SORDIERDAVID": 140, "BOUNGOELODIE": 121.33, "BEAUZILEALLAN": 121.33, "MONTILLAGRISSELL": 110, "SALONDYXAVIER": 100, "FLERETFREDDY": 100, "COYEREMAEVA": 81, "MONTILLAGRISELL": 101 };
+// Planning de reference de janvier 2027 : fichier Excel envoye par JP le 31/12/2026 a 13h59
+const JANVIER_2027_REF = {
+  "DO BRITO JEAN-PIERRE": "RDS R R RDS RDS RDS RDS RDS R R RDS RDS RDS RDS RDS R R RDS RDS RDS RDS RDS R R RDS RDS RDS RDS RDS R R",
+  "ELIE VANESSA": "R R CE1C CE1C R R CE2 CP5 CP5 R CP5 CP5 CP5 CP5 CP5 CE2 R R CE1C CE1C R R CE2 CE2 ST0 R CE1C CE1C R R CE2",
+  "JACQUET INDRICK": "R R CE2 CE2 R R CE1 CE2 R R CE2 CE2 ST0 R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C",
+  "RUPAIRE ESTELLE": "CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R",
+  "N'SOMO EBEDE JONATHAN": "CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R",
+  "MIGNER WILLY": "NAV B4 B4 R R NAV NAV CE1 NAV R R CE1 NAV NAV NAV R R R NAV NAV NAV NAV3 CP4 R CP4 CP4 CP4 CP4 CP4 CP4 R",
+  "SIWSANKER JULIEN": "A8 C8 R R A8 A8 R CP4 CP4 R CP4 CP4 CP4 CP4 CP4 R A8 A3 C8 R R R A8 A8 A8 A8 R R A8 A8 A8",
+  "VIATOR PASCAL": "R CP4 R CP4 NAV A8 C8 R R NAV NAV NAV A8 R R NAV NAV NAV A8 R R NAV NAV NAV NAV R R NAV NAV NAV R",
+  "MENTOR JEAN ANDRE": "AM4 R R AM4 AM4 AM4 AM4 AM4 R A8 A8 R R R NAV3 A8 A8 A8 R R A8 A8 A8 BB3 R R NAV A8 A8 A8 R",
+  "PLANTIER KEVIN": "A8 R A4 A8 C8 R R NAV A8 A8 A8 R R A8 A8 A8 A8 R R R A8 A8 A8 R R NAV A8 A8 A8 R R",
+  "JOSEPH JOHANA": "R A8 A8 A8 R R B1 B5 A8 B8 R R A8 A8 A8 A8 R R R A8 A8 A8 R R CP4 CP4 CP4 CP4 CP4 CP4 NAV",
+  "BELAIR URSULE": "A8 A8 A8 R R A8 A8 A8 C8 R R R A3 A8 A8 R R R A8 A8 A8 R R A8 A8 A8 C8 R R A8 A8",
+  "CONFIAC TATIANA": "R CP4 R CP4 B1 B3 A8 C9 R A8 A8 A8 A8 A8 R R A8 A8 A8 A8 R R R A8 A8 R R R NAV3 A8 A8",
+  "MUGERIN JORDAN": "R A8 A8 C9 CP4 CP4 CP4 CP4 CP4 R CP4 A1 A8 R R A8 A8 A8 R R R A8 A8 A8 B4 R R A8 A8 A8 R",
+  "PRADEL PHILIPPE": "R CP4 R CP4 CP4 CP4 CP4 CP4 CP4 R CP4 A8 R R A8 A8 A8 C9 R R A8 A8 A8 A8 R R A8 A8 A8 B6 R",
+  "MONDOR PATRICK": "R NAV NAV NAV AA6 R R NAV3 AA6 AA6 C9 R R AA6 AA6 B5 B5 R R R AA6 AA6 B5 R R B2 AA6 AA6 B1 R R",
+  "TURLAS MILENA": "A8 A8 A8 R R R A8 A8 A8 A8 R R A8 AA2 A8 A8 R R R A8 A8 C9 R R NAV3 A8 A8 A8 R R A8",
+  "MALICIEUX NORBERT": "A8 A8 B8 R R A8 A8 A8 A8 R R A8 A8 A8 C9 R R NAV3 AA2 A8 R R R R A8 A8 A8 R R A8 A8",
+  "GENE SARAH": "A8 A8 R R A8 A8 A8 A8 R R NAV3 A8 A8 R R R A8 A8 A8 A8 R R A8 A8 A8 C8 R R R A3 A8",
+  "SEIZE ELODIE": "AUT4 R R AUT4 AUT4 AUT4 AUT4 AUT4 R R AUT4 AUT4 AUT4 AUT4 AUT4 R R AUT4 AUT4 AUT4 AUT4 AUT4 R R AUT4 AUT4 AUT4 AUT4 AUT4 R R",
+  "MILNE STEEVE": "R R R NAV3 A8 A8 R R A8 A8 A8 C8 R R A8 A8 A3 A8 R R A8 A8 A8 A8 R R A8 A8 A8 C8 R",
+  "PISTOL SYLVIO": "R A8 A8 A8 A8 R R A8 A8 A8 A8 R R A8 A8 A8 R R R A8 A8 A8 C8 R R A3 A8 A8 A8 R R",
+  "FOFANA MOHAMED": "R A8 A8 A8 R R R A8 A8 A8 A8 R R A8 A8 C8 R R A8 A8 A3 A8 R R A8 A8 A8 C8 R R A8",
+  "SORDIER DAVID": "NAV3 A8 A8 R R C8 A8 A8 A8 R R A8 A8 A8 A8 R R R A8 A3 C8 R R A8 A8 A8 A8 R R R A8",
+  "BOUNGO ELODIE": "R R R A8 A8 A8 A8 R R R A8 A8 A8 C8 R R A8 A8 A3 A8 R R A8 A8 A8 A8 R R A8 A8 A8",
+  "BEAUZILE ALLAN": "C8 R R A8 A8 A9 A8 R R A8 A8 AA2 R R R A8 A8 A8 A8 R R A8 A8 B8 R R R A8 A8 A8 A8",
+  "MONTILLA GRISSELL": "BB4 R R A8 A8 A8 A8 R R B5 B5 A8 R R BB4 BB4 A8 C3 R R BB4 BB4 BB4 A8 R R BB4 BB4 C9 R R",
+  "SALONDY XAVIER": "BB4 BB4 R B5 B5 R R B5 B5 A8 A8 R R R B5 B5 B8 R R BB4 BB4 A8 A8 R R BB4 BB4 A8 A8 R R",
+  "FLERET FREDDY": "BB4 BB4 BB4 BB4 R R BB4 BB4 BB4 BB4 R R R BB4 BB4 BB4 R R BB4 C8 BB4 R R R BB4 BB4 BB4 BB4 R R BB4",
+  "COYERE MAEVA": "R C3 C3 R R C3 C3 C3 C3 R R C3 C3 C3 C3 R R C3 C3 C3 C3 R R C3 C3 C3 C3 R R C3 C3",
+  "HILAIRE RIDGY": "R R C3 C3 C3 C3 C3 R R R C3 C3 C3 C3 R R C3 C3 C3 C3 R R C3 C3 C3 C3 R R C3 C3 C3",
+  "VIRASSAMY SYLVANA": "D D D D D D D D BB4 BB4 BB4 BB4 A8 R R B5 BB4 A8 A8 R R B5 B5 BB4 R R R BB4 B5 A8 B8"
+};
+function refJanvier(noms) {
+  const parNorm = {}, out = {}, manquants = [];
+  noms.forEach((n) => parNorm[normNomModele(n)] = n);
+  Object.keys(JANVIER_2027_REF).forEach((k) => {
+    let nom = parNorm[normNomModele(k)];
+    if (!nom) {
+      const s = normNomModele(k.split(" ")[0]), q = noms.filter((n) => String(n).split(/\s+/).map(normNomModele).some((x) => x.length >= 5 && s.length >= 5 && distLeg(x, s) <= 1));
+      if (q.length === 1) nom = q[0];
+    }
+    if (nom) out[nom] = Object.fromEntries(JANVIER_2027_REF[k].split(" ").map((c, i) => [i + 1, c]));
+    else if (!/^DO BRITO/.test(k)) manquants.push(k);
+  });
+  return { out, manquants };
+}
 function comparerPlanningMail(data, plannings, ignores, moisCourant, extraNoms, vus, journal) {
   const manuel = {};
   (journal || []).forEach((e) => {
@@ -23821,72 +23868,44 @@ function PMRAgentApp() {
   }, [cfgSynchro.ok, plannings, planMailVu, roleReel]);
   useEffect(() => {
     if (roleReel !== "rds" || typeof window !== "undefined" && window.__pmrRO) return;
-    if (planMailVu && planMailVu.seed_jan27_v8) return;
-    try {
-      if (localStorage.getItem("pmr_seed_jan27_v8") === "1") return;
-    } catch (e) {
-    }
     const srcG = sourceGoogle();
     if (srcG && srcG.url && srcG.token && cfgSynchro.ok !== true) return;
-    const cle = "2027-0";
-    const base = plannings[cle];
+    const cle = "2027-0", base = plannings[cle];
     if (!base) return;
-    const noms = /* @__PURE__ */ new Set([...Object.keys(base), ...activeChefs || [], ...activeAgents || [], ...addedPeople.map((x) => x.name)]);
-    const parNorm = {};
-    noms.forEach((n) => {
-      parNorm[normNomModele(n)] = n;
-    });
-    const ecarts = [];
-    Object.keys(JANVIER_2027_SEED).forEach((k) => {
-      const nom = parNorm[k];
-      if (!nom) return;
-      const h = heuresContratMois(CONTRACT_HOURS, 2027, 0)[nom];
-      const u = JANVIER_2027_CONTRATS[k];
-      if (typeof h === "number" && typeof u === "number" && Math.abs(h - u) > 0.01) ecarts.push(nom + " : profil " + h + " h, planning calculé pour " + u + " h");
-    });
-    setEcartsContratsJan((o) => o.length ? [] : o);
-    const horsCalcul = new Set(ecarts.map((e) => e.split(" : ")[0]));
-    let moteur = null;
-    if (horsCalcul.size) {
-      try {
-        const pi = getPreviousMonthInfo(2027, 0);
-        const pk = pi.year + "-" + pi.month;
-        const mc = activeChefs.filter((c) => isPersonActiveForMonth(c, 2027, 0, agentProfiles, CONTRACT_TYPE));
-        const ma = activeAgents.filter((x) => isPersonActiveForMonth(x, 2027, 0, agentProfiles, CONTRACT_TYPE));
-        moteur = generateMonthlyPlanning(2027, 0, mc, ma, agentProfiles, computeAbsencesByPersonForMonth(absences, 2027, 0), plannings[pk], plannings[pk] ? getMonthDays(pi.year, pi.month) : null);
-      } catch (e) {
-        moteur = null;
-      }
-    }
-    const nouveau = { ...base };
-    let nb = 0;
-    Object.keys(JANVIER_2027_SEED).forEach((k) => {
-      const nom = parNorm[k];
-      if (!nom) return;
-      if (k === "BOUDINEELODIE") return;
-      if (horsCalcul.has(nom)) {
-        if (moteur && moteur[nom]) {
-          nouveau[nom] = moteur[nom];
-          nb++;
-        }
-        return;
-      }
-      const row = {};
-      JANVIER_2027_SEED[k].forEach((c, i) => {
-        row[i + 1] = c;
-      });
-      nouveau[nom] = row;
-      nb++;
-    });
-    if (!nb) return;
-    pushPlanningHistory(cle);
-    window.__pmrRemotePlan = { ...window.__pmrRemotePlan || {}, [cle]: JSON.stringify(nouveau) };
-    setPlannings((p) => ({ ...p, [cle]: nouveau }));
-    setPlanMailVu((v) => ({ ...v, seed_jan27_v8: Date.now() }));
+    const noms = [.../* @__PURE__ */ new Set([...Object.keys(base), ...activeChefs || [], ...activeAgents || [], ...addedPeople.map((x) => x.name)])];
+    let fait = !!(planMailVu && planMailVu.ref_jan27_v1);
     try {
-      localStorage.setItem("pmr_seed_jan27_v8", "1");
+      fait = fait || localStorage.getItem("pmr_ref_jan27_v1") === "1";
     } catch (e) {
     }
+    const { out, manquants } = refJanvier(noms), nouveau = { ...base }, touches = [];
+    let nb = 0;
+    Object.keys(out).forEach((n) => {
+      if (fait && base[n]) return;
+      const av = base[n] || {}, k = Object.keys(out[n]).filter((d) => String(av[d] || "").trim().toUpperCase() !== out[n][d]);
+      if (!k.length) return;
+      nb += k.length;
+      touches.push(n);
+      nouveau[n] = { ...av, ...out[n] };
+    });
+    if (nb) {
+      pushPlanningHistory(cle);
+      srcModif.current = "mail";
+      window.__pmrRemotePlan = { ...window.__pmrRemotePlan || {}, [cle]: JSON.stringify(nouveau) };
+      setPlannings((p) => ({ ...p, [cle]: nouveau }));
+    }
+    if (!fait) {
+      setFixedCodeTimes((p) => (p.NAV3 || {}).start === "08:00" && (p.NAV3 || {}).end === "15:30" ? p : { ...p, NAV3: { ...p.NAV3 || {}, start: "08:00", end: "15:30" } });
+      setPlanMailVu((v) => ({ ...v, ref_jan27_v1: Date.now() }));
+      try {
+        localStorage.setItem("pmr_ref_jan27_v1", "1");
+      } catch (e) {
+      }
+    }
+    if (nb || !fait) setTimeout(() => setMajAuto({ quand: Date.UTC(2026, 11, 31, 17, 59), blocs: [{ mois: "janvier 2027", nb, pers: touches }], note: [manquants.length ? "Pas trouvés dans l'appli, à créer dans Profils : " + manquants.join(", ") : "", (() => {
+      const h = Object.keys(base).filter((n) => !out[n]);
+      return h.length ? "Absents de votre Excel, laissés comme avant : " + h.join(", ") : "";
+    })()].filter(Boolean) }), 400);
   }, [cfgSynchro.ok, plannings, planMailVu, roleReel]);
   window.__pmrRole = currentRole;
   window.__pmrMe = currentAgent;
@@ -23993,6 +24012,11 @@ function PMRAgentApp() {
       return n;
     });
   }, [planBlocs]);
+  useEffect(() => {
+    const b = planMail.data && planMail.data["2027-01"], d = b && String(b.date || "").replace("T", " ");
+    if (roleReel !== "rds" || !b || !planMailVu.ref_jan27_v1 || !/^2026-12-31 1[3478]:/.test(d) || String(planMailVu["2027-0"]) === String(b.mail)) return;
+    setPlanMailVu((p) => ({ ...p, "2027-0": b.mail }));
+  }, [planMail.data, planMailVu, roleReel]);
   const ignorerPlanning = (b) => {
     setPlanMailVu((p) => ({ ...p, [b.cle]: b.mail }));
     setPlanIgnores((x) => {
@@ -26294,7 +26318,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       { key: "stats", label: "Statistiques", icon: "barChart" },
       ...rdsTitulaire ? [{ key: "historique", label: "Journal", icon: "history", aide: "Journal : notifications, plannings, échanges" }] : []
     ] }
-  ] })), /* @__PURE__ */ React.createElement("div", { className: "pmr-zone", style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement("div", { id: "pmr-haut0", className: "pmr-haut0" }), /* @__PURE__ */ React.createElement("div", { id: "pmr-haut1", className: "pmr-haut1" }), rdsTab === "planning" && /* @__PURE__ */ React.createElement(EchangesBarre, echProps), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", ")))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && rdsTitulaire && /* @__PURE__ */ React.createElement(HistoriqueView, { echProps }), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, pointage: { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations } }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Pointage équipe"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: terminerService, peutTerminer: (n) => n !== currentAgent, renvoyes: renvoyesJour, onAutoriser: autoriserReconnexion, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
+  ] })), /* @__PURE__ */ React.createElement("div", { className: "pmr-zone", style: { flex: 1, minWidth: 145 } }, /* @__PURE__ */ React.createElement("div", { id: "pmr-haut0", className: "pmr-haut0" }), /* @__PURE__ */ React.createElement("div", { id: "pmr-haut1", className: "pmr-haut1" }), rdsTab === "planning" && /* @__PURE__ */ React.createElement(EchangesBarre, echProps), majAuto && /* @__PURE__ */ React.createElement("div", { style: { background: "#2BA84A1E", border: "1px solid #2BA84A66", borderRadius: 10, padding: "10px 12px", marginBottom: 14, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "✅"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 180, fontSize: 13.5 } }, /* @__PURE__ */ React.createElement("b", null, "Planning mis à jour automatiquement"), " (mail reçu à ", new Date(majAuto.quand).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), ")", majAuto.blocs.map((b, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: 12.5, color: "var(--text-secondary)" } }, b.mois, " : ", b.nb, " changement(s) — ", b.pers.join(", "))), (majAuto.note || []).map((x) => /* @__PURE__ */ React.createElement("div", { key: x, style: { fontSize: 13, fontWeight: 700, color: "#B35A00", marginTop: 3 } }, x))), /* @__PURE__ */ React.createElement("button", { onClick: () => setMajAuto(null), style: { background: "#2BA84A", color: "#fff", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 800, cursor: "pointer" } }, "OK")), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(PlanningMailBanner, { blocs: planBlocs, onApply: appliquerPlanning, onIgnore: ignorerPlanning }), (rdsTab === "overview" || rdsTab === "summary" || rdsTab === "planning") && /* @__PURE__ */ React.createElement(CodesMailBanner, { items: codesAMaj, onApply: appliquerCodes, onIgnore: ignorerCodes }), rdsTab === "mail" && /* @__PURE__ */ React.createElement(MailboxView, { boite: boiteMail }), rdsTab === "historique" && rdsTitulaire && /* @__PURE__ */ React.createElement(HistoriqueView, { echProps }), rdsTab === "stats" && /* @__PURE__ */ React.createElement(StatsView, { requests, pointage: { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations } }), ["pointages", "pointageIndividuel", "pointageSynthese"].includes(rdsTab) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, [["pointages", "Pointage équipe"], ["pointageIndividuel", "Individuel (export Excel)"], ["pointageSynthese", "Synthèse"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setRdsTab(k), style: { padding: "8px 14px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif", background: rdsTab === k ? "#E0546B" : "var(--bg-surface)", color: rdsTab === k ? "var(--bg-page)" : "var(--text-secondary)", border: `1px solid ${rdsTab === k ? "#E0546B" : "var(--border-color)"}` } }, l))), rdsTab === "pointages" && /* @__PURE__ */ React.createElement(PointageMonthGridView, { plannings, timeLogs: timeLogsEff, onManualClockOut: terminerService, peutTerminer: (n) => n !== currentAgent, renvoyes: renvoyesJour, onAutoriser: autoriserReconnexion, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageIndividuel" && /* @__PURE__ */ React.createElement(IndividualPointageView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, manualObservations, onSetManualObservation: (key, value) => setManualObservations((m) => ({ ...m, [key]: value })), onEditTimeLog: handleEditTimeLog, onImportTestPointage: handleImportTestPointage }), rdsTab === "pointageSynthese" && /* @__PURE__ */ React.createElement(PointageSyntheseView, { plannings, timeLogs: timeLogsEff, absences, activeChefs, activeAgents, contractHours: CONTRACT_HOURS, contractType: CONTRACT_TYPE, manualObservations }), rdsTab === "planning" && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(AnyMonthPicker, { onGoToMonth: handleGoToArbitraryMonth }), /* @__PURE__ */ React.createElement(Repliable, { id: "journal_plan", titre: "Journal des modifications du planning (qui, quand, quel appareil)", couleur: "#F5A623" }, /* @__PURE__ */ React.createElement(JournalPlanningView, { journal, renforts: listeRenf })), /* @__PURE__ */ React.createElement(
     MonthSwitcher,
     {
       currentLabel: currentMonthLabel,
