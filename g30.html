@@ -4690,7 +4690,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.197";
+const AFFICHAGE_VERSION = "3.198";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -14791,13 +14791,13 @@ function trouverPersonne(nomExcel, candidats) {
   }
   return null;
 }
-// Planning de reference de janvier 2027 : fichier Excel envoye par JP le 31/12/2026 a 13h59
+// Planning de reference de janvier 2027 : fichier Excel envoye par JP le 31/12/2026 a 14h22 (annule et remplace celui de 13h59)
 const JANVIER_2027_REF = {
   "DO BRITO JEAN-PIERRE": "RDS R R RDS RDS RDS RDS RDS R R RDS RDS RDS RDS RDS R R RDS RDS RDS RDS RDS R R RDS RDS RDS RDS RDS R R",
   "ELIE VANESSA": "R R CE1C CE1C R R CE2 CP5 CP5 R CP5 CP5 CP5 CP5 CP5 CE2 R R CE1C CE1C R R CE2 CE2 ST0 R CE1C CE1C R R CE2",
   "JACQUET INDRICK": "R R CE2 CE2 R R CE1 CE2 R R CE2 CE2 ST0 R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C",
-  "RUPAIRE ESTELLE": "CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R",
-  "N'SOMO EBEDE JONATHAN": "CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R",
+  "RUPAIRE ESTELLE": "CE2 CE2 R R CE1 CE1 R R CE2 CE2 R R CE1 CE1 CE2 R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R",
+  "N'SOMO EBEDE JONATHAN": "CE1C CE1C R R CE2 CE2 R R CE1 CE1 CE1 R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R R CE1C CE1C R R CE2 CE2 R",
   "MIGNER WILLY": "NAV B4 B4 R R NAV NAV CE1 NAV R R CE1 NAV NAV NAV R R R NAV NAV NAV NAV3 CP4 R CP4 CP4 CP4 CP4 CP4 CP4 R",
   "SIWSANKER JULIEN": "A8 C8 R R A8 A8 R CP4 CP4 R CP4 CP4 CP4 CP4 CP4 R A8 A3 C8 R R R A8 A8 A8 A8 R R A8 A8 A8",
   "VIATOR PASCAL": "R CP4 R CP4 NAV A8 C8 R R NAV NAV NAV A8 R R NAV NAV NAV A8 R R NAV NAV NAV NAV R R NAV NAV NAV R",
@@ -23883,9 +23883,9 @@ function PMRAgentApp() {
     const cle = "2027-0", base = plannings[cle];
     if (!base) return;
     const noms = [.../* @__PURE__ */ new Set([...Object.keys(base), ...activeChefs || [], ...activeAgents || [], ...addedPeople.map((x) => x.name)])];
-    let fait = !!(planMailVu && planMailVu.ref_jan27_v1);
+    let fait = !!(planMailVu && planMailVu.ref_jan27_v2);
     try {
-      fait = fait || localStorage.getItem("pmr_ref_jan27_v1") === "1";
+      fait = fait || localStorage.getItem("pmr_ref_jan27_v2") === "1";
     } catch (e) {
     }
     const { out, manquants } = refJanvier(noms), nouveau = { ...base }, touches = [];
@@ -23906,13 +23906,13 @@ function PMRAgentApp() {
     }
     if (!fait) {
       setFixedCodeTimes((p) => (p.NAV3 || {}).start === "08:00" && (p.NAV3 || {}).end === "15:30" ? p : { ...p, NAV3: { ...p.NAV3 || {}, start: "08:00", end: "15:30" } });
-      setPlanMailVu((v) => ({ ...v, ref_jan27_v1: Date.now() }));
+      setPlanMailVu((v) => ({ ...v, ref_jan27_v2: Date.now() }));
       try {
-        localStorage.setItem("pmr_ref_jan27_v1", "1");
+        localStorage.setItem("pmr_ref_jan27_v2", "1");
       } catch (e) {
       }
     }
-    if (nb || !fait) setTimeout(() => setMajAuto({ quand: Date.UTC(2026, 11, 31, 17, 59), blocs: [{ mois: "janvier 2027", nb, pers: touches }], note: [manquants.length ? "Pas trouvés dans l'appli, à créer dans Profils : " + manquants.join(", ") : "", (() => {
+    if (nb || !fait) setTimeout(() => setMajAuto({ quand: Date.UTC(2026, 11, 31, 18, 22), blocs: [{ mois: "janvier 2027", nb, pers: touches }], note: [manquants.length ? "Pas trouvés dans l'appli, à créer dans Profils : " + manquants.join(", ") : "", (() => {
       const h = Object.keys(base).filter((n) => !out[n]);
       return h.length ? "Absents de votre Excel, laissés comme avant : " + h.join(", ") : "";
     })()].filter(Boolean) }), 400);
@@ -24024,7 +24024,7 @@ function PMRAgentApp() {
   }, [planBlocs]);
   useEffect(() => {
     const b = planMail.data && planMail.data["2027-01"], d = b && String(b.date || "").replace("T", " ");
-    if (roleReel !== "rds" || !b || !planMailVu.ref_jan27_v1 || !/^2026-12-31 1[3478]:/.test(d) || String(planMailVu["2027-0"]) === String(b.mail)) return;
+    if (roleReel !== "rds" || !b || !planMailVu.ref_jan27_v2 || !/^2026-12-31 1[3478]:/.test(d) || String(planMailVu["2027-0"]) === String(b.mail)) return;
     setPlanMailVu((p) => ({ ...p, "2027-0": b.mail }));
   }, [planMail.data, planMailVu, roleReel]);
   const ignorerPlanning = (b) => {
