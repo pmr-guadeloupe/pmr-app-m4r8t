@@ -4685,7 +4685,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.193";
+const AFFICHAGE_VERSION = "3.194";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -21075,7 +21075,7 @@ const etapesAvecSalle = (r) => {
 // Delai pour noter une heure manquante (regle JP du 31/12/2026), compte depuis l'heure ou l'autre case a ete touchee.
 // Arrivee : Fin notee, 10 min pour le Debut ; Debut note, 1h30 pour la Fin.
 // Depart : Debut note, 40 min pour la salle ; salle notee, 10 min pour le Debut ; Debut d'embarq. note : les 2 premieres cases
-// sont grisees tout de suite, 25 min pour la Fin ; Fin notee, 10 min pour le Debut d'embarq.
+// sont grisees tout de suite, 45 min pour la Fin ; Fin notee, 10 min pour le Debut d'embarq.
 function finCase(r, et, i) {
   if (et[i] || r.type === "STCR" || r.noShow || r.passageFacilite || r.volAnnule || r.debarque || r.removed) return null;
   const dep = r.kind === "departure", mn = 6e4, hm = r.heuresMotif || {};
@@ -21086,7 +21086,7 @@ function finCase(r, et, i) {
   if (i === 0) return tot(q[1] && q[1] + 10 * mn, q[2], q[3]);
   if (i === 1) return tot(q[0] && q[0] + 40 * mn, q[2], q[3]);
   // Les etapes suivantes ne sont jamais bloquees par les 2 premieres, meme vol parti (JP, 31/12)
-  return i === 3 ? q[2] && q[2] + 25 * mn : q[3] && q[3] + 10 * mn;
+  return i === 3 ? q[2] && q[2] + 45 * mn : q[3] && q[3] + 10 * mn;
 }
 function caseGrisee(r, et, i) {
   const f = finCase(r, et, i);
