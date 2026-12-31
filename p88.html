@@ -526,7 +526,7 @@ body[data-theme="degrade"] {
   button.pmr-fz-c, .pmr-fz-d button { cursor: pointer; }
   .pmr-fz-d { padding: 0; }
   .pmr-fz-d button { flex: 1 1 0; min-width: 0; height: 100%; border: none; background: none; color: inherit; font: inherit; padding: 0 3px; }
-  .pmr-fz-d button.pa { flex: 0 0 88px; }
+  .pmr-fz-d button.pa { flex: 1 1 0; }
   .pmr-fz-c.v, .pmr-fz-d.v { background: #FFE0B0 !important; color: #6B3700 !important; border: 2px dashed #D07B12 !important; }
 .pmr-fz-d i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #33475F; border: 1px solid #C3D3EA; font-style: normal; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
   .pmr-fz .n { background: var(--accent-vue, #174078); border-color: transparent; color: #fff; font-weight: 800; }
@@ -4662,7 +4662,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.189";
+const AFFICHAGE_VERSION = "3.190";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -13069,7 +13069,7 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
     const grisSeul = (txt) => E("button", { type: "button", className: "pmr-fz-c x", disabled: true, title: "Entré seul : le passager est déjà en salle d'embarquement" }, txt);
     const c1 = parSeul && !(bo ? m.hallAssignedAt != null : !wait) ? grisSeul("Accueil") : bo ? m.hallAssignedAt != null ? fait(0, "Accueil", m.hallAssignedAt) : cours || fini || m.salleAt ? act(manque("Accueil"), "v", () => vide(0), "Ajouter l'heure d'accueil") : act("Accueil", "n", () => maj({ hallAssignedAt: Date.now(), firstDoneAt: m.salleAt || null, entreSeul: false }), "Ajouter l'heure d'accueil") : wait ? act("Accueil", "n", () => seul ? maj({ entreSeul: false, status: "in_progress", agent: moi, assignedAt: Date.now() }) : rp.onPickup(m.id), "Prendre en charge à l'accueil") : fait(0, "Accueil", m.assignedAt);
     const noteSalle = (salon) => maj(m.hallAssignedAt != null ? { firstDoneAt: Date.now(), sallePar: { v: Date.now(), a: moi }, salon, entreSeul: false } : { salleAt: Date.now(), salleAgent: moi, salon, entreSeul: false });
-    const c2 = parSeul && !(bo ? salleT : m.salleAt) ? grisSeul("Salle / salon") : bo ? salleT ? fait(1, nomS, salleT, true) : duo({ txt: "Salle", title: "Ajouter l'heure d'arrivée en salle", fn: () => cours || fini ? vide(1, false) : noteSalle(false) }, { txt: "Salon", title: "Ajouter l'heure d'arrivée au salon", fn: () => cours || fini ? vide(1, true) : noteSalle(true) }, cours || fini ? "v" : "n") : cours ? duo({ txt: "Salle", title: "Passager amené en salle d'embarquement", fn: () => salleSalon(false) }, { txt: "Salon", title: "Passager amené au salon", fn: () => salleSalon(true) }, "n") : seul ? duo({ txt: "Salle", title: "Passager en salle d'embarquement", fn: () => noteSalle(false) }, { txt: "Salon", title: "Passager au salon", fn: () => noteSalle(true) }, "n") : rp.onSkipPhase ? m.conformity !== "C" ? act("Salle", "n", () => rp.onSkipPhase(m.id), "Le passager est déjà en salle d'embarquement : passer directement à l'embarquement") : duo({ txt: "Salle", title: "Passager entré seul, déjà en salle d'embarquement", fn: () => rp.onSkipPhase(m.id) }, { txt: "Salon", title: "Passager entré seul, déjà au salon", fn: () => rp.onSkipPhase(m.id, true) }, "n") : gris("Salle ou salon");
+    const c2 = parSeul && !(bo ? salleT : m.salleAt) ? grisSeul("Salle / salon") : bo ? salleT ? fait(1, nomS, salleT, true) : duo({ txt: "Salle", title: "Ajouter l'heure d'arrivée en salle", fn: () => cours || fini ? vide(1, false) : noteSalle(false) }, { txt: "Salon", title: "Ajouter l'heure d'arrivée au salon", fn: () => cours || fini ? vide(1, true) : noteSalle(true) }, cours || fini ? "v" : "n") : cours ? duo({ txt: "Salle", title: "Passager amené en salle d'embarquement", fn: () => salleSalon(false) }, { txt: "Salon", title: "Passager amené au salon", fn: () => salleSalon(true) }, "n") : seul ? duo({ txt: "Salle", title: "Passager en salle d'embarquement", fn: () => noteSalle(false) }, { txt: "Salon", title: "Passager au salon", fn: () => noteSalle(true) }, "n") : rp.onSkipPhase ? duo({ txt: "Salle", title: "Passager entré seul, déjà en salle d'embarquement", fn: () => rp.onSkipPhase(m.id) }, { txt: "Salon", title: "Passager entré seul, déjà au salon", fn: () => rp.onSkipPhase(m.id, true) }, "n") : gris("Salle ou salon");
     const depuisHall = () => ({ phase: "boarding", hallAssignedAt: cours ? m.assignedAt : m.hallAssignedAt != null ? m.hallAssignedAt : null, agentPrev: cours ? m.agent : m.agentPrev || null, agent: moi });
     const carteFaite = m.cardAt != null || bo && (cours || fini) && !direct;
     const c3 = carteFaite ? fait(2, "Embarq.", m.cardAt != null ? m.cardAt : m.assignedAt) : act(bo && fini ? manque("Embarq.") : "Embarq.", bo && fini ? "v" : "n", () => bo && wait || seul ? rp.onPickup(m.id) : bo && fini ? vide(2) : maj({ ...depuisHall(), status: "in_progress", assignedAt: Date.now() }), "Début d'embarquement : passage de la carte", verrou);
