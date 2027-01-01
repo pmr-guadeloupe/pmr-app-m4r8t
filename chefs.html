@@ -539,6 +539,12 @@ body[data-theme="degrade"] {
   .pmr-stat-e { display: flex; align-items: center; justify-content: center; gap: 5px; height: 27px; box-sizing: border-box; border-radius: 8px; color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
   .pmr-stat-n { margin-top: 2px; font-size: 12px; line-height: 1.2; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
   @media (max-width: 599px) { .pmr-stat { flex-basis: 100px; } .pmr-stat-e { font-size: 11.5px; } }
+  .pmr-idee-c { position: absolute; inset: 2px; z-index: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; background: #1E7F43; color: #fff; border: 2px solid #1E7F43; border-radius: 7px; font: 800 11.5px 'Space Grotesk', sans-serif; line-height: 1.05; cursor: pointer; white-space: nowrap; }
+  .pmr-idee-c small { font: 700 8.5px Inter, sans-serif; }
+  .pmr-idee-c.flash { animation: pmrIdee .5s ease-in-out 4; }
+  @keyframes pmrIdee { 50% { box-shadow: 0 0 0 5px #7FD6A0; } }
+  .pmr-idee-j { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+  .pmr-idee-j button { min-height: 36px; padding: 0 11px; border-radius: 999px; border: 1.5px solid #1E7F43; background: #1E7F4318; color: var(--pmr-vpris, #17673A); font: 800 13.5px Inter, sans-serif; cursor: pointer; }
   .pmr-chg { position: absolute; inset: 1px; border: 2.5px solid #E07A00; border-radius: 7px; pointer-events: none; z-index: 0; }
   .pmr-fz .n { background: var(--accent-vue, #174078); border-color: transparent; color: #fff; font-weight: 800; }
   body { --cat-WCHR: #1D5FA8; --cat-WCHS: #A84B00; --cat-WCHC: #B3202E; --cat-BLND: #6A3FC0; --cat-DEAF: #475569; --cat-DPNA: #0B6B5F; --cat-MAAS: #735600; --cat-STCR: #7A1040; }
@@ -4696,7 +4702,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.200";
+const AFFICHAGE_VERSION = "3.201";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -19772,6 +19778,12 @@ function chgMarque(p, j, label) {
   const m = moisDepuisLibelle(label), s = m && (window.__pmrSuivi || {})[m.year + "-" + m.month], v = s && s[p + "|" + j];
   return v != null ? React.createElement("span", { className: "pmr-chg", title: "Changée : était " + (v || "vide") }) : null;
 }
+function caseVerte(p, j, label) {
+  const m = moisDepuisLibelle(label), s = m && window.__pmrIdees, x = s && s.mk === m.year + "-" + m.month && s.o[p + "|" + j];
+  if (!x) return null;
+  const c = x.cells[0], z = /^R$/i.test(c.ap) ? "Repos" : c.ap, a = x.eff[0], b = x.eff[1];
+  return React.createElement("button", { type: "button", className: "pmr-idee-c", "data-idee": p + "|" + j, title: "Mettre " + z + " (était " + (c.av || "vide") + ")", onClick: () => s.poser(x) }, "→ " + z, React.createElement("small", null, a === b ? b + " pers." : a + "→" + b + " pers."));
+}
 const planH = (h) => {
   const m = Math.round(Math.abs(h) * 60), y = m % 60;
   return Math.floor(m / 60) + "h" + (y ? String(y).padStart(2, "0") : "");
@@ -19779,7 +19791,7 @@ const planH = (h) => {
 const planEcart = (e) => Math.abs(e) < 0.05 ? "0h" : (e > 0 ? "+" : "−") + planH(e);
 const planTravail = (c) => !!echPoste(c);
 // Bilan d'une ou plusieurs cases changees : heures, effectif, alertes, et idees d'ajustement (jamais appliquees seules)
-function bilanPlanning(plan, avant, mk, noms, agents, profils, choix) {
+function bilanPlanning(plan, avant, mk, noms, agents, profils, choix, mois) {
   const [y, m] = mk.split("-").map(Number), nb = new Date(y, m + 1, 0).getDate(), jour = (d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), ym = { year: y, month: m };
   const ref = {}, now = {};
   Object.keys(plan).forEach((p) => {
@@ -19805,27 +19817,35 @@ function bilanPlanning(plan, avant, mk, noms, agents, profils, choix) {
     return { p, d: Number(d), av: avant[k], ap: String((now[p] || {})[d] || "") };
   }).filter((x) => x.av !== x.ap).sort((a, b) => a.p.localeCompare(b.p) || a.d - b.d);
   const gens = [...new Set([...cases.map((x) => x.p), ...(choix || []).flatMap((c) => c.cells.map((x) => x.p))])].filter((p) => now[p]);
+  const cx = (pl, p, d) => {
+    if (d >= 1 && d <= nb) return pl[p][d];
+    const j = new Date(y, m, d);
+    // decembre 2026 et avant : planning fictif, jamais compte (JP, 31/12/2026)
+    if (j.getFullYear() < 2027) return void 0;
+    return (((mois || {})[j.getFullYear() + "-" + j.getMonth()] || {})[p] || {})[j.getDate()];
+  }, jx = (d) => echIso(new Date(y, m, d, 12));
   const trou = (pl, p, d) => {
-    const u = echBornes(jour(d), pl[p][d]), v = d < nb ? echBornes(jour(d + 1), pl[p][d + 1]) : null;
+    const u = echBornes(jx(d), cx(pl, p, d)), v = echBornes(jx(d + 1), cx(pl, p, d + 1));
     return u && v ? (v[0] - u[1]) / 36e5 : 99;
   };
   const serie = (pl, p, d) => {
     if (!planTravail(pl[p][d])) return 0;
     let a = d, b = d;
-    while (a > 1 && planTravail(pl[p][a - 1])) a--;
-    while (b < nb && planTravail(pl[p][b + 1])) b++;
+    while (a > -30 && planTravail(cx(pl, p, a - 1))) a--;
+    while (b < nb + 30 && planTravail(cx(pl, p, b + 1))) b++;
     return b - a + 1;
   };
   const we = (pl, p) => {
     for (let d = 1; d < nb; d++) if (new Date(y, m, d).getDay() === 6 && !planTravail(pl[p][d]) && !planTravail(pl[p][d + 1])) return true;
     return false;
   };
-  const court = (d) => echJour(jour(d), true);
+  const court = (d) => echJour(jour(d), true), courtX = (d) => echJour(jx(d), true);
   const personnes = gens.map((p) => {
     const al = [];
     let pire = 0, pireAv = 0;
-    for (let d = 1; d <= nb; d++) {
-      if (trou(apres, p, d) < 11 && trou(ref, p, d) >= 11) al.push("Moins de 11 h de repos entre le " + court(d) + " et le " + court(d + 1));
+    for (let d = 0; d <= nb; d++) {
+      if (trou(apres, p, d) < 11 && trou(ref, p, d) >= 11) al.push("Moins de 11 h de repos entre le " + courtX(d) + " et le " + courtX(d + 1));
+      if (!d) continue;
       pire = Math.max(pire, serie(apres, p, d));
       pireAv = Math.max(pireAv, serie(ref, p, d));
     }
@@ -19845,11 +19865,11 @@ function bilanPlanning(plan, avant, mk, noms, agents, profils, choix) {
   // --- idees
   const auj = echIso(new Date()), fixe = new Set(cases.map((x) => x.p + "|" + x.d)), idees = [], moy = Array.from({ length: nb }, (_, i) => effectif(now, i + 1));
   const ok = (pl, p, d) => {
-    const g = (k) => k < 1 || k > nb ? 99 : trou(pl, p, k);
+    const g = (k) => trou(pl, p, k);
     return g(d) >= 11 && g(d - 1) >= 11 && serie(pl, p, d) <= 5 && (we(pl, p) || !we(now, p));
   };
   const essai = (p, d, c) => ({ ...now, [p]: { ...now[p], [d]: c } });
-  const codes = [...new Set(noms.flatMap((p) => Object.values(now[p] || {})).map((c) => String(c || "").trim()))].filter((c) => echPoste(c) && !echSpecial(c));
+  const codes = [...new Set(noms.flatMap((p) => Object.values(now[p] || {})).map((c) => String(c || "").trim()))].filter((c) => /^(A|AA|B|BB|C)\d$/i.test(c) && echPoste(c) && !echSpecial(c));
   [...new Set(cases.map((x) => x.p))].forEach((p) => {
     const e = now[p] ? ecart(now, p) : null;
     if (e == null || Math.abs(e) < 0.3) return;
@@ -19877,7 +19897,7 @@ function bilanPlanning(plan, avant, mk, noms, agents, profils, choix) {
     const vus = {};
     l.sort((a, b) => a.note - b.note || a.cells[0].d - b.cells[0].d).forEach((x) => {
       const j = x.cells[0].d;
-      if (!vus[j] && Object.keys(vus).length < 4) {
+      if (!vus[j] && Object.keys(vus).length < 6) {
         vus[j] = 1;
         idees.push({ ...x, titre: echPrenom(p) + " : " + planEcart(e) + " à rattraper" });
       }
@@ -19906,44 +19926,78 @@ function bilanPlanning(plan, avant, mk, noms, agents, profils, choix) {
   });
   return { cases, personnes, jours, idees, court };
 }
-function SuiviPlanning({ suivi, mk, plannings, chefs, agents, profils, onGarder, onAnnuler, onAppliquer }) {
-  const [ouvert, setOuvert] = useState(false), [choix, setChoix] = useState([]);
+function SuiviPlanning({ suivi, mk, plannings, chefs, agents, profils, onGarder, onAnnuler, onPoser, onPlanning }) {
   const av = (suivi || {})[mk], plan = (plannings || {})[mk], E = React.createElement;
   const noms = [...chefs, ...agents], sig = JSON.stringify(av || {});
-  const base = useMemo(() => av && plan ? bilanPlanning(plan, av, mk, noms, agents, profils, []) : null, [sig, plan, mk]);
-  const pris = base ? base.idees.filter((x) => choix.includes(x.id)) : [];
-  const b = useMemo(() => base && pris.length ? bilanPlanning(plan, av, mk, noms, agents, profils, pris) : base, [base, choix.join(",")]);
-  useEffect(() => setChoix([]), [sig, mk]);
+  const base = useMemo(() => av && plan ? bilanPlanning(plan, av, mk, noms, agents, profils, [], plannings) : null, [sig, plan, mk, plannings]);
+  const poserRef = useRef(null), barre = useRef(null);
+  poserRef.current = onPoser;
+  // Les jours possibles sont montres en vert dans le planning lui-meme : il reste toujours visible (JP, 31/12/2026)
+  const cle = (x) => x.cells[0].p + "|" + x.cells[0].d;
+  useEffect(() => {
+    const o = {};
+    (base && base.cases.length ? base.idees : []).forEach((x) => {
+      if (!o[cle(x)]) o[cle(x)] = x;
+    });
+    window.__pmrIdees = { mk, o, poser: (x) => poserRef.current && poserRef.current(x) };
+    window.dispatchEvent(new CustomEvent("pmr-idees"));
+    return () => {
+      window.__pmrIdees = null;
+      window.dispatchEvent(new CustomEvent("pmr-idees"));
+    };
+  }, [base]);
+  const der = base && base.cases.length ? base.cases.map((x) => x.p + "|" + x.d + x.ap).join() : "";
+  useEffect(() => {
+    if (!der) return;
+    const t = setTimeout(() => {
+      const c = document.querySelector(".pmr-idee-c") || document.querySelector(".pmr-chg"), l = c && c.closest("tr"), b = barre.current;
+      if (!l || !b) return;
+      const m = l.getBoundingClientRect().bottom - b.getBoundingClientRect().top + 14;
+      if (m > 0) l.cells[0].scrollIntoView({ block: "center", inline: "nearest" });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [der, !onPlanning]);
   if (!base || !base.cases.length) return null;
-  const n = base.cases.length, sansAnnul = base.cases.some((x) => ABSENCE_HOURS_BY_BRACKET[x.ap]), lib = (c) => {
-    const p = echPoste(c);
-    return !c ? "vide" : /^R$/i.test(c) ? "Repos" : c + (p ? " (" + echHoraire(p) + ")" : "");
+  const n = base.cases.length, sansAnnul = base.cases.some((x) => ABSENCE_HOURS_BY_BRACKET[x.ap]);
+  const bt = (a, c, d) => ({ minHeight: 44, borderRadius: 10, border: d || "none", background: a, color: c, fontWeight: 800, fontSize: 14.5, padding: "0 16px", cursor: "pointer", fontFamily: "inherit" });
+  const al = [...new Set([...base.personnes.flatMap((x) => x.al.map((t) => echPrenom(x.p) + " : " + t)), ...base.jours.flatMap((x) => x.al.map((t) => x.l + " : " + t))])];
+  const aller = (x) => {
+    const c = document.querySelector('[data-idee="' + cle(x) + '"]');
+    if (!c) return;
+    // la colonne des noms reste fixe a gauche : la case est amenee au milieu de la partie visible
+    const l = c.closest("tr"), nomL = l.cells[0].getBoundingClientRect(), r = c.getBoundingClientRect(), b = barre.current ? barre.current.getBoundingClientRect().top : window.innerHeight;
+    let z = l.parentElement;
+    while (z && !(z.scrollWidth > z.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(z).overflowX))) z = z.parentElement;
+    if (z) {
+      const zr = z.getBoundingClientRect(), g = nomL.right + 2, w = Math.max(r.width, Math.min(zr.right, window.innerWidth) - g);
+      z.scrollLeft += r.left - (g + Math.max(4, (w - r.width) / 2));
+    }
+    if (r.bottom > b - 8 || r.top < 140) l.cells[0].scrollIntoView({ block: "center", inline: "nearest" });
+    c.classList.remove("flash");
+    void c.offsetWidth;
+    c.classList.add("flash");
   };
-  const bt = (a, c, d) => ({ minHeight: 46, borderRadius: 10, border: d || "none", background: a, color: c, fontWeight: 800, fontSize: 14.5, padding: "0 14px", cursor: "pointer", fontFamily: "inherit" });
-  const coul = (e) => e == null || Math.abs(e) < 0.3 ? "#1E7F43" : e > 0 ? "#1D5FC4" : "#C4242B";
-  const alertes = b.personnes.reduce((s, x) => s + x.al.length, 0) + b.jours.reduce((s, x) => s + x.al.length, 0);
-  const titre = (t) => E("div", { style: { fontWeight: 800, fontSize: 15, margin: "14px 0 6px" } }, t);
   const groupes = [];
   base.idees.forEach((x) => {
-    const g = groupes.find((k) => k.t === x.titre);
+    const k = x.cells[0].ap && /^(NAV|CE)/.test(x.cells[0].ap) && x.titre.indexOf("reprend") > 0 ? x.titre : x.p, g = groupes.find((y) => y.k === k);
     if (g) g.l.push(x);
-    else groupes.push({ t: x.titre, l: [x] });
+    else groupes.push({ k, poste: k === x.titre, l: [x] });
   });
-  const ligneAl = (l) => l.map((x, i) => E("div", { key: i, style: { color: "#A3161E", fontWeight: 700, fontSize: 13, marginTop: 2 } }, "⚠ " + x));
-  const fermer = () => setOuvert(false);
-  return E(React.Fragment, null, E("div", { className: "pmr-suivi", role: "status", style: { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 14, zIndex: 95, width: "min(94vw, 640px)", boxSizing: "border-box", background: "var(--bg-surface)", color: "var(--text-primary)", border: "2px solid #E07A00", borderRadius: 14, padding: "10px 12px", boxShadow: "0 6px 22px rgba(0,0,0,.35)", fontFamily: "'Inter', sans-serif" } }, E("div", { style: { fontWeight: 800, fontSize: 14.5 } }, n + " case" + (n > 1 ? "s changées" : " changée") + ". Rien d'autre n'a bougé."), E("div", { style: { fontSize: 13.5, lineHeight: 1.4, marginTop: 3 } }, base.cases.slice(0, 3).map((x) => E("div", { key: x.p + x.d }, echPrenom(x.p) + " · " + base.court(x.d) + " : ", E("b", null, x.av || "vide"), " → ", E("b", null, x.ap || "vide"))), n > 3 ? E("div", null, "+ " + (n - 3) + " autre" + (n > 4 ? "s" : "")) : null), E("div", { style: { display: "flex", flexWrap: "wrap", gap: "2px 14px", fontSize: 13.5, marginTop: 4 } }, base.personnes.slice(0, 4).map((x) => x.ap == null ? null : E("span", { key: x.p }, "Écart " + echDe(x.p) + " : ", E("b", { style: { color: coul(x.ap) } }, planEcart(x.ap)))), alertes ? E("b", { style: { color: "#A3161E" } }, "⚠ " + alertes + " alerte" + (alertes > 1 ? "s" : "")) : null), E("div", { style: { display: "flex", gap: 8, marginTop: 9, flexWrap: "wrap" } }, E("button", { type: "button", onClick: () => setOuvert(true), style: { ...bt("#174078", "#fff"), flex: "2 1 170px" } }, base.idees.length ? "Voir les ajustements proposés" : "Voir le détail"), E("button", { type: "button", onClick: onGarder, style: { ...bt("var(--bg-surface)", "var(--text-primary)", "1.5px solid var(--border-color)"), flex: "1 1 90px" } }, "Garder"), !sansAnnul && E("button", { type: "button", onClick: onAnnuler, style: { ...bt("var(--bg-surface)", "#A32D2D", "1.5px solid #A32D2D"), flex: "1 1 90px" } }, "Annuler"))), ouvert && ReactDOM.createPortal(E("div", { onClick: fermer, style: { position: "fixed", inset: 0, zIndex: 600, background: "rgba(0,0,0,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 10 } }, E("div", { className: "pmr-suivif", role: "dialog", "aria-label": "Modification du planning", onClick: (e) => e.stopPropagation(), style: { background: "var(--bg-surface)", color: "var(--text-primary)", borderRadius: 16, width: 620, maxWidth: "100%", maxHeight: "94vh", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "'Inter', sans-serif" } }, E("div", { style: { padding: "14px 16px 0", display: "flex", gap: 10 } }, E("b", { style: { fontSize: 20, flex: 1 } }, "Votre modification"), E("button", { type: "button", "aria-label": "Fermer", onClick: fermer, style: { background: "none", border: "none", color: "var(--text-secondary)", fontSize: 22, minWidth: 40, cursor: "pointer" } }, "✕")), E("div", { style: { overflowY: "auto", padding: "0 16px 12px" } }, base.cases.map((x) => E("div", { key: x.p + x.d, style: { fontSize: 15, marginTop: 6 } }, E("b", null, echPrenom(x.p)), " · " + base.court(x.d) + " : " + lib(x.av) + " → ", E("b", null, lib(x.ap)))), titre("Ce que ça change"), b.personnes.map((x) => E("div", { key: x.p, style: { borderTop: "1px solid var(--border-color)", padding: "6px 0", fontSize: 14.5 } }, E("b", null, echPrenom(x.p)), " : heures du mois par rapport au contrat ", planEcart(x.av || 0), " → ", E("b", { style: { color: coul(x.ap) } }, planEcart(x.ap || 0)), ligneAl(x.al))), b.jours.map((x) => E("div", { key: x.d, style: { borderTop: "1px solid var(--border-color)", padding: "6px 0", fontSize: 14.5 } }, E("b", null, x.l), " : " + x.av + " → " + x.ap + " personne" + (x.ap > 1 ? "s" : "") + " au travail", ligneAl(x.al))), groupes.length ? titre("Ajustements proposés") : null, groupes.length ? E("div", { style: { fontSize: 13, color: "var(--text-secondary)", marginBottom: 4 } }, "Cochez ce que vous voulez. Sans coche, rien ne bouge.") : null, groupes.map((g) => E("div", { key: g.t, style: { marginTop: 8 } }, E("div", { style: { fontWeight: 700, fontSize: 14, marginBottom: 4 } }, g.t), g.l.map((x) => {
-    const c = x.cells[0], ok = choix.includes(x.id);
-    return E("label", { key: x.id, className: "pmr-idee", style: { display: "flex", gap: 11, alignItems: "center", border: "1.5px solid " + (ok ? "#1E7F43" : "var(--border-color)"), background: ok ? "#1E7F4318" : "transparent", borderRadius: 11, padding: "9px 11px", marginBottom: 6, cursor: "pointer" } }, E("input", { type: "checkbox", checked: ok, onChange: () => setChoix((l) => ok ? l.filter((k) => k !== x.id) : [...l, x.id]), style: { width: 22, height: 22, flex: "none", accentColor: "#1E7F43" } }), E("span", { style: { minWidth: 0, fontSize: 14.5, lineHeight: 1.35 } }, E("b", null, echPrenom(x.p) + " · " + x.l), " : " + lib(c.av) + " → ", E("b", null, lib(c.ap)), E("span", { style: { display: "block", fontSize: 13, color: "var(--text-secondary)" } }, (x.reste == null ? "" : "Écart " + echDe(x.p) + " après : " + planEcart(x.reste) + " · ") + (x.eff[0] === x.eff[1] ? "effectif du jour inchangé (" + x.eff[0] + ")" : "effectif du jour : " + x.eff[0] + " → " + x.eff[1]))));
-  }))), !base.idees.length ? E("div", { style: { fontSize: 14, color: "var(--text-secondary)", marginTop: 12 } }, base.personnes.every((x) => x.ap == null || Math.abs(x.ap) < 0.3) ? "Les heures sont justes : aucun ajustement nécessaire." : "Aucun ajustement simple trouvé : à voir à la main.") : null), E("div", { style: { padding: 12, borderTop: "1px solid var(--border-color)", display: "flex", gap: 8, flexWrap: "wrap" } }, !sansAnnul && E("button", { type: "button", onClick: () => {
-    fermer();
-    onAnnuler();
-  }, style: { ...bt("var(--bg-surface)", "#A32D2D", "1.5px solid #A32D2D"), flex: "1 1 150px" } }, "Annuler ma modification"), E("button", { type: "button", onClick: () => {
-    fermer();
-    pris.length ? onAppliquer(pris) : onGarder();
-  }, style: { ...bt("#1E7F43", "#fff"), flex: "1.4 1 190px" } }, pris.length ? "Appliquer " + pris.length + " ajustement" + (pris.length > 1 ? "s" : "") : sansAnnul ? "Garder comme ça" : "Garder seulement ma modification")))), document.body));
+  const justes = base.personnes.filter((x) => x.ap != null && Math.abs(x.ap) < 0.3), reste = base.personnes.filter((x) => x.ap != null && Math.abs(x.ap) >= 0.3);
+  const court2 = (d) => base.court(d).replace(/ \S+$/, "");
+  return E("div", { ref: barre, className: "pmr-suivi", role: "status", style: { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 10, zIndex: 95, width: "min(96vw, 720px)", boxSizing: "border-box", background: "var(--bg-surface)", color: "var(--text-primary)", border: "2px solid " + (reste.length || al.length ? "#E07A00" : "#1E7F43"), borderRadius: 14, padding: "9px 12px", boxShadow: "0 6px 22px rgba(0,0,0,.35)", fontFamily: "'Inter', sans-serif" } }, reste.map((x) => {
+    const g = groupes.find((y) => y.k === x.p);
+    return E("div", { key: x.p, style: { fontSize: 14.5, lineHeight: 1.4, marginBottom: 4 } }, E("b", null, echPrenom(x.p) + " : ", E("span", { style: { color: x.ap > 0 ? "#1D5FC4" : "#C4242B" } }, planH(x.ap) + (x.ap > 0 ? " en trop" : " en moins"))), g && onPlanning ? "." : g ? E(React.Fragment, null, ". Touchez une case verte pour compenser.", E("div", { className: "pmr-idee-j" }, g.l.map((y, i) => E("button", { key: y.id, type: "button", onClick: () => aller(y), title: "Voir ce jour dans le planning" }, (i ? "" : "★ ") + court2(y.cells[0].d))))) : ". Aucun jour simple trouvé : à voir à la main.");
+  }), groupes.filter((g) => g.poste).map((g) => E("div", { key: g.k, style: { fontSize: 14.5, lineHeight: 1.4, marginBottom: 4 } }, E("b", null, g.k), onPlanning ? null : " Touchez une case verte.", !onPlanning && E("div", { className: "pmr-idee-j" }, g.l.map((y, i) => E("button", { key: y.id, type: "button", onClick: () => aller(y) }, (i ? "" : "★ ") + echPrenom(y.p)))))), !reste.length && justes.length ? E("div", { style: { fontSize: 14.5, fontWeight: 800, color: "var(--pmr-vpris, #1E7F43)", marginBottom: 4 } }, "✓ " + justes.map((x) => echPrenom(x.p)).join(", ") + " : heures justes") : null, al.slice(0, 3).map((t, i) => E("div", { key: i, style: { color: "#C4242B", fontWeight: 700, fontSize: 13.5, lineHeight: 1.35 } }, "⚠ " + t)), E("div", { style: { display: "flex", gap: 8, marginTop: 7, alignItems: "center", flexWrap: "wrap" } }, E("span", { style: { flex: "1 1 110px", fontSize: 13, color: "var(--text-secondary)", fontWeight: 700 } }, n + " case" + (n > 1 ? "s changées" : " changée")), onPlanning && E("button", { type: "button", className: "pmr-versplan", onClick: onPlanning, style: bt("var(--accent-vue, #174078)", "#fff") }, "Voir dans le planning"), !sansAnnul && E("button", { type: "button", onClick: onAnnuler, style: bt("var(--bg-surface)", "#A32D2D", "1.5px solid #A32D2D") }, n > 1 ? "Tout annuler" : "Annuler"), E("button", { type: "button", onClick: onGarder, style: bt("#1E7F43", "#fff") }, "Terminé")));
 }
 function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, onCellBlur, onRegenerate, onUndo, canUndo, readOnly, chefs, agents, canRegenerate, scheduledAbsenceDaysByPerson, restrictedView, renfortsPlan, pertesRefaire }) {
   const [justRegenerated, setJustRegenerated] = useState(false);
+  const [, setIdees] = useState(0);
+  useEffect(() => {
+    const f = () => setIdees((n) => n + 1);
+    window.addEventListener("pmr-idees", f);
+    return () => window.removeEventListener("pmr-idees", f);
+  }, []);
   const handleRegenerateClick = () => {
     const proceeded = onRegenerate();
     if (proceeded === false) return;
@@ -20028,7 +20082,7 @@ function PlanningView({ planning, monthDays, monthLabel, onChange, onCellFocus, 
         textAlign: "center",
         position: "relative",
         background: d.isWeekend ? "var(--bg-page)" : "transparent"
-      } }, echMarque(person, d.day, value, monthLabel), !readOnly && chgMarque(person, d.day, monthLabel), readOnly ? /* @__PURE__ */ React.createElement("div", { title: parsed ? parsed.label : "Code non reconnu", style: {
+      } }, echMarque(person, d.day, value, monthLabel), !readOnly && chgMarque(person, d.day, monthLabel), !readOnly && caseVerte(person, d.day, monthLabel), readOnly ? /* @__PURE__ */ React.createElement("div", { title: parsed ? parsed.label : "Code non reconnu", style: {
         background: isRealWeekendRest ? "#F5C54230" : color + "1E",
         color: isRealWeekendRest ? "#B8860B" : color,
         border: `${isRealWeekendRest ? 2 : isScheduledAbsence ? 2 : 1}px solid ${isRealWeekendRest ? "#F5C542" : parsed ? color + (isScheduledAbsence ? "" : "40") : "#E0546B"}`,
@@ -26429,16 +26483,14 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
       return { ...p, [moisSuivi]: n };
     });
     oublierSuivi(moisSuivi);
-  }, onAppliquer: (l) => {
+  }, onPlanning: rdsTab === "absences" ? () => {
+    setSelectedMonthKey(moisSuivi);
+    setRdsTab("planning");
+  } : null, onPoser: (x) => {
+    const c = x.cells[0];
     pushPlanningHistory(moisSuivi);
-    setPlannings((p) => {
-      const n = { ...p[moisSuivi] };
-      l.forEach((x) => x.cells.forEach((c) => {
-        n[c.p] = { ...n[c.p], [c.d]: c.ap };
-      }));
-      return { ...p, [moisSuivi]: n };
-    });
-    oublierSuivi(moisSuivi);
+    setPlannings((p) => ({ ...p, [moisSuivi]: { ...p[moisSuivi], [c.p]: { ...p[moisSuivi][c.p], [c.d]: c.ap } } }));
+    setSuiviPlan((s) => ({ ...s || {}, [moisSuivi]: { [c.p + "|" + c.d]: c.av, ...(s || {})[moisSuivi] || {} } }));
   } }), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), rdsTab === "team" && /* @__PURE__ */ React.createElement(TeamPickupsTab, { requests, onUndo: handleSmartUndo, choisir: true, effectif: effectifEquipe }), rdsTab === "stcr" && /* @__PURE__ */ React.createElement(StcrRecapTab, { requests }), rdsTab === "phmr" && /* @__PURE__ */ React.createElement(PhmrExportTab, { requests, pointage: { plannings, activeChefs }, titulaire: rdsTitulaire, noms: [.../* @__PURE__ */ new Set([...USERS.filter((u) => u.role === "rds").map((u) => u.name), ...activeChefs, ...activeAgents])], onReprise: (recs) => {
       setRequests((rs) => {
         const ids = new Set(rs.map((r) => r.id));
