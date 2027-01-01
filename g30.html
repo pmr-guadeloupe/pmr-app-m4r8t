@@ -1369,7 +1369,9 @@ function ecrireTrace(nom, l) {
   } catch (e) {
   }
 }
-const fichKey = (r) => [r.passenger, r.flight, r.kind, new Date(r.time).toDateString()].join("|");
+const fichNat = (r) => [r.passenger, r.flight, r.kind, new Date(r.time).toDateString()].join("|");
+// PMR renomme dans l'appli : cleMail garde le nom du mail, sinon le robot recree l'ancien nom
+const fichKey = (r) => r.cleMail || fichNat(r);
 function normaliserType(t) {
   const c = String(t || "").trim().toUpperCase();
   if (c === "WCHC") return "WCHC-INT";
@@ -1436,7 +1438,7 @@ function nomsProches(a, b) {
   return sa.length >= 6 && sb.length >= 6 && _dist1(sa, sb);
 }
 function fusionGoogle(gardees, added) {
-  const keys = new Set(gardees.map(fichKey));
+  const keys = new Set([...gardees.map(fichKey), ...gardees.filter((r) => r.cleMail).map(fichNat)]);
   const pris = /* @__PURE__ */ new Set();
   const maj = /* @__PURE__ */ new Map();
   const news = [];
@@ -1492,9 +1494,9 @@ function majHeuresGoogle(rs, added) {
     _clesVues.add(k);
     return true;
   });
-  return _sansDoublon.filter((r) => !(added.length && String(r.id).startsWith("PMR-GOO-") && r.status === "waiting" && r.time >= debutAuj.getTime() && !parCle.has(fichKey(r)))).map((r) => {
+  return _sansDoublon.filter((r) => !(added.length && String(r.id).startsWith("PMR-GOO-") && r.status === "waiting" && r.time >= debutAuj.getTime() && !parCle.has(fichKey(r)) && !(r.cleMail && parCle.has(fichNat(r))))).map((r) => {
     if (!String(r.id).startsWith("PMR-GOO-")) return r;
-    const n = parCle.get(fichKey(r));
+    const n = parCle.get(fichKey(r)) || (r.cleMail ? parCle.get(fichNat(r)) : void 0);
     if (!n) return r;
     const maj = {};
     if (n.conformity && n.conformity !== r.conformity) maj.conformity = n.conformity;
@@ -4737,7 +4739,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.205";
+const AFFICHAGE_VERSION = "3.206";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -13124,7 +13126,7 @@ function MissionLigne({ m, rp, ouvert, onToggle }) {
   const hall = dep && m.phase !== "boarding" && !stcr;
   const who = typeof window !== "undefined" && window.__pmrWho || {};
   const pfB = !!m.passageFacilite && !m.noShow;
-  const verrou = pfB || !!rp.nonProg && !(m.kind === "arrival" && who.nom && m.agent === who.nom);
+  const verrou = pfB || !!rp.nonProg && !(m.kind === "departure" && m.entreSeul) && !(m.kind === "arrival" && who.nom && m.agent === who.nom);
   const MSG_NP = pfB ? "PF effectué : il faut l'annuler pour pouvoir agir" : "Vous n'êtes pas programmé sur ce vol";
   const bouton = (txt, col, fn, title, contour, offP) => /* @__PURE__ */ React.createElement("button", { disabled: ro || !!offP, title: offP ? MSG_NP : title, onClick: fn, style: contour ? { background: "var(--bg-surface)", color: ro || offP ? "var(--text-muted)" : col, border: "1.5px solid " + (ro || offP ? "var(--border-color)" : col), borderRadius: 9, padding: "5px 10px", fontWeight: 700, fontSize: 12.5, cursor: ro || offP ? "default" : "pointer", whiteSpace: "nowrap" } : { background: ro || offP ? "var(--border-color)" : col, color: "#fff", border: "none", borderRadius: 9, padding: "6px 10px", fontWeight: 800, fontSize: 12.5, cursor: ro || offP ? "default" : "pointer", whiteSpace: "nowrap" } }, txt);
   const salleSalon = (salon) => {
@@ -21173,6 +21175,34 @@ function lireSession() {
   }
   return null;
 }
+const TOUCHER_LS = "pmr_toucher_v1";
+function noterToucher() {
+  try {
+    localStorage.setItem(TOUCHER_LS, String(Date.now()));
+  } catch (e) {
+  }
+}
+// mot de passe redemande : nouvelle journee (4 h du matin) pour tous, 1 h sans toucher pour les sessions RDS et Milena
+function sessionOubliee(x) {
+  let t = 0;
+  try {
+    t = Number(localStorage.getItem(TOUCHER_LS)) || 0;
+  } catch (e) {
+  }
+  if (!x || !t) return false;
+  const jour = (m) => new Date(m - 4 * 36e5).toDateString(), repos = Date.now() - t;
+  if (repos > 2 * 36e5 && jour(t) !== jour(Date.now())) return true;
+  return (x.role === "rds" || /do brito|turlas/i.test(String(x.nom || ""))) && repos > 36e5;
+}
+function sessionDepart() {
+  const x = lireSession();
+  if (x && sessionOubliee(x)) {
+    ecrireSession(null);
+    return null;
+  }
+  if (x) noterToucher();
+  return x;
+}
 function ecrireSession(x) {
   try {
     if (x) localStorage.setItem(SESSION_LS, JSON.stringify(x));
@@ -23951,7 +23981,7 @@ function PMRAgentApp() {
   };
   const [passwords, setPasswords] = useState(() => loadPersistentBackup()?.passwords || {});
   const getPasswordFor = (name) => passwords[name] || "123456";
-  const [session, setSession] = useState(() => VERSION_GENERALE ? lireSession() : null);
+  const [session, setSession] = useState(() => VERSION_GENERALE ? sessionDepart() : null);
   const [authenticatedAs, setAuthenticatedAs] = useState(() => session ? session.nom : VERSION_GENERALE ? "" : "@@N0@@");
   const [showChangePassword, setShowChangePassword] = useState(false);
   const handleChangeOwnPassword = async (currentAttempt, newPassword) => {
@@ -24003,6 +24033,7 @@ function PMRAgentApp() {
     }
     if (!r || !r.ok) return r && r.erreur || "Connexion impossible.";
     const ns = sessionDepuis(r);
+    noterToucher();
     ecrireSession(ns);
     setSession(ns);
     setAuthenticatedAs(r.nom);
@@ -24010,7 +24041,36 @@ function PMRAgentApp() {
     return true;
   };
   useEffect(() => {
-    if (!session || SANS_MOT_DE_PASSE) return;
+    if (!session) return;
+    let dern = 0;
+    const voir = () => {
+      if (document.visibilityState === "hidden" || !sessionOubliee(session)) return false;
+      deconnexion("auto");
+      return true;
+    };
+    const touche = (e) => {
+      if (voir()) {
+        e.preventDefault && e.cancelable && e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (Date.now() - dern > 2e4) {
+        dern = Date.now();
+        noterToucher();
+      }
+    };
+    const evs = ["pointerdown", "keydown"];
+    evs.forEach((e) => window.addEventListener(e, touche, true));
+    document.addEventListener("visibilitychange", voir);
+    const id = setInterval(voir, 3e4);
+    return () => {
+      clearInterval(id);
+      evs.forEach((e) => window.removeEventListener(e, touche, true));
+      document.removeEventListener("visibilitychange", voir);
+    };
+  }, [session && session.cle]);
+  useEffect(() => {
+    if (!session) return;
     let stop = false;
     const verifie = async () => {
       if (session.expire <= Date.now()) {
@@ -25398,7 +25458,7 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     const prog = (flightAgentOverrides && flightAgentOverrides[`${r.flight}-${r.kind}`] || []).includes(currentAgent);
     if (prog) return false;
     if (r.kind === "arrival") return r.agent !== currentAgent;
-    return etape === "embarq";
+    return etape === "embarq" && !r.entreSeul;
   };
   const handlePickup = (id) => setRequests((rs) => rs.map((r0) => r0.id === id ? seulEmbarq(r0) : r0).map((r) => r.id === id && !bloqueAgent(r, r.phase === "boarding" ? "embarq" : "hall") ? { ...r, status: "in_progress", agent: currentAgent, assignedAt: Date.now() } : r));
   const handleFinish = (id) => setRequests(
@@ -25491,6 +25551,10 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
   );
   const handleEditMission = (id, changes) => {
     if (changes && changes.status === "waiting" && ((requests.find((r) => r.id === id) || {}).equipe || []).length) changes = { ...changes, equipe: [], agent2: null };
+    if (changes && changes.passenger) {
+      const x = requests.find((r) => r.id === id);
+      if (x && /^PMR-(GOO|IMP)-/.test(String(x.id)) && !x.cleMail && changes.passenger !== x.passenger) changes = { ...changes, cleMail: fichNat(x) };
+    }
     if (changes && changes.removed === true) {
       const x = requests.find((r) => r.id === id);
       if (x) noterHisto("SUP", [x]);
@@ -27181,6 +27245,25 @@ root.render(/* @__PURE__ */ React.createElement(ErreurBarriere, null, /* @__PURE
   }
   t=t.replace(/@@N(\d+)@@/g,function(a,i){var v=mp&&mp[i]!=null?String(mp[i]):"Agent "+i;return v.replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/'/g,"\\'");});
   var sc=document.createElement("script"); sc.text=t; document.body.appendChild(sc);
+})();
+</script>
+<script>
+(function(){
+  var page=Date.parse(document.lastModified), t=Date.now();
+  ["pointerdown","keydown","touchstart","scroll"].forEach(function(e){window.addEventListener(e,function(){t=Date.now();},{capture:true,passive:true});});
+  function voir(){
+    if(!page||!/^http/.test(location.protocol)||navigator.onLine===false)return;
+    fetch(location.pathname,{method:"HEAD",cache:"no-store"}).then(function(r){
+      var h=r.ok?Date.parse(r.headers.get("last-modified")||""):0;
+      if(!h||h-page<2000)return;
+      var a=document.activeElement, ecrit=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+      if(Date.now()-t<3*6e4||ecrit)return;
+      var k="pmr_maj_"+h;
+      try{if(Date.now()-Number(sessionStorage.getItem(k)||0)<30*6e4)return;sessionStorage.setItem(k,String(Date.now()));}catch(e){return;}
+      location.reload();
+    }).catch(function(){});
+  }
+  setInterval(voir,5*6e4); setTimeout(voir,3.2*6e4);
 })();
 </script>
 </body>
