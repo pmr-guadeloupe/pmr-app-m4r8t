@@ -4702,7 +4702,7 @@ function smoothFinalCoverage(planning, agents, days, weekendWindows, mandatoryWe
   }
 }
 const APP_BUILD_VERSION = 65;
-const AFFICHAGE_VERSION = "3.201";
+const AFFICHAGE_VERSION = "3.202";
 const PLANNING_ALGORITHM_VERSION = 103;
 function enforceRestAfterMaxStreak(planning, people, days, maxConsecutive, absenceProtectedDays, navProtectedRestDays, contractHours, chefs) {
   const isAbsenceCode = (code) => /^(CP|AM|AT|AUT|CH|CM)\d/.test(code || "") || code === "D";
@@ -5647,11 +5647,99 @@ function microAdjustSingleDay(planning, agents, days, contractHours, adjustedTar
     }
   });
 }
+// Navette (regle JP, 31/12/2026 21h13) : Willy d'abord, puis Pascal, puis Jean-Andre, puis Kevin Plantier. Personne d'autre.
+const NAV_ORDRE = ["@@N2@@", "@@N10@@", "@@N7@@", "@@N8@@"];
+function navTitulaires(agents) {
+  return agents.includes(NAV_ORDRE[0]) ? NAV_ORDRE.filter((n) => agents.includes(n)) : null;
+}
+// Derniere verification du mois cree : navette aux bonnes personnes, et raccord avec la fin du mois d'avant (5 jours de suite maximum, 11 h de repos)
+function finirMois(planning, year, month, chefs, agents, contractHours, absencesByPerson, prev, prevDays) {
+  const days = getMonthDays(year, month), nb = days.length, pv = year === 2027 && month === 0 ? null : prev, np = pv && prevDays ? prevDays.length : 0;
+  const tier = (p) => ({ 140: "A8", 151.67: "A8", 130: "AA6", 121.33: "AA5", 100: "BB3", 80: "BB1" })[contractHours[p]] || "A7";
+  const abs = (p, d) => ((absencesByPerson || {})[p] || []).some((e) => e.day === d);
+  const lire = (r, p, d) => d >= 1 ? d > nb ? "R" : r[d] : np && pv[p] ? pv[p][np + d] : "R";
+  const trav = (c) => !!c && c !== "R" && c !== "D" && !/^(CP|AM|AT|AUT|CH|CM)\d/.test(c) && !!parseShiftCode(c);
+  const mn = (t) => Number(String(t).split(/[:h]/)[0]) * 60 + Number(String(t).split(/[:h]/)[1] || 0);
+  const repos = (a, b) => {
+    const u = parseShiftCode(a), v = parseShiftCode(b);
+    return u && v && u.start && v.start && trav(a) && trav(b) ? 24 - (mn(u.start) / 60 + u.hours) + mn(v.start) / 60 : 99;
+  };
+  const we = (r) => days.some((d) => d.day < nb && new Date(year, month, d.day).getDay() === 6 && !trav(r[d.day]) && !trav(r[d.day + 1]));
+  // nombre de fautes d'une personne
+  const fautes = (r, p) => {
+    let n = we(r) ? 0 : 3, s = 0;
+    for (let d = -6; d <= nb; d++) {
+      s = trav(lire(r, p, d)) ? s + 1 : 0;
+      if (s > 5 && d >= 1) n += 2;
+      if (d >= 0 && d < nb && repos(lire(r, p, d), lire(r, p, d + 1)) < 11) n += 2;
+    }
+    return n;
+  };
+  const simple = (c) => /^(AA|BB|A|B)\d$/.test(c || "");
+  const tit = navTitulaires(agents);
+  if (tit) {
+    [...chefs, ...agents].forEach((p) => {
+      if (tit.includes(p) || !planning[p]) return;
+      days.forEach((d) => {
+        if (planning[p][d.day] === "NAV" || planning[p][d.day] === "NAV2") planning[p][d.day] = tier(p);
+      });
+    });
+    days.forEach((d) => {
+      const j = d.day, ont = tit.filter((p) => /^NAV2?$/.test(planning[p][j] || ""));
+      ont.slice(1).forEach((p) => {
+        planning[p][j] = tier(p);
+      });
+      if (ont.length) return;
+      for (const p of tit) {
+        const c = planning[p][j];
+        if (abs(p, j) || c !== "R" && !simple(c) && c !== "C8") continue;
+        const r = { ...planning[p], [j]: "NAV" };
+        if (fautes(r, p) > fautes(planning[p], p)) continue;
+        planning[p][j] = "NAV";
+        break;
+      }
+    });
+  }
+  // Willy : navette seulement (NAV, ou NAV2 pour arriver a ses heures)
+  if (tit) {
+    const w = tit[0], h = () => days.reduce((n, d) => n + ((parseShiftCode(planning[w][d.day]) || {}).hours || 0), 0), cible = contractHours[w] || 140;
+    const nu = days.some((d) => abs(w, d.day));
+    days.forEach((d) => {
+      if (simple(planning[w][d.day]) || /^C[89]$/.test(planning[w][d.day] || "")) planning[w][d.day] = "R";
+    });
+    const pas = parseShiftCode("NAV2").hours - parseShiftCode("NAV").hours, l = days.filter((d) => planning[w][d.day] === "NAV").map((d) => d.day);
+    const n = nu ? 0 : Math.max(0, Math.min(l.length, Math.round((cible - h()) / pas)));
+    for (let i = 0; i < n; i++) planning[w][l[Math.floor((i + 0.5) * l.length / n)]] = "NAV2";
+  }
+  const eff = (d) => [...chefs, ...agents].filter((p) => planning[p] && trav(planning[p][d])).length;
+  agents.forEach((p) => {
+    if (!planning[p]) return;
+    let garde = 0;
+    while (garde++ < 6) {
+      const f0 = fautes(planning[p], p);
+      if (!f0) return;
+      let mieux = null;
+      for (let a = 1; a <= nb; a++) {
+        if (!simple(planning[p][a]) || abs(p, a)) continue;
+        for (let b = 1; b <= nb; b++) {
+          if (planning[p][b] !== "R" || abs(p, b)) continue;
+          const r = { ...planning[p], [a]: "R", [b]: planning[p][a] }, f = fautes(r, p);
+          if (f >= f0) continue;
+          const note = f * 100 + Math.abs(a - b) + Math.max(0, eff(b) - eff(a) + 1) * 4;
+          if (!mieux || note < mieux.note) mieux = { note, r };
+        }
+      }
+      if (!mieux) return;
+      planning[p] = mieux.r;
+    }
+  });
+  return planning;
+}
 function generateMonthlyPlanning(year, month, chefs, agents, profiles, absencesByPerson, previousMonthPlanning, previousMonthDays) {
   [chefs, agents] = repartirTitres(chefs, agents, year, month);
   const contractHours = heuresContratMois(typeof CONTRACT_HOURS !== "undefined" && CONTRACT_HOURS ? CONTRACT_HOURS : BASE_CONTRACT_HOURS, year, month);
   const res = buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, null);
-  return res.planning;
+  return finirMois(res.planning, year, month, chefs, agents, contractHours, absencesByPerson, previousMonthPlanning, previousMonthDays);
 }
 function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson, contractHours, previousMonthPlanning, previousMonthDays, stopAfterStep) {
   if (profiles) {
@@ -6104,7 +6192,8 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     }
     return !allAbsent;
   });
-  const navRotationPool = navEligible.slice(0, 3);
+  const navFixes = navTitulaires(agents);
+  const navRotationPool = navFixes && ["@@N10@@", "@@N7@@"].every((n) => navFixes.includes(n)) ? navFixes.filter((n) => n !== "@@N8@@") : navEligible.slice(0, 3);
   __safeNavRotationPool = navRotationPool;
   const NAV_CYCLE_3 = ["NAV", "NAV", "PM", "PM", "R", "R"];
   const NAV_SEULEMENT = ["@@N2@@"];
@@ -6116,6 +6205,39 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
   const __viator = __autresSeul.find((a) => a === "@@N10@@") || __autresSeul[1];
   const __cycleSeul = (agent) => agent === navSeul ? NAV_CYCLE_SEUL : agent === __viator ? NAV_CYCLE_AUTRE_2 : NAV_CYCLE_AUTRE_1;
   const NAV_CYCLE_2 = ["NAV", "NAV", "NAV", "PM", "R", "R"];
+  const navDec = (() => {
+    if (!navSeul || !navFixes || !__viator) return 0;
+    const pv = year === 2027 && month === 0 ? null : previousMonthPlanning, pj = previousMonthDays || [];
+    const travaille = (c) => !!c && c !== "R" && c !== "D" && !/^(CP|AM|AT|AUT|CH|CM)\d/.test(c);
+    const queue = (n) => {
+      let k = 0;
+      for (let i = pj.length - 1; i >= 0 && pv && pv[n] && travaille(pv[n][pj[i].day]); i--) k++;
+      return k;
+    };
+    const tard = (n) => pv && pv[n] && pj.length && travaille(pv[n][pj[pj.length - 1].day]) && !/^(NAV|CE1)/.test(pv[n][pj[pj.length - 1].day]);
+    let best = 0, note = Infinity;
+    for (let k = 0; k < 6; k++) {
+      let x = k * 0.01;
+      [[navSeul, NAV_CYCLE_SEUL], [__viator, NAV_CYCLE_AUTRE_2]].forEach(([n, cy]) => {
+        const a = (i) => isAbsent(n, days[i].day) ? "R" : cy[(i + k) % 6];
+        let s = queue(n), i = 0;
+        while (i < days.length && a(i) !== "R") {
+          s++;
+          i++;
+        }
+        if (i > 0 && s > 5) x += 20;
+        if (tard(n) && a(0) === "NAV") x += 20;
+        if (!days.some((d, j) => j + 1 < days.length && new Date(year, month, d.day).getDay() === 6 && a(j) === "R" && a(j + 1) === "R")) x += 10;
+      });
+      const h = 7 * days.filter((d, i) => !isAbsent(navSeul, d.day) && NAV_CYCLE_SEUL[(i + k) % 6] === "NAV").length;
+      x += Math.abs(h - (contractHours[navSeul] || 140)) * 0.1;
+      if (x < note) {
+        note = x;
+        best = k;
+      }
+    }
+    return best;
+  })();
   const navPatternLockedDays = {};
   navRotationPool.forEach((a) => {
     navPatternLockedDays[a] = /* @__PURE__ */ new Set();
@@ -6126,7 +6248,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
       const __cycle = navSeul ? __cycleSeul(agent) : NAV_CYCLE_3;
       days.forEach((d, i) => {
         if (isLocked(agent, d.day)) return;
-        const step = navSeul ? __cycle[i % __cycle.length] : NAV_CYCLE_3[(i + offset) % NAV_CYCLE_3.length];
+        const step = navSeul ? __cycle[(i + navDec) % __cycle.length] : NAV_CYCLE_3[(i + offset) % NAV_CYCLE_3.length];
         if (step === "NAV") planning[agent][d.day] = "NAV";
         else if (step === "R") planning[agent][d.day] = "R";
         navPatternLockedDays[agent].add(d.day);
@@ -6135,11 +6257,11 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     if (navSeul && __viator) {
       const __secours = [__autresSeul.find((a) => a !== __viator), agents.find((a) => a === "@@N8@@")].filter(Boolean);
       days.forEach((d, i) => {
-        if (NAV_CYCLE_AUTRE_2[i % 6] !== "NAV" || !isAbsent(__viator, d.day)) return;
+        if (NAV_CYCLE_AUTRE_2[(i + navDec) % 6] !== "NAV" || !isAbsent(__viator, d.day)) return;
         for (const q of __secours) {
           if (isAbsent(q, d.day)) continue;
           const cyc = navRotationPool.includes(q) ? __cycleSeul(q) : null;
-          const prevPm = cyc ? i > 0 && cyc[(i - 1) % 6] === "PM" && planning[q][days[i - 1].day] !== "NAV" : false;
+          const prevPm = cyc ? i > 0 && cyc[(i - 1 + navDec) % 6] === "PM" && planning[q][days[i - 1].day] !== "NAV" : false;
           if (prevPm) continue;
           planning[q][d.day] = "NAV";
           if (!navPatternLockedDays[q]) navPatternLockedDays[q] = /* @__PURE__ */ new Set();
@@ -6217,7 +6339,7 @@ function buildPlanningRDS(year, month, chefs, agents, profiles, absencesByPerson
     const tierCode = FIXED_TIER_CODE[target] || "A8";
     days.forEach((d, i) => {
       if (isAbsent(agent, d.day)) return;
-      const step = navSeul ? __cycleSeul(agent)[i % 6] : cycle[(i + offset) % cycle.length];
+      const step = navSeul ? __cycleSeul(agent)[(i + navDec) % 6] : cycle[(i + offset) % cycle.length];
       if (step === "PM" && !(navSeul && planning[agent][d.day] === "NAV")) planning[agent][d.day] = tierCode;
     });
   });
@@ -19782,7 +19904,7 @@ function caseVerte(p, j, label) {
   const m = moisDepuisLibelle(label), s = m && window.__pmrIdees, x = s && s.mk === m.year + "-" + m.month && s.o[p + "|" + j];
   if (!x) return null;
   const c = x.cells[0], z = /^R$/i.test(c.ap) ? "Repos" : c.ap, a = x.eff[0], b = x.eff[1];
-  return React.createElement("button", { type: "button", className: "pmr-idee-c", "data-idee": p + "|" + j, title: "Mettre " + z + " (était " + (c.av || "vide") + ")", onClick: () => s.poser(x) }, "→ " + z, React.createElement("small", null, a === b ? b + " pers." : a + "→" + b + " pers."));
+  return React.createElement("button", { type: "button", className: "pmr-idee-c", "data-idee": p + "|" + j, title: "Mettre " + z + " (était " + (c.av || "vide") + ")", onClick: () => s.poser(x) }, "→ " + z, React.createElement("small", null, x.avec || (a === b ? b + " pers." : a + "→" + b + " pers.")));
 }
 const planH = (h) => {
   const m = Math.round(Math.abs(h) * 60), y = m % 60;
@@ -19873,9 +19995,29 @@ function bilanPlanning(plan, avant, mk, noms, agents, profils, choix, mois) {
   [...new Set(cases.map((x) => x.p))].forEach((p) => {
     const e = now[p] ? ecart(now, p) : null;
     if (e == null || Math.abs(e) < 0.3) return;
-    const l = [];
+    const l = [], tn = navTitulaires(agents), navette = tn && p === tn[0];
     for (let d = 1; d <= nb; d++) {
       const c = String(now[p][d] || "").trim(), q = echPoste(c);
+      // Willy ne fait que la navette : il echange le jour avec Pascal, sinon Jean-Andre, sinon Kevin
+      if (navette) {
+        if (jour(d) <= auj || fixe.has(p + "|" + d)) continue;
+        const z = echPoste("NAV"), code = (x) => String((now[x] || {})[d] || "").trim();
+        for (const x of tn.slice(1)) {
+          const cx2 = code(x), qx = echPoste(cx2);
+          if (!now[x] || fixe.has(x + "|" + d)) continue;
+          let cells = null, h = 0;
+          if (e < 0 && /^R$/i.test(c) && cx2 === "NAV") cells = [{ p, d, av: c, ap: "NAV" }, { p: x, d, av: cx2, ap: "A8" }], h = z.hours;
+          else if (e > 0 && c === "NAV" && (/^R$/i.test(cx2) || qx && !echSpecial(cx2))) cells = [{ p, d, av: c, ap: "R" }, { p: x, d, av: cx2, ap: "NAV" }], h = -z.hours;
+          if (!cells) continue;
+          const pl = { ...now };
+          cells.forEach((k) => pl[k.p] = { ...pl[k.p], [d]: k.ap });
+          const reste = Math.round((e + h) * 100) / 100;
+          if (Math.abs(reste) > Math.abs(e) - 0.4 || !ok(pl, p, d) || !ok(pl, x, d)) continue;
+          l.push({ id: p + "|" + d + "|NAV", p, reste, note: Math.abs(reste) * 10 + tn.indexOf(x) * 3, cells, eff: [moy[d - 1], effectif(pl, d)], avec: echPrenom(x) + " " + cells[1].ap, l: court(d) });
+          break;
+        }
+        continue;
+      }
       if (jour(d) <= auj || fixe.has(p + "|" + d) || echSpecial(c)) continue;
       const pose = (ap, h) => {
         const pl = essai(p, d, ap), reste = Math.round((e - (q ? q.hours : 0) + h) * 100) / 100;
@@ -19914,11 +20056,11 @@ function bilanPlanning(plan, avant, mk, noms, agents, profils, choix, mois) {
       noms.forEach((p) => {
         const f = (profils || {})[p] || {}, act = String((now[p] || {})[j.d] || "").trim(), q = echPoste(act);
         if (!now[p] || fixe.has(p + "|" + j.d) || echSpecial(act) || !q && !/^R$/i.test(act)) return;
-        if (/^NAV/.test(c) ? !agents.includes(p) || f.canWorkMorning === false : agents.includes(p) && !(matin ? f.canSubstituteChefMorning : f.canSubstituteChefAfternoon)) return;
+        if (/^NAV/.test(c) ? !agents.includes(p) || (/^NAV2?$/.test(c) && navTitulaires(agents) ? !navTitulaires(agents).includes(p) : f.canWorkMorning === false) : agents.includes(p) && !(matin ? f.canSubstituteChefMorning : f.canSubstituteChefAfternoon)) return;
         const pl = essai(p, j.d, c);
         if (!ok(pl, p, j.d)) return;
         const e = ecart(pl, p);
-        l.push({ id: p + "|" + j.d + "|" + c, p, reste: e, note: Math.abs(e || 0) + (q ? 0 : 1) + (/^NAV/.test(c) && !Object.values(now[p]).some((k) => /^NAV/i.test(k)) ? 50 : 0), cells: [{ p, d: j.d, av: act, ap: c }], eff: [moy[j.d - 1], moy[j.d - 1] + (q ? 0 : 1)], l: j.l, titre: c + " du " + j.l + " : qui le reprend ?" });
+        l.push({ id: p + "|" + j.d + "|" + c, p, reste: e, note: (/^NAV/.test(c) && navTitulaires(agents) ? (NAV_ORDRE.includes(p) ? NAV_ORDRE.indexOf(p) : 4) * 1e3 : 0) + Math.abs(e || 0) + (q ? 0 : 1) + (/^NAV/.test(c) && !Object.values(now[p]).some((k) => /^NAV/i.test(k)) ? 50 : 0), cells: [{ p, d: j.d, av: act, ap: c }], eff: [moy[j.d - 1], moy[j.d - 1] + (q ? 0 : 1)], l: j.l, titre: c + " du " + j.l + " : qui le reprend ?" });
       });
       l.sort((a, b) => a.note - b.note).slice(0, 3).forEach((x) => idees.push(x));
       if (!l.length) j.al.push("Aucun remplaçant simple trouvé pour " + c);
@@ -23496,7 +23638,7 @@ function PMRAgentApp() {
         nextMonthInfo.month,
         activeChefs,
         activeAgents,
-        defaultAgentProfiles(),
+        agentProfiles,
         computeAbsencesByPersonForMonth(absences, nextMonthInfo.year, nextMonthInfo.month),
         // Continuité des séries de travail avec le mois en cours (voir le commentaire de
         // enforceStreakContinuityAcrossMonths) — demande explicite ("tenir compte du
@@ -26477,10 +26619,13 @@ Cette action efface tout le contenu de ce mois (y compris les ajustements manuel
     setSelectedMonthKey(moisSuivi);
     setRdsTab("planning");
   } : null, onPoser: (x) => {
-    const c = x.cells[0];
     pushPlanningHistory(moisSuivi);
-    setPlannings((p) => ({ ...p, [moisSuivi]: { ...p[moisSuivi], [c.p]: { ...p[moisSuivi][c.p], [c.d]: c.ap } } }));
-    setSuiviPlan((s) => ({ ...s || {}, [moisSuivi]: { [c.p + "|" + c.d]: c.av, ...(s || {})[moisSuivi] || {} } }));
+    setPlannings((p) => {
+      const n = { ...p[moisSuivi] };
+      x.cells.forEach((c) => n[c.p] = { ...n[c.p], [c.d]: c.ap });
+      return { ...p, [moisSuivi]: n };
+    });
+    setSuiviPlan((s) => ({ ...s || {}, [moisSuivi]: { ...Object.fromEntries(x.cells.map((c) => [c.p + "|" + c.d, c.av])), ...(s || {})[moisSuivi] || {} } }));
   } }), rdsTab === "absences" && /* @__PURE__ */ React.createElement(AbsencesView, { absences, onAdd: handleAddAbsence, onDelete: handleDeleteAbsence, onUpdate: handleUpdateAbsence }), rdsTab === "presence" && /* @__PURE__ */ React.createElement(HeuresMoisView, { plannings, timeLogs: timeLogsEff, contractHours: { ...BASE_CONTRACT_HOURS, ...contractHoursOverrides }, chefs: profilesViewChefs.filter((n) => !standbyPeople.includes(n)), agents: profilesViewAgents.filter((n) => !standbyPeople.includes(n)), presentsAujourdhui: [...agentsPresentToday, ...chefsPresentToday] }), rdsTab === "workload" && /* @__PURE__ */ React.createElement(WorkloadBalanceView, { requests, agents: agentsPresentToday }), rdsTab === "pickuplog" && /* @__PURE__ */ React.createElement(PickupLogView, { requests }), rdsTab === "vols" && /* @__PURE__ */ React.createElement(VueVols, { requests }), rdsTab === "mine" && /* @__PURE__ */ React.createElement(MyPickupsTab, { requests, name: authenticatedAs, onUndo: handleSmartUndo }), rdsTab === "team" && /* @__PURE__ */ React.createElement(TeamPickupsTab, { requests, onUndo: handleSmartUndo, choisir: true, effectif: effectifEquipe }), rdsTab === "stcr" && /* @__PURE__ */ React.createElement(StcrRecapTab, { requests }), rdsTab === "phmr" && /* @__PURE__ */ React.createElement(PhmrExportTab, { requests, pointage: { plannings, activeChefs }, titulaire: rdsTitulaire, noms: [.../* @__PURE__ */ new Set([...USERS.filter((u) => u.role === "rds").map((u) => u.name), ...activeChefs, ...activeAgents])], onReprise: (recs) => {
       setRequests((rs) => {
         const ids = new Set(rs.map((r) => r.id));
